@@ -1,91 +1,70 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import styles from "./setup.module.css";
 
-function readGeometry() {
-  const tokens = getComputedStyle(document.documentElement);
-  const number = (name: string) =>
-    Number.parseFloat(tokens.getPropertyValue(name));
-  return {
-    width: number("--zukx-size-halftone-viewbox-width"),
-    height: number("--zukx-size-halftone-viewbox-height"),
-    diameter: number("--zukx-size-halftone-dot-diameter"),
-    gap: number("--zukx-size-halftone-dot-gap"),
-    edge: number("--zukx-size-halftone-edge"),
-    flow: number("--zukx-halftone-flow"),
-    bands: number("--zukx-halftone-bands"),
-    frameRate: number("--zukx-halftone-frame-rate"),
-    duration: number("--zukx-duration-halftone"),
-  };
-}
-
-function centeredGrid(size: number, gap: number, edge: number) {
-  const count = 1 + Math.floor((size - 2 * edge) / gap);
-  const start = (size - (count - 1) * gap) / 2;
-  return Array.from({ length: count }, (_, index) => start + index * gap);
-}
-
-function ribbon(position: number, center: number, spread: number) {
-  return Math.exp(-(((position - center) / spread) ** 2));
-}
-
 export function HalftoneBackground() {
-  const background = useRef<SVGSVGElement>(null);
-  const ink = useRef<SVGGElement>(null);
+  const inkRef = useRef<SVGGElement>(null);
 
-  useEffect(() => {
-    const svg = background.current;
-    const group = ink.current;
-    if (!svg || !group) return;
+  useLayoutEffect(() => {
+    const ink = inkRef.current;
+    if (!ink || typeof window.matchMedia !== "function") return;
 
-    const geometry = readGeometry();
-    if (
-      Object.values(geometry).some(
-        (value) => !Number.isFinite(value) || value <= 0,
-      )
-    )
-      return;
-    const {
-      width,
-      height,
-      diameter,
-      gap,
-      edge,
-      flow,
-      bands,
-      frameRate,
-      duration,
-    } = geometry;
-    const frameInterval = 1000 / frameRate;
-
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    const paths = Array.from({ length: bands }, (_, index) => {
-      const strength = index / (bands - 1);
-      const path = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path",
-      );
+    // Ported from Prototype/pages/onboarding/halftone-background.js.
+    const svgNamespace = "http://www.w3.org/2000/svg";
+    const width = 1920;
+    const height = 1080;
+    const dotDiameter = 10;
+    const spacing = 14;
+    const edge = 24;
+    const flow = 0.65;
+    const duration = 12000;
+    const frameInterval = 1000 / 30;
+    const bands = Array.from({ length: 32 }, (_, index) => {
+      const strength = index / 31;
+      const path = document.createElementNS(svgNamespace, "path");
       path.setAttribute(
         "stroke-width",
-        String(diameter * (0.16 + 0.84 * strength ** 0.85)),
+        String(dotDiameter * (0.16 + 0.84 * strength ** 0.85)),
       );
       path.setAttribute("opacity", String(0.18 + 0.82 * strength));
       return path;
     });
-    group.replaceChildren(...paths);
+    ink.append(...bands);
 
-    const rows = centeredGrid(height, gap, edge);
-    const grid = centeredGrid(width, gap, edge).map((x) => ({
-      u: x / width,
-      points: rows.map((y) => ({ v: y / height, command: `M${x},${y}h.01` })),
-    }));
+    function createGrid() {
+      const columnCount = 1 + Math.floor((width - 2 * edge) / spacing);
+      const rowCount = 1 + Math.floor((height - 2 * edge) / spacing);
+      const left = (width - (columnCount - 1) * spacing) / 2;
+      const top = (height - (rowCount - 1) * spacing) / 2;
+      const rows = Array.from(
+        { length: rowCount },
+        (_, index) => top + index * spacing,
+      );
+
+      return Array.from({ length: columnCount }, (_, index) => {
+        const x = left + index * spacing;
+        return {
+          u: x / width,
+          points: rows.map((y) => ({
+            v: y / height,
+            command: `M${x},${y}h.01`,
+          })),
+        };
+      });
+    }
+
+    const grid = createGrid();
+
+    function ribbon(y: number, center: number, spread: number) {
+      return Math.exp(-(((y - center) / spread) ** 2));
+    }
 
     function paintFrame(progress: number) {
       const phase = progress * 2 * Math.PI;
       const drift = flow * Math.sin(phase);
       const crossDrift = flow * Math.cos(phase);
-      const commands: string[][] = paths.map(() => []);
+      const commands: string[][] = bands.map(() => []);
 
       for (const { u, points } of grid) {
         const crest =
@@ -93,7 +72,8 @@ export function HalftoneBackground() {
           0.22 * Math.sin(5.7 * u + 1.7 * drift) +
           0.075 * Math.sin(10.6 * u - 1.8 * crossDrift);
         const undertow = 0.62 + 0.2 * Math.cos(5.0 * u - 1.45 * crossDrift);
-        const lens = 0.38 + 0.62 * ribbon(u, 0.59 - 0.18 * drift, 0.42);
+        const lens =
+          0.38 + 0.62 * Math.exp(-(((u - 0.59 + 0.18 * drift) / 0.42) ** 2));
 
         for (const { v, command } of points) {
           const strength =
@@ -103,17 +83,22 @@ export function HalftoneBackground() {
                 ribbon(v, crest, 0.118) * lens,
                 0.68 * ribbon(v, undertow, 0.14),
               );
-          const band = Math.min(bands - 1, Math.floor(strength * bands));
+          const band = Math.min(
+            bands.length - 1,
+            Math.floor(strength * bands.length),
+          );
           commands[band].push(command);
         }
       }
 
-      paths.forEach((path, index) =>
+      bands.forEach((path, index) =>
         path.setAttribute("d", commands[index].join("")),
       );
     }
 
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
     let frame: number | null = null;
     let elapsed = 0;
     let lastPaint: number | null = null;
@@ -128,42 +113,39 @@ export function HalftoneBackground() {
       frame = requestAnimationFrame(tick);
     }
 
-    function stop() {
+    function syncPlayback() {
       if (frame !== null) cancelAnimationFrame(frame);
       frame = null;
       lastPaint = null;
-    }
-
-    function syncPlayback() {
-      stop();
-      if (motion.matches) {
-        elapsed = 0;
+      if (motionPreference.matches) {
         paintFrame(0);
       } else if (!document.hidden) {
         frame = requestAnimationFrame(tick);
       }
     }
 
-    if (!motion.matches) paintFrame(0);
-    syncPlayback();
-    motion.addEventListener("change", syncPlayback);
+    paintFrame(0);
+    motionPreference.addEventListener("change", syncPlayback);
     document.addEventListener("visibilitychange", syncPlayback);
+    syncPlayback();
+
     return () => {
-      stop();
-      motion.removeEventListener("change", syncPlayback);
+      if (frame !== null) cancelAnimationFrame(frame);
+      motionPreference.removeEventListener("change", syncPlayback);
       document.removeEventListener("visibilitychange", syncPlayback);
+      bands.forEach((path) => path.remove());
     };
   }, []);
 
   return (
     <svg
-      ref={background}
       className={styles.halftone}
+      viewBox="0 0 1920 1080"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       focusable="false"
     >
-      <g ref={ink} fill="none" stroke="currentColor" strokeLinecap="round" />
+      <g ref={inkRef} fill="none" stroke="currentColor" strokeLinecap="round" />
     </svg>
   );
 }
