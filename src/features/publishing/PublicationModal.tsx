@@ -2,13 +2,14 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useWorkspaceAppearance } from "@/shared/workspace-appearance";
 import styles from "./publishing.module.css";
 
 export function PublicationModal({
   title,
   className,
   palette,
-  theme = "light",
+  theme,
   wide,
   onClose,
   children,
@@ -24,6 +25,7 @@ export function PublicationModal({
   actions?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const appearance = useWorkspaceAppearance();
   const id = useId();
   useEffect(() => {
     const element = dialog.current;
@@ -41,8 +43,8 @@ export function PublicationModal({
       aria-labelledby={id}
       className={[styles.dialog, className].filter(Boolean).join(" ")}
       data-zukx-surface="workspace"
-      data-palette={palette}
-      data-theme={theme}
+      data-palette={palette ?? appearance.palette}
+      data-theme={theme ?? appearance.theme}
       data-wide={wide || undefined}
       onCancel={(event) => {
         event.preventDefault();

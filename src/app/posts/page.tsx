@@ -49,6 +49,7 @@ export default async function PostsPage({
       posts={page.posts}
       next={page.cursor}
       handle={profile.handle}
+      profile={profile}
     />
   );
 }

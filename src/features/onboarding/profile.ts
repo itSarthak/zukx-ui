@@ -8,6 +8,10 @@ export type AuthorProfile = {
   intendedUseCodes: readonly number[];
   setupStep: number;
   sampleCompleted: boolean;
+  bio?: string;
+  visibility?: "public" | "private";
+  profileImageAssetId?: string | null;
+  wallCoverAssetId?: string | null;
 };
 
 export async function saveProfile(path: string, method: string, body?: object) {

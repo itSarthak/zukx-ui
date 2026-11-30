@@ -6,8 +6,10 @@ import { uuid } from "@/shared/server/signed-token";
 
 export default async function CanvasPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ postId: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }) {
   const { postId } = await params;
   if (!uuid.test(postId)) notFound();
@@ -18,5 +20,11 @@ export default async function CanvasPage({
   });
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Could not load draft");
-  return <Canvas post={await response.json()} />;
+  return (
+    <Canvas
+      key={postId}
+      post={await response.json()}
+      previewLive={(await searchParams).preview === "live"}
+    />
+  );
 }

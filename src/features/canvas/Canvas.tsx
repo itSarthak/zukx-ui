@@ -23,7 +23,13 @@ import { documentOf } from "./persistence/draft-save";
 import { useDraftSave } from "./persistence/use-draft-save";
 import styles from "./canvas.module.css";
 
-export function Canvas({ post }: { post: Post }) {
+export function Canvas({
+  post,
+  previewLive = false,
+}: {
+  post: Post;
+  previewLive?: boolean;
+}) {
   const router = useRouter();
   const [store] = useState(() => createCanvasStore(documentOf(post)));
   const { draft, past, future, edit, undo, redo } = useStore(store);
@@ -247,6 +253,7 @@ export function Canvas({ post }: { post: Post }) {
         </button>
         <PublicationControls
           id={post.id}
+          previewLive={previewLive}
           revision={saving.revision}
           status={saving.postStatus}
           draft={draft}

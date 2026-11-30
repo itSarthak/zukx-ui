@@ -17,6 +17,7 @@ export type Card = {
   coverAssetId: string | null;
   position: number | null;
   firstTag: string | null;
+  ownerPostId?: string;
 };
 export type Wall = {
   state: "public";

@@ -18,6 +18,7 @@ import styles from "./publishing.module.css";
 
 export function PublicationControls({
   id,
+  previewLive = false,
   revision,
   status,
   draft,
@@ -27,6 +28,7 @@ export function PublicationControls({
   updateDraft,
 }: {
   id: string;
+  previewLive?: boolean;
   revision: number;
   status?: string;
   draft: Draft;
@@ -36,7 +38,7 @@ export function PublicationControls({
   updateDraft: (settings: Partial<Draft>) => void;
 }) {
   const [preview, setPreview] = useState<"working" | "live" | "print" | null>(
-    null,
+    previewLive ? "live" : null,
   );
   const [suggested, setSuggested] = useState<string | null>(null);
   const [live, setLive] = useState<LivePublication | null>(null);
@@ -204,7 +206,7 @@ export function PublicationControls({
           )}
         </div>
       </details>
-      {preview && (
+      {preview && (preview !== "live" || (published && live)) && (
         <ReaderPreview
           article={preview === "live" && live ? live.document : working}
           live={preview === "live"}
