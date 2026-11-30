@@ -13,6 +13,7 @@ export default function Home() {
           <SignInError />
         </Suspense>
         <div className={styles.entry}>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth requires a document navigation to the route handler. */}
           <a className={styles.primary} href="/auth/google/start">
             Continue with Google
           </a>

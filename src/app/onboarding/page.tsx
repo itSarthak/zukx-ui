@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
 import { AuthorSetup } from "@/features/onboarding/AuthorSetup";
@@ -8,7 +9,7 @@ export default async function OnboardingPage() {
     return (
       <main>
         <h1>Setup is unavailable</h1>
-        <a href="/onboarding">Try again</a>
+        <Link href="/onboarding">Try again</Link>
       </main>
     );
   if (profile.sampleCompleted) redirect("/posts");
