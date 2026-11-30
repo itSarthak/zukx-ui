@@ -336,3 +336,22 @@
 .richPreview a {
   text-decoration: underline;
 }
+
+.saveIndicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zukx-space-2);
+  color: var(--zukx-color-muted);
+  font-size: var(--zukx-font-size-control);
+}
+.saveIndicator[data-save="saved"] {
+  color: var(--zukx-color-success);
+}
+.saveIndicator[data-save="pending"],
+.saveIndicator[data-save="saving"] {
+  color: var(--zukx-color-pending);
+}
+.saveIndicator[data-save="failed"],
+.saveIndicator[data-save="conflict"] {
+  color: var(--zukx-color-error);
+}

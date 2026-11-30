@@ -1,0 +1,30 @@
+import type { SaveStatus as Status } from "./persistence/draft-save";
+import styles from "./canvas.module.css";
+
+const label: Record<Status, string> = {
+  saved: "Saved",
+  pending: "Unsaved changes",
+  saving: "Saving…",
+  failed: "Save failed",
+  conflict: "Newer draft available",
+  recovery: "Recoverable edits",
+};
+
+export function SaveStatus({
+  status,
+  retry,
+}: {
+  status: Status;
+  retry: () => void;
+}) {
+  return (
+    <span className={styles.saveIndicator} data-save={status}>
+      <span role="status">{label[status]}</span>
+      {status === "failed" && (
+        <button type="button" onClick={retry}>
+          Retry
+        </button>
+      )}
+    </span>
+  );
+}

@@ -20,11 +20,13 @@ type CanvasState = {
   edit: (update: (draft: Draft) => Draft) => void;
   undo: () => void;
   redo: () => void;
+  replace: (draft: Draft) => void;
 };
 
 export function createCanvasStore(draft: Draft) {
   return createStore<CanvasState>((set) => ({
     draft,
+    replace: (draft) => set({ draft, past: [], future: [] }),
     past: [],
     future: [],
     edit: (update) =>

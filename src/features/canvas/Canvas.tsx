@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, CircleHelp, Settings2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useStore } from "zustand";
 import type { Post } from "@/features/posts/posts";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
@@ -16,10 +17,14 @@ import {
 import { createCanvasStore } from "./canvas-store";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { formatSelection, type Format } from "./selection-format";
+import { SaveStatus } from "./SaveStatus";
+import { documentOf } from "./persistence/draft-save";
+import { useDraftSave } from "./persistence/use-draft-save";
 import styles from "./canvas.module.css";
 
 export function Canvas({ post }: { post: Post }) {
-  const [store] = useState(() => createCanvasStore(post));
+  const router = useRouter();
+  const [store] = useState(() => createCanvasStore(documentOf(post)));
   const { draft, past, future, edit, undo, redo } = useStore(store);
   const [active, setActive] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -37,7 +42,12 @@ export function Canvas({ post }: { post: Post }) {
     end: number;
   } | null>(null);
   const [link, setLink] = useState("");
-  const readOnly = post.status === "archived";
+  const { saver, state: saving } = useDraftSave(post, store);
+  const recovery = saving.recovery;
+  const readOnly = saving.readOnly || !!recovery;
+  const [decision, setDecision] = useState<"load" | "keep" | "leave" | null>(
+    null,
+  );
 
   function focus(id: string) {
     requestAnimationFrame(() =>
@@ -154,6 +164,10 @@ export function Canvas({ post }: { post: Post }) {
   function onShortcut(event: KeyboardEvent<HTMLDivElement>) {
     if (readOnly || !(event.ctrlKey || event.metaKey) || event.altKey) return;
     switch (event.key.toLowerCase()) {
+      case "s":
+        event.preventDefault();
+        void saver.flush();
+        break;
       case "z":
         event.preventDefault();
         (event.shiftKey ? redo : undo)();
@@ -203,11 +217,33 @@ export function Canvas({ post }: { post: Post }) {
       onKeyDown={onShortcut}
     >
       <header className={styles.header}>
-        <Link href="/posts">
+        <Link
+          href="/posts"
+          onClick={(event) => {
+            if (!saver.dirty) return;
+            event.preventDefault();
+            void saver.flush().then((saved) => {
+              if (saved) router.push("/posts");
+              else setDecision("leave");
+            });
+          }}
+        >
           <ArrowLeft size={17} />
           Posts
         </Link>
-        {readOnly && <span role="status">Archived · Read-only</span>}
+        {saving.readOnly && <span>Archived · Read-only</span>}
+        <SaveStatus status={saving.status} retry={() => void saver.flush()} />
+        <button
+          type="button"
+          onClick={() => void saver.flush()}
+          disabled={
+            readOnly ||
+            saving.status === "saving" ||
+            saving.status === "conflict"
+          }
+        >
+          Save
+        </button>
         <details className={styles.settings}>
           <summary>
             <Settings2 size={17} />
@@ -312,6 +348,67 @@ export function Canvas({ post }: { post: Post }) {
         }}
         outline={() => dialog.current?.showModal()}
       />
+      {recovery && (
+        <section className={styles.notice} aria-label="Local draft recovery">
+          <p>You have unsaved edits from this browser.</p>
+          <button
+            type="button"
+            onClick={() => {
+              saver.recover(recovery);
+            }}
+          >
+            Recover edits
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              saver.dismissRecovery();
+            }}
+          >
+            Discard recovery copy
+          </button>
+        </section>
+      )}
+      {saving.status === "conflict" && !decision && (
+        <section className={styles.notice} aria-label="Draft conflict">
+          <p>A newer draft is available. Your edits are still here.</p>
+          <button type="button" onClick={() => setDecision("load")}>
+            Load newer
+          </button>
+          <button
+            type="button"
+            onClick={() => setDecision("keep")}
+            disabled={saving.readOnly}
+          >
+            Save my version
+          </button>
+        </section>
+      )}
+      {decision && (
+        <section className={styles.notice} aria-label="Confirm draft decision">
+          <p>
+            {decision === "load"
+              ? "Replace your local edits with the newer draft?"
+              : decision === "keep"
+                ? "Replace the newer draft with your local edits?"
+                : "Your edits haven’t saved. Return to Posts with a local recovery copy?"}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (decision === "load") saver.loadNewer();
+              else if (decision === "keep") void saver.keepLocal();
+              else router.push("/posts");
+              setDecision(null);
+            }}
+          >
+            Confirm
+          </button>
+          <button type="button" onClick={() => setDecision(null)}>
+            Cancel
+          </button>
+        </section>
+      )}
       {notice && (
         <p className={styles.notice} role="status">
           {notice}{" "}

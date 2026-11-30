@@ -11,7 +11,13 @@ import { Canvas } from "@/features/canvas/Canvas";
 import { blockTypes } from "@/features/canvas/blocks/block-registry";
 import { postFixture } from "../fixtures/author-publishing";
 
-afterEach(() => vi.unstubAllGlobals());
+const { openPosts } = vi.hoisted(() => ({ openPosts: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: openPosts }) }));
+
+afterEach(() => {
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
 
 it("inserts Text directly and exposes the 17 types through the searchable slash picker", () => {
   render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
