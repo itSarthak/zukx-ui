@@ -5,6 +5,7 @@ import { ArrowLeft, CircleHelp, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "zustand";
+import { PublicationControls } from "@/features/publishing/PublicationControls";
 import type { Post } from "@/features/posts/posts";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { BlockEditor } from "./BlockEditor";
@@ -244,6 +245,18 @@ export function Canvas({ post }: { post: Post }) {
         >
           Save
         </button>
+        <PublicationControls
+          id={post.id}
+          revision={saving.revision}
+          status={saving.postStatus}
+          draft={draft}
+          theme={theme}
+          readOnly={readOnly || saving.status === "conflict"}
+          saver={saver}
+          updateDraft={(settings) =>
+            edit((current) => ({ ...current, ...settings }))
+          }
+        />
         <details className={styles.settings}>
           <summary>
             <Settings2 size={17} />

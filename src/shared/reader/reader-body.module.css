@@ -1,0 +1,116 @@
+.block {
+  --block-size: 1.125rem;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  font-size: var(--block-size);
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.block[data-align="center"] {
+  text-align: center;
+}
+.block[data-align="right"] {
+  text-align: right;
+}
+.block[data-dropcap]::first-letter {
+  float: left;
+  margin: 0.1em 0.08em 0 0;
+  color: var(--zukx-color-primary);
+  font-size: 3em;
+  line-height: 0.78;
+  font-weight: 750;
+}
+.block[data-type="heading"] {
+  --block-size: 1.75rem;
+  margin-top: 2rem;
+  line-height: 2.25rem;
+  font-weight: 740;
+  letter-spacing: -0.038em;
+}
+.block[data-type="subheading"] {
+  --block-size: 1.3125rem;
+  margin-top: 2rem;
+  line-height: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+.block[data-type="subtitle"] {
+  --block-size: 1.375rem;
+  margin-bottom: 1.5rem;
+  color: var(--zukx-color-muted);
+  line-height: 2rem;
+  letter-spacing: -0.018em;
+}
+.block[data-type="kicker"] {
+  --block-size: 0.875rem;
+  color: var(--zukx-color-primary);
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.block:is([data-type="block-quote"], [data-type="pull-quote"]) {
+  padding: 3px 1rem;
+  border-inline-start: 3px solid var(--zukx-color-focus);
+  color: var(--zukx-color-primary);
+}
+.block[data-type="pull-quote"] {
+  --block-size: 1.5rem;
+  line-height: 2.125rem;
+  letter-spacing: -0.025em;
+}
+.block[data-type="code"] {
+  --block-size: 0.9375rem;
+  padding: 0.75rem;
+  background: var(--zukx-color-subtle);
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 3px;
+}
+.block[data-type="divider"] {
+  border: 0;
+  border-top: 1px solid var(--zukx-color-border);
+  margin: 1.5rem 0;
+}
+.block[data-type="table"] {
+  overflow: auto;
+}
+.block table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.block td {
+  border: 1px solid var(--zukx-color-border);
+  padding: 0.5rem;
+}
+.block img {
+  display: block;
+  max-width: 100%;
+  max-height: 540px;
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.block a {
+  color: var(--zukx-color-primary);
+  text-decoration: underline;
+}
+.block code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--zukx-color-selected);
+  font-size: 0.88em;
+}
+.block :global([data-size="large"]) {
+  font-size: 1.2em;
+}
+.list {
+  margin: 0 0 1rem;
+  padding-inline-start: 1.65em;
+}
+.list li {
+  margin-bottom: 0.25rem;
+}
+.list li::marker {
+  color: var(--zukx-color-primary);
+}

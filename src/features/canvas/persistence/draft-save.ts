@@ -39,6 +39,7 @@ export type SaveState = {
   draft: Draft;
   status: SaveStatus;
   readOnly: boolean;
+  postStatus?: string;
   recovery: RecoveryCopy | null;
 };
 
@@ -155,6 +156,7 @@ export class DraftSaver {
       draft: documentOf(initial),
       status: "saved",
       readOnly: initial.status === "archived",
+      postStatus: initial.status,
       recovery: null,
     };
   }
@@ -242,6 +244,7 @@ export class DraftSaver {
       draft: unchanged ? documentOf(saved) : this.state.draft,
       status: unchanged ? "saved" : "pending",
       readOnly: saved.status === "archived",
+      postStatus: saved.status,
     });
     this.backup();
     if (!unchanged && !this.state.readOnly) this.schedule();
@@ -254,6 +257,13 @@ export class DraftSaver {
       status: "conflict",
       readOnly: latest.status === "archived",
     });
+    this.backup();
+  }
+
+  acknowledgePublication(revision: number) {
+    if (revision < this.base.revision) return;
+    this.base = { ...this.base, revision, status: "published" };
+    this.update({ revision, postStatus: "published" });
     this.backup();
   }
 

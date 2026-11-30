@@ -60,6 +60,7 @@
 }
 
 .header {
+  flex-wrap: wrap;
   min-height: var(--zukx-size-canvas-header);
 }
 

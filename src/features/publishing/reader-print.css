@@ -1,0 +1,32 @@
+@media print {
+  body:has(.zukx-print-preview[open]) * {
+    visibility: hidden;
+  }
+  body .zukx-print-preview[open],
+  body .zukx-print-preview[open] article,
+  body .zukx-print-preview[open] article * {
+    visibility: visible;
+  }
+  body .zukx-print-preview[open] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: white;
+    color: black;
+  }
+  .zukx-print-preview[open] > div,
+  .zukx-print-preview::backdrop {
+    display: none;
+  }
+  .zukx-print-preview[open] article {
+    padding: 0;
+    width: 100%;
+  }
+}
