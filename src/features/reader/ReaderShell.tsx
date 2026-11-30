@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import { wallPath } from "./reader-links";
@@ -18,8 +18,24 @@ export function ReaderShell({
   children: ReactNode;
 }) {
   const [dark, setDark] = useState(false);
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hide = (event: PageTransitionEvent) => {
+      if (event.persisted && surface.current) surface.current.hidden = true;
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
   return (
     <div
+      ref={surface}
       className={styles.publicReader}
       data-zukx-surface="workspace"
       data-theme={dark ? "dark" : "light"}
