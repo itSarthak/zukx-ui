@@ -1,0 +1,14 @@
+.git/
+.githooks/
+.github/
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.log*
+.env*
+.idea/
+.vscode/
+.DS_Store
