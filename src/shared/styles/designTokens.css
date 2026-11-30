@@ -5,13 +5,13 @@
  * in global CSS or CSS Modules. Apply color-scheme: var(--zukx-color-scheme)
  * on each themed surface. Fonts use the prototype's system stacks.
  *
- * The root defaults to the green workspace palette. Set data-theme="light"
+ * The root defaults to the monochrome workspace palette. Set data-theme="light"
  * or "dark" and data-palette="green", "mono", or "blue" on <html>. Set
  * data-zukx-surface="workspace" with its own theme and palette attributes
  * on a nested preview so it can render independently from the editor.
  *
  * Use data-zukx-surface="author-onboarding" for the monochrome account
- * setup or "sample-onboarding" for the purple sample walkthrough.
+ * setup or "sample-onboarding" for the sample walkthrough.
  * Set data-theme on the same element when the surface has its own mode.
  *
  * Prototype sources
@@ -72,7 +72,7 @@
   --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
 }
 
-:where(:root, [data-zukx-surface="workspace"])[data-palette="mono"] {
+:where(:root, [data-zukx-surface="workspace"]):is([data-palette="mono"], :not([data-palette])) {
   --zukx-filter-brand-mark: grayscale(1);
   --zukx-color-background: #f2f2f2;
   --zukx-color-surface: #fff;
@@ -89,7 +89,7 @@
   --zukx-shadow-overlay: 0 14px 40px #0002, 0 2px 7px #0001;
 }
 
-:where(:root, [data-zukx-surface="workspace"])[data-palette="mono"][data-theme="dark"] {
+:where(:root, [data-zukx-surface="workspace"]):is([data-palette="mono"], :not([data-palette]))[data-theme="dark"] {
   --zukx-color-background: #141414;
   --zukx-color-surface: #202020;
   --zukx-color-subtle: #2b2b2b;
@@ -139,7 +139,7 @@
 }
 
 /* Monochrome account setup */
-[data-zukx-surface="author-onboarding"] {
+:is([data-zukx-surface="author-onboarding"], [data-zukx-surface="sample-onboarding"]) {
   --zukx-color-scheme: light;
   --zukx-filter-brand-mark: brightness(0);
   --zukx-color-background: #f2f2f2;
@@ -160,7 +160,7 @@
   --zukx-shadow-overlay: 0 14px 40px #0002, 0 2px 7px #0001;
 }
 
-[data-zukx-surface="author-onboarding"][data-theme="dark"] {
+:is([data-zukx-surface="author-onboarding"], [data-zukx-surface="sample-onboarding"])[data-theme="dark"] {
   --zukx-color-scheme: dark;
   --zukx-filter-brand-mark: brightness(0) invert(1);
   --zukx-color-background: #141414;
@@ -179,47 +179,6 @@
   --zukx-color-error: #eee;
   --zukx-color-pattern-ink: #fff;
   --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
-}
-
-/* Purple sample walkthrough. Colors and fonts follow assets/styles/styles.css. */
-[data-zukx-surface="sample-onboarding"] {
-  --zukx-color-scheme: light;
-  --zukx-color-background: #f7f6fa;
-  --zukx-color-surface: #fff;
-  --zukx-color-foreground: #201b2b;
-  --zukx-color-muted: #615b6c;
-  --zukx-color-muted-secondary: #777080;
-  --zukx-color-border: #e7e3ed;
-  --zukx-color-input-border: #a29aaa;
-  --zukx-color-primary: #5031c7;
-  --zukx-color-focus: var(--zukx-color-primary);
-  --zukx-color-primary-hover: #4126a9;
-  --zukx-color-on-primary: #fff;
-  --zukx-color-selected: #f1edff;
-  --zukx-color-selected-border: #dfd5fc;
-  --zukx-color-success: #256449;
-  --zukx-color-error: #a02b3e;
-  --zukx-shadow-overlay: 0 1px 1px #35244b08, 0 15px 42px #34244b08;
-  --zukx-shadow-sample-progress-active: 0 0 0 3px var(--zukx-color-selected);
-}
-
-[data-zukx-surface="sample-onboarding"][data-theme="dark"] {
-  --zukx-color-scheme: dark;
-  --zukx-color-background: #18151e;
-  --zukx-color-surface: #211d2a;
-  --zukx-color-foreground: #f5effc;
-  --zukx-color-muted: #c3bacf;
-  --zukx-color-muted-secondary: #a99fb4;
-  --zukx-color-border: #393142;
-  --zukx-color-input-border: #8a7e97;
-  --zukx-color-primary: #c4b2ff;
-  --zukx-color-primary-hover: #d7caff;
-  --zukx-color-on-primary: #211344;
-  --zukx-color-selected: #302545;
-  --zukx-color-selected-border: #473760;
-  --zukx-color-success: #91d7b3;
-  --zukx-color-error: #ffadba;
-  --zukx-shadow-overlay: 0 15px 42px #0002;
 }
 
 :where(:root, [data-zukx-surface]) {

@@ -52,7 +52,7 @@ export function documentOf(value: Draft): Draft {
     thumbnailAssetId: value.thumbnailAssetId ?? null,
     tagLabels: value.tagLabels ?? [],
     canonicalUrlOverride: value.canonicalUrlOverride ?? null,
-    readerThemeCode: value.readerThemeCode ?? 1,
+    readerThemeCode: value.readerThemeCode ?? 2,
     wide: value.wide ?? false,
   };
 }
@@ -265,6 +265,10 @@ export class DraftSaver {
     this.base = { ...this.base, revision, status: "published" };
     this.update({ revision, postStatus: "published" });
     this.backup();
+  }
+
+  acknowledgeLifecycle(saved: SavedDraft) {
+    if (saved.revision > this.base.revision) this.accept(saved);
   }
 
   async refresh() {

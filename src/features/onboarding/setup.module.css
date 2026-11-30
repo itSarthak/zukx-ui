@@ -64,7 +64,8 @@
   margin-bottom: var(--zukx-space-2);
 }
 
-.shell > p {
+.shell > p,
+.intros p {
   color: var(--zukx-color-muted);
   font-size: var(--zukx-font-size-onboarding-intro);
   max-width: var(--zukx-size-onboarding-intro-text);
@@ -239,21 +240,100 @@
   margin-top: var(--zukx-space-onboarding-intro-bottom);
 }
 
-.sampleArticle {
-  font: var(--zukx-font-sample-published-text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.shell h1 {
+  line-height: var(--zukx-leading-onboarding-title);
+  letter-spacing: var(--zukx-tracking-onboarding-title);
+  font-weight: var(--zukx-weight-onboarding-title);
+}
+.shell > p,
+.intros p {
+  line-height: 1.55;
+}
+.mark {
+  background: transparent;
+}
+.progress {
+  font-size: 13px;
+}
+.progress ol {
+  margin-top: 7px;
+}
+.progress li {
+  background: var(--zukx-color-progress-track);
+}
+.progress li[data-complete="true"] {
+  opacity: 0.65;
+}
+.names {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fields label {
+  font-size: inherit;
+}
+.fields .option {
+  align-items: start;
+  border-radius: 10px;
+}
+.fields:has(.option) {
+  gap: 12px;
+}
+.option:hover,
+.option:has(:checked) {
+  background: var(--zukx-color-subtle);
+}
+.option small {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.option input {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr auto 116px;
+  gap: 8px;
+}
+.actions button {
+  font-size: 13px;
+  border-radius: 8px;
+}
+.actions button:first-child:not(.primary) {
+  justify-self: start;
+}
+.actions .primary {
+  grid-column: 3;
+}
+.handle {
+  gap: 0;
+  border: 1px solid var(--zukx-color-input-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.handle > span {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: var(--zukx-color-subtle);
+  border-right: 1px solid var(--zukx-color-border);
+}
+.fields .handle input {
+  border: 0;
+  min-width: 0;
+}
+.handle:focus-within {
+  outline: 2px solid var(--zukx-color-focus);
+  outline-offset: 2px;
 }
 
-.sampleArticle h2 {
-  font-size: var(--zukx-font-size-sample-small-title);
-  line-height: 1.2;
+.intros {
+  display: grid;
 }
-
-.frame[data-zukx-surface="sample-onboarding"] {
-  font-family: var(--zukx-font-sample-sans);
+.intros > div {
+  grid-area: 1 / 1;
 }
-
-.frame[data-zukx-surface="sample-onboarding"] .shell {
-  width: min(calc(100% - var(--zukx-space-onboarding-shell-inline)), 42rem);
+.intros > div[inert] {
+  visibility: hidden;
 }

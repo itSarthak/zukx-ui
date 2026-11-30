@@ -126,10 +126,24 @@ export function AuthorSetup({
             ))}
           </ol>
         </div>
-        <h1 id="setup-heading" ref={heading} tabIndex={-1}>
-          {steps[step - 1][0]}
-        </h1>
-        <p>{steps[step - 1][1]}</p>
+        <div className={styles.intros}>
+          {steps.map(([title, description], index) => (
+            <div
+              key={title}
+              inert={index + 1 !== step}
+              aria-hidden={index + 1 !== step}
+            >
+              <h1
+                id={index + 1 === step ? "setup-heading" : undefined}
+                ref={index + 1 === step ? heading : undefined}
+                tabIndex={-1}
+              >
+                {title}
+              </h1>
+              <p>{description}</p>
+            </div>
+          ))}
+        </div>
         <form
           className={styles.card}
           aria-labelledby="setup-heading"

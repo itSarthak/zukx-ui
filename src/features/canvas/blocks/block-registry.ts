@@ -59,12 +59,15 @@ export function authorOnly(block: Block) {
   return block.type === "private-note" || block.type === "tk-reminder";
 }
 
-export function wordCount(blocks: readonly Block[]) {
+export function wordCount(title: string, blocks: readonly Block[]) {
+  const count = (text: string) => text.match(/\S+/g)?.length ?? 0;
   return blocks
     .filter((block) => !authorOnly(block))
     .reduce((total, block) => {
       const text =
-        block.text ?? block.rows?.flat().join(" ") ?? block.alt ?? "";
-      return total + (text.match(/\S+/g)?.length ?? 0);
-    }, 0);
+        block.type === "table"
+          ? (block.rows ?? []).flat().join(" ")
+          : (block.text ?? "");
+      return total + count(text);
+    }, count(title));
 }

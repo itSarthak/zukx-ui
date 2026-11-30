@@ -9,7 +9,7 @@ export default async function CanvasPage({
   searchParams,
 }: {
   params: Promise<{ postId: string }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; publish?: string }>;
 }) {
   const { postId } = await params;
   if (!uuid.test(postId)) notFound();
@@ -20,11 +20,14 @@ export default async function CanvasPage({
   });
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Could not load draft");
+  const resolved = await searchParams;
   return (
     <Canvas
       key={postId}
       post={await response.json()}
-      previewLive={(await searchParams).preview === "live"}
+      authorHandle={profile.handle}
+      previewLive={resolved.preview === "live"}
+      openPublish={resolved.publish === "1"}
     />
   );
 }

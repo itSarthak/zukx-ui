@@ -189,6 +189,23 @@
   border: 1px solid var(--zukx-color-border);
   border-radius: 16px;
   box-shadow: var(--zukx-shadow-overlay);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--zukx-duration-tooltip-preview) ease,
+    visibility 0s linear var(--zukx-duration-tooltip-preview);
+}
+.hover[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+@starting-style {
+  .hover[data-open="true"] {
+    opacity: 0;
+  }
 }
 .hover[data-wide] {
   width: calc(100% - 3rem);
@@ -315,7 +332,23 @@
   }
 }
 
-.controls .primary:hover {
+.previewButton > svg {
+  color: var(--zukx-color-info);
+}
+.previewButton > svg,
+.controls .primary > svg {
+  transition: transform var(--zukx-duration-icon) ease;
+}
+.previewButton:enabled:is(:hover, [data-previewing="true"]) {
+  background: var(--zukx-color-info-soft);
+}
+.previewButton:enabled:is(:hover, [data-previewing="true"]) > svg {
+  transform: var(--zukx-transform-preview-icon-active);
+}
+.controls .primary:enabled:hover {
   background-color: var(--zukx-color-primary);
-  filter: brightness(0.92);
+  filter: var(--zukx-filter-workspace-primary-hover);
+}
+.controls .primary:enabled:hover > svg {
+  transform: var(--zukx-transform-publish-icon-hover);
 }

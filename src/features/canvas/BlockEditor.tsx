@@ -1,9 +1,21 @@
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  GripVertical,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+} from "react";
 import {
   blockLabel,
-  blockTypes,
   newBlock,
   type Block,
   type BlockType,
@@ -15,27 +27,64 @@ import {
   sanitizedRichText,
 } from "./clipboard";
 import { SafeEmbed, safeHttpUrl } from "@/shared/ui/SafeEmbed";
+import { useTextareaHeight } from "./use-textarea-height";
+import { richTextAfterEdit } from "./selection-format";
 import styles from "./canvas.module.css";
+
+export type DropSide = "before" | "after";
+const blockDragType = "application/x-zukx-block";
+
+function sideOf(event: DragEvent<HTMLDivElement>): DropSide {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+}
 
 type Props = {
   block: Block;
   readOnly: boolean;
+  active: boolean;
   first: boolean;
   last: boolean;
-  change: (update: Partial<Block>) => void;
-  changeType: (type: BlockType) => void;
+  change: (update: Partial<Block>, typing?: boolean) => void;
+  openPicker: (
+    anchor: HTMLElement,
+    mode: "insert" | "replace" | "change",
+  ) => void;
+  split: (text: string, start: number, end: number) => void;
+  join: () => boolean;
   insert: (blocks: Block[], replace?: boolean) => void;
   remove: () => void;
   move: (direction: number) => void;
-  drop: (source: string) => void;
+  dropSide?: DropSide;
+  startDrag: () => void;
+  markDrop: (side: DropSide) => void;
+  clearDrop: (all?: boolean) => void;
+  drop: (source: string, side: DropSide) => void;
   select: () => void;
+  rememberSelection: (field: HTMLTextAreaElement) => void;
   notice: (message: string) => void;
 };
 
-export async function uploadImage(file: File): Promise<string> {
+const typingShortcuts = new Map<string, BlockType>([
+  ["#", "heading"],
+  ["##", "subheading"],
+  ["-", "bulleted-list"],
+  ["*", "bulleted-list"],
+  ["1.", "numbered-list"],
+  [">", "block-quote"],
+]);
+
+export async function uploadImage(
+  file: File,
+  signal?: AbortSignal,
+): Promise<string> {
   const body = new FormData();
   body.set("file", file);
-  const response = await fetch("/api/me/assets", { method: "POST", body });
+  const response = await fetch("/api/me/assets", {
+    method: "POST",
+    body,
+    ...(signal && { signal }),
+  });
   if (!response.ok) throw new Error("Upload failed");
   const { id } = await response.json();
   if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id))
@@ -46,47 +95,42 @@ export async function uploadImage(file: File): Promise<string> {
 export function BlockEditor({
   block,
   readOnly,
+  active,
   first,
   last,
   change,
-  changeType,
+  openPicker,
+  split,
+  join,
   insert,
   remove,
   move,
+  dropSide,
+  startDrag,
+  markDrop,
+  clearDrop,
   drop,
   select,
+  rememberSelection,
   notice,
 }: Props) {
-  const [query, setQuery] = useState<string | null>(null);
-  const [selected, setSelected] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const grip = useRef<HTMLButtonElement>(null);
   const richPreview = useRef<HTMLDivElement>(null);
-  const search = useRef<HTMLInputElement>(null);
   const outstandingUpload = useRef(false);
-  const filtered = blockTypes.filter(([, name]) =>
-    name.toLowerCase().includes(query?.toLowerCase() ?? ""),
+  useTextareaHeight(
+    textarea,
+    block.text ?? "",
+    block.richText && !editing ? "preview" : block.type,
   );
-
-  useEffect(() => {
-    if (query === "") search.current?.focus();
-  }, [query]);
-
   useEffect(() => {
     if (richPreview.current)
       richPreview.current.innerHTML = sanitizedRichText(block.richText ?? "");
   }, [block.richText, editing]);
-
-  function choose(type: BlockType) {
-    setQuery(null);
-    changeType(type);
-    requestAnimationFrame(() => {
-      const root = document.getElementById("block-" + block.id);
-      root?.querySelector<HTMLElement>("[data-block-field]")?.focus();
-    });
-  }
 
   async function setImage(file: File) {
     if (outstandingUpload.current) return;
@@ -134,16 +178,18 @@ export function BlockEditor({
     if (content.omitted && !files.length)
       notice("Some pasted content could not be added.");
     if (files.length) {
-      void Promise.allSettled(files.map(uploadImage)).then((results) => {
-        const images = results.flatMap((result) =>
-          result.status === "fulfilled"
-            ? [{ ...newBlock("image"), assetId: result.value }]
-            : [],
-        );
-        if (images.length) insert(images);
-        if (images.length < files.length)
-          notice("Some pasted images could not be uploaded.");
-      });
+      void Promise.allSettled(files.map((file) => uploadImage(file))).then(
+        (results) => {
+          const images = results.flatMap((result) =>
+            result.status === "fulfilled"
+              ? [{ ...newBlock("image"), assetId: result.value }]
+              : [],
+          );
+          if (images.length) insert(images);
+          if (images.length < files.length)
+            notice("Some pasted images could not be uploaded.");
+        },
+      );
     }
   }
 
@@ -159,17 +205,38 @@ export function BlockEditor({
       id={"block-" + block.id}
       className={styles.block}
       data-kind={block.type}
+      data-active={active}
+      data-drop-side={dropSide}
+      tabIndex={-1}
       onFocus={select}
       onDragOver={(event) => {
-        if (!readOnly) event.preventDefault();
+        if (readOnly) return;
+        if (event.dataTransfer.types.includes(blockDragType)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          markDrop(sideOf(event));
+        } else if (
+          block.type === "image" &&
+          event.dataTransfer.types.includes("Files")
+        ) {
+          event.preventDefault();
+        }
+      }}
+      onDragLeave={(event) => {
+        if (
+          !(event.relatedTarget instanceof Node) ||
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          clearDrop();
       }}
       onDrop={(event) => {
+        clearDrop(true);
         if (readOnly) return;
-        const source = event.dataTransfer.getData("application/x-zukx-block");
+        const source = event.dataTransfer.getData(blockDragType);
         const file = event.dataTransfer.files[0];
         if (source) {
           event.preventDefault();
-          drop(source);
+          drop(source, dropSide ?? sideOf(event));
         } else if (file && block.type === "image") {
           event.preventDefault();
           void setImage(file);
@@ -177,63 +244,109 @@ export function BlockEditor({
       }}
     >
       {!readOnly && (
-        <div className={styles.blockActions}>
-          <span
-            draggable
-            className={styles.grip}
-            aria-hidden="true"
-            onDragStart={(event) => {
-              event.dataTransfer.setData("application/x-zukx-block", block.id);
-              event.dataTransfer.effectAllowed = "move";
-            }}
-          >
-            <GripVertical size={15} />
-          </span>
+        <div
+          className={styles.blockActions}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setActionsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && actionsOpen) {
+              event.stopPropagation();
+              setActionsOpen(false);
+              grip.current?.focus();
+            }
+          }}
+        >
           <button
             type="button"
             aria-label="Insert box below"
             title="Insert box below"
-            onClick={() => insert([newBlock()])}
+            aria-haspopup="listbox"
+            onClick={(event) => {
+              setActionsOpen(false);
+              openPicker(event.currentTarget, "insert");
+            }}
           >
             <Plus size={14} />
           </button>
-          <select
-            aria-label={"Change " + label + " type"}
-            value={block.type}
-            onChange={(event) => changeType(event.target.value as BlockType)}
-          >
-            {blockTypes.map(([value, name]) => (
-              <option value={value} key={value}>
-                {name}
-              </option>
-            ))}
-          </select>
           <button
             type="button"
-            aria-label="Move up"
-            title="Move up"
-            disabled={first}
-            onClick={() => move(-1)}
+            ref={grip}
+            draggable
+            className={styles.grip}
+            aria-label="Block actions"
+            title="Block actions"
+            aria-expanded={actionsOpen}
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setActionsOpen(!actionsOpen);
+            }}
+            onDragStart={(event) => {
+              setActionsOpen(false);
+              startDrag();
+              event.dataTransfer.setData(blockDragType, block.id);
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onDragEnd={() => clearDrop(true)}
           >
-            <ArrowUp size={14} />
+            <GripVertical size={15} />
           </button>
-          <button
-            type="button"
-            aria-label="Move down"
-            title="Move down"
-            disabled={last}
-            onClick={() => move(1)}
-          >
-            <ArrowDown size={14} />
-          </button>
-          <button
-            type="button"
-            aria-label="Delete block"
-            title="Delete block"
-            onClick={remove}
-          >
-            <Trash2 size={14} />
-          </button>
+          {actionsOpen && (
+            <div
+              className={styles.blockActionPanel}
+              role="group"
+              aria-label="Block actions"
+            >
+              <button
+                type="button"
+                aria-label={"Change " + label + " type"}
+                aria-haspopup="menu"
+                onClick={() => {
+                  const anchor = grip.current;
+                  if (!anchor) return;
+                  setActionsOpen(false);
+                  openPicker(anchor, "change");
+                }}
+              >
+                {label} <ChevronRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Move up"
+                title="Move up"
+                disabled={first}
+                onClick={() => {
+                  grip.current?.focus();
+                  setActionsOpen(false);
+                  move(-1);
+                }}
+              >
+                <ArrowUp size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label="Move down"
+                title="Move down"
+                disabled={last}
+                onClick={() => {
+                  grip.current?.focus();
+                  setActionsOpen(false);
+                  move(1);
+                }}
+              >
+                <ArrowDown size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label="Delete block"
+                title="Delete block"
+                onClick={remove}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          )}
         </div>
       )}
       {block.type === "divider" ? (
@@ -458,13 +571,17 @@ export function BlockEditor({
               onFocus={() => {
                 if (!readOnly) {
                   setEditing(true);
-                  requestAnimationFrame(() => textarea.current?.focus());
+                  requestAnimationFrame(() =>
+                    textarea.current?.focus({ preventScroll: true }),
+                  );
                 }
               }}
             />
           ) : (
             <textarea
               data-block-field
+              data-prose-field
+              className={styles.proseField}
               ref={textarea}
               aria-label={label}
               data-drop-cap={block.dropCap}
@@ -476,82 +593,92 @@ export function BlockEditor({
                   ? "Write something, or type / for blocks…"
                   : label
               }
-              rows={Math.min(
-                16,
-                Math.max(1, (block.text ?? "").split("\n").length),
-              )}
+              rows={1}
               onFocus={() => setEditing(true)}
-              onBlur={() => setEditing(false)}
+              onSelect={(event) => rememberSelection(event.currentTarget)}
+              onBlur={(event) => {
+                rememberSelection(event.currentTarget);
+                setEditing(false);
+              }}
               onChange={(event) => {
-                if (
+                const text = event.currentTarget.value;
+                if (block.type === "text" && !block.text && text === "/") {
+                  openPicker(event.currentTarget, "replace");
+                  return;
+                }
+                const input = event.nativeEvent as InputEvent;
+                const shortcut =
                   block.type === "text" &&
-                  !block.text &&
-                  event.target.value === "/"
-                ) {
-                  setQuery("");
-                  setSelected(0);
-                } else
-                  change({ text: event.target.value, richText: undefined });
+                  block.text &&
+                  !block.richText &&
+                  !input.isComposing &&
+                  (!input.inputType || input.inputType === "insertText") &&
+                  text === block.text + " " &&
+                  typingShortcuts.get(block.text);
+                if (shortcut) {
+                  insert(
+                    [
+                      {
+                        ...newBlock(shortcut, block.id),
+                        alignment: block.alignment,
+                      },
+                    ],
+                    true,
+                  );
+                } else {
+                  change(
+                    {
+                      text,
+                      richText: richTextAfterEdit(
+                        block.text ?? "",
+                        block.richText,
+                        text,
+                      ),
+                    },
+                    true,
+                  );
+                }
               }}
               onPaste={readOnly ? undefined : handlePaste}
               onKeyDown={(event) => {
                 if (
-                  !readOnly &&
+                  readOnly ||
+                  event.nativeEvent.isComposing ||
+                  event.ctrlKey ||
+                  event.metaKey
+                )
+                  return;
+                if (
                   event.altKey &&
                   (event.key === "ArrowUp" || event.key === "ArrowDown")
                 ) {
                   event.preventDefault();
                   move(event.key === "ArrowUp" ? -1 : 1);
+                  return;
+                }
+                if (event.altKey) return;
+
+                const { value, selectionStart, selectionEnd } =
+                  event.currentTarget;
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  block.type !== "code"
+                ) {
+                  event.preventDefault();
+                  split(value, selectionStart, selectionEnd);
+                } else if (
+                  event.key === "Backspace" &&
+                  selectionStart === 0 &&
+                  selectionEnd === 0 &&
+                  join()
+                ) {
+                  event.preventDefault();
                 }
               }}
             />
           )}
         </>
-      )}
-      {query !== null && (
-        <div className={styles.picker}>
-          <input
-            ref={search}
-            type="search"
-            aria-label="Find a block"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSelected(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setQuery(null);
-                textarea.current?.focus();
-              }
-              if (event.key === "Enter" && filtered[selected]) {
-                event.preventDefault();
-                choose(filtered[selected][0]);
-              }
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                const delta = event.key === "ArrowDown" ? 1 : -1;
-                setSelected(
-                  Math.max(0, Math.min(filtered.length - 1, selected + delta)),
-                );
-              }
-            }}
-          />
-          <div role="listbox" aria-label="Block types">
-            {filtered.map(([value, name], index) => (
-              <button
-                key={value}
-                type="button"
-                role="option"
-                aria-selected={selected === index}
-                onClick={() => choose(value)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          {!filtered.length && <p role="status">No matching blocks.</p>}
-        </div>
       )}
     </div>
   );

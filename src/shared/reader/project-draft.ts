@@ -23,7 +23,7 @@ export function projectDraft(draft: Draft) {
     }),
     coverAssetId: draft.thumbnailAssetId ?? null,
     canonicalUrlOverride: draft.canonicalUrlOverride ?? null,
-    readerThemeCode: draft.readerThemeCode ?? 1,
+    readerThemeCode: draft.readerThemeCode ?? 2,
     wide: draft.wide ?? false,
     contentFormatVersion: draft.contentFormatVersion,
     tagLabels: draft.tagLabels ?? [],

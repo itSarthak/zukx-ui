@@ -17,31 +17,41 @@ type CanvasState = {
   draft: Draft;
   past: Draft[];
   future: Draft[];
-  edit: (update: (draft: Draft) => Draft) => void;
+  edit: (update: (draft: Draft) => Draft, group?: string) => void;
   undo: () => void;
   redo: () => void;
   replace: (draft: Draft) => void;
 };
 
 export function createCanvasStore(draft: Draft) {
+  let typing: { group: string; time: number } | undefined;
   return createStore<CanvasState>((set) => ({
     draft,
-    replace: (draft) => set({ draft, past: [], future: [] }),
+    replace: (draft) => {
+      typing = undefined;
+      set({ draft, past: [], future: [] });
+    },
     past: [],
     future: [],
-    edit: (update) =>
+    edit: (update, group) =>
       set((state) => {
         const draft = update(state.draft);
-        return draft === state.draft
-          ? state
-          : {
-              draft,
-              past: [...state.past.slice(-99), state.draft],
-              future: [],
-            };
+        if (draft === state.draft) return state;
+        const time = Date.now();
+        const continues =
+          typing && group === typing.group && time - typing.time <= 850;
+        typing = group ? { group, time } : undefined;
+        return {
+          draft,
+          past: continues
+            ? state.past
+            : [...state.past.slice(-99), state.draft],
+          future: [],
+        };
       }),
     undo: () =>
       set((state) => {
+        typing = undefined;
         const previous = state.past.at(-1);
         if (!previous) return state;
         return {
@@ -52,6 +62,7 @@ export function createCanvasStore(draft: Draft) {
       }),
     redo: () =>
       set((state) => {
+        typing = undefined;
         const next = state.future[0];
         if (!next) return state;
         return {

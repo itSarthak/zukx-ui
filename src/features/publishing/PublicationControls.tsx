@@ -19,6 +19,7 @@ import styles from "./publishing.module.css";
 export function PublicationControls({
   id,
   previewLive = false,
+  openPublish = false,
   revision,
   status,
   draft,
@@ -29,6 +30,7 @@ export function PublicationControls({
 }: {
   id: string;
   previewLive?: boolean;
+  openPublish?: boolean;
   revision: number;
   status?: string;
   draft: Draft;
@@ -62,18 +64,27 @@ export function PublicationControls({
     }
   }, [id]);
 
+  const openedPublish = useRef(false);
   useEffect(() => {
-    if (status === "published")
-      void load()
-        .then((snapshot) => {
-          if (snapshot) setLive(snapshot);
-        })
-        .catch(() => {});
+    if (status !== "published") return;
+    void load()
+      .then((snapshot) => {
+        if (snapshot) setLive(snapshot);
+      })
+      .catch(() => {});
     return () => statusRef.current?.abort();
   }, [load, revision, status]);
 
+  useEffect(() => {
+    if (!openPublish || readOnly || openedPublish.current) return;
+    openedPublish.current = true;
+    void settings();
+  });
+
+  const activeLive = status === "published" ? live : null;
   const working = projectDraft(draft);
-  const pending = published && live && readerHasChanges(draft, live.document);
+  const pending =
+    published && activeLive && readerHasChanges(draft, activeLive.document);
 
   async function settings() {
     if (menu.current) menu.current.open = false;
@@ -161,6 +172,7 @@ export function PublicationControls({
         </button>
       )}
       <PreviewButton
+        previewing={preview !== null}
         article={working}
         theme={theme}
         onOpen={() => setPreview("working")}
@@ -206,9 +218,11 @@ export function PublicationControls({
           )}
         </div>
       </details>
-      {preview && (preview !== "live" || (published && live)) && (
+      {preview && (preview !== "live" || (published && activeLive)) && (
         <ReaderPreview
-          article={preview === "live" && live ? live.document : working}
+          article={
+            preview === "live" && activeLive ? activeLive.document : working
+          }
           live={preview === "live"}
           printOnOpen={preview === "print"}
           theme={theme}

@@ -44,7 +44,7 @@ export function PublishingDialog({
   const [tags, setTags] = useState(draft.tagLabels?.join(", ") ?? "");
   const [canonical, setCanonical] = useState(draft.canonicalUrlOverride ?? "");
   const [readerThemeCode, setReaderTheme] = useState(
-    draft.readerThemeCode ?? 1,
+    draft.readerThemeCode ?? 2,
   );
   const [wide, setWide] = useState(draft.wide ?? false);
   const [confirmation, setConfirmation] = useState<PublishingSettings | null>(

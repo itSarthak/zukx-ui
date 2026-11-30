@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { PublishingDialog } from "@/features/publishing/PublishingDialog";
-import { ReaderPreview } from "@/features/publishing/ReaderPreview";
+import {
+  PreviewButton,
+  ReaderPreview,
+} from "@/features/publishing/ReaderPreview";
 import { projectDraft } from "@/shared/reader/project-draft";
 import { postFixture } from "../fixtures/author-publishing";
 
@@ -54,4 +64,65 @@ it("prints the same reader projection shown in preview", () => {
   fireEvent.click(screen.getByRole("button", { name: "Print" }));
   expect(print).toHaveBeenCalledOnce();
   print.mockRestore();
+});
+
+it("delays hover preview, allows crossing to the card, repositions and restores focus on Escape", () => {
+  vi.useFakeTimers();
+  try {
+    const open = vi.fn();
+    render(
+      <PreviewButton
+        article={projectDraft(draft)}
+        theme="light"
+        onOpen={open}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Preview" });
+    const rect = vi
+      .spyOn(button, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 90, 80, 30));
+    const pointer = (element: HTMLElement, type: string) =>
+      fireEvent(
+        element,
+        Object.assign(new MouseEvent(type, { bubbles: true }), {
+          pointerType: "mouse",
+        }),
+      );
+    const tick = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    const preview = () =>
+      screen.queryByRole("region", { name: "Reader preview" });
+    pointer(button, "pointerover");
+    tick(120);
+    pointer(button, "pointerout");
+    tick(280);
+    expect(preview()).toBeNull();
+    pointer(button, "pointerover");
+    tick(279);
+    expect(preview()).toBeNull();
+    tick(1);
+    const card = preview()!;
+    expect(card).toHaveStyle({ top: "120px" });
+    expect(button).toHaveAttribute("data-previewing", "true");
+    pointer(button, "pointerout");
+    tick(100);
+    pointer(card, "pointerover");
+    tick(100);
+    expect(preview()).toBe(card);
+    rect.mockReturnValue(new DOMRect(0, 160, 80, 30));
+    fireEvent.scroll(window);
+    expect(card).toHaveStyle({ top: "190px" });
+    within(card).getByRole("button", { name: "Close preview" }).focus();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(button).toHaveFocus();
+    expect(card).toHaveAttribute("inert");
+    tick(170);
+    expect(card).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -1,81 +1,438 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, CircleHelp, Settings2 } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react";
+import {
+  Bold,
+  Code2,
+  Italic,
+  Keyboard,
+  LayoutList,
+  Link2,
+  ListTree,
+  Lock,
+  Moon,
+  PanelLeft,
+  Redo2,
+  Sun,
+  Undo2,
+} from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "zustand";
 import { PublicationControls } from "@/features/publishing/PublicationControls";
-import type { Post } from "@/features/posts/posts";
-import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
-import { BlockEditor } from "./BlockEditor";
+import { PublicationModal } from "@/features/publishing/PublicationModal";
+import { ReaderPreview } from "@/features/publishing/ReaderPreview";
+import { readPublication } from "@/features/publishing/publication-client";
 import {
+  changePostStatus,
+  createPost,
+  type LifecycleAction,
+} from "@/features/posts/post-client";
+import type { Post } from "@/features/posts/posts";
+import { wallPath } from "@/features/reader/reader-links";
+import { projectDraft } from "@/shared/reader/project-draft";
+import {
+  setWorkspaceAppearance,
+  useWorkspaceAppearance,
+} from "@/shared/workspace-appearance";
+import { BlockEditor, type DropSide } from "./BlockEditor";
+import {
+  authorOnly,
   newBlock,
   wordCount,
   type Block,
   type BlockType,
 } from "./blocks/block-registry";
+import { escapeText } from "./clipboard";
 import { createCanvasStore } from "./canvas-store";
 import { CanvasToolbar } from "./CanvasToolbar";
-import { formatSelection, type Format } from "./selection-format";
+import { BlockPicker } from "./BlockPicker";
+import {
+  isMediaType,
+  MediaInsertDialog,
+  type MediaType,
+} from "./MediaInsertDialog";
+import { insertStyles, textStyles } from "./blocks/block-choices";
+import { QuickFormat } from "./QuickFormat";
+import { EditLinkDialog } from "./EditLinkDialog";
+import { CanvasAppearance } from "./CanvasAppearance";
+import { CanvasFileMenu, type FileAction } from "./CanvasFileMenu";
+import { CanvasInsertMenu } from "./CanvasInsertMenu";
+import { CanvasMenuItems, type MenuItem } from "./CanvasMenuItems";
+import { downloadArticle } from "./article-export";
+import {
+  formatSelection,
+  insertLink,
+  linkAtSelection,
+  splitRichText,
+  type Format,
+} from "./selection-format";
 import { SaveStatus } from "./SaveStatus";
 import { documentOf } from "./persistence/draft-save";
 import { useDraftSave } from "./persistence/use-draft-save";
+import { useTextareaHeight } from "./use-textarea-height";
 import styles from "./canvas.module.css";
+
+const editorMenus = [
+  "File",
+  "Edit",
+  "Insert",
+  "Format",
+  "Tools",
+  "Help",
+] as const;
+type EditorMenu = (typeof editorMenus)[number];
+type PickerMode = "insert" | "replace" | "style" | "change";
+type PickerRequest = {
+  anchor: HTMLElement;
+  mode: PickerMode;
+  blockId: string | null;
+};
+type TextSelection = { id: string; text: string; start: number; end: number };
+type PositionedSelection = TextSelection & { x: number; y: number };
+
+const narrowOutlineQuery = "(max-width: 890px)";
+function subscribeToNarrowOutline(update: () => void) {
+  const query = window.matchMedia?.(narrowOutlineQuery);
+  query?.addEventListener("change", update);
+  return () => query?.removeEventListener("change", update);
+}
+function narrowOutlineSnapshot() {
+  return window.matchMedia?.(narrowOutlineQuery).matches ?? false;
+}
+
+const lifecycleLabels = {
+  unpublish: {
+    label: "Unpublish",
+    detail:
+      "The public version will be removed and the working draft will stay editable.",
+    success: "Post unpublished.",
+  },
+  archive: {
+    label: "Archive",
+    detail:
+      "The post will become read-only and any public version will be removed.",
+    success: "Post archived.",
+  },
+  restore: {
+    label: "Restore",
+    detail: "The post will reopen as an editable draft.",
+    success: "Post restored.",
+  },
+  delete: {
+    label: "Delete",
+    detail: "The draft and any public version will be permanently removed.",
+    success: "Post deleted.",
+  },
+};
 
 export function Canvas({
   post,
+  authorHandle,
   previewLive = false,
+  openPublish = false,
 }: {
   post: Post;
+  authorHandle?: string | null;
   previewLive?: boolean;
+  openPublish?: boolean;
 }) {
   const router = useRouter();
   const [store] = useState(() => createCanvasStore(documentOf(post)));
   const { draft, past, future, edit, undo, redo } = useStore(store);
   const [active, setActive] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [theme, setTheme] = useState("light");
-  const [palette, setPalette] = useState("green");
-  const [width, setWidth] = useState("standard");
-  const [pattern, setPattern] = useState("dots");
-  const [spacing, setSpacing] = useState("regular");
-  const [contrast, setContrast] = useState("normal");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const help = useRef<HTMLDialogElement>(null);
-  const [linkSelection, setLinkSelection] = useState<{
+  const [picker, setPicker] = useState<PickerRequest | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
     id: string;
-    start: number;
-    end: number;
+    side: DropSide;
   } | null>(null);
-  const [link, setLink] = useState("");
+  const dragSource = useRef<string | null>(null);
+  const [mediaInsert, setMediaInsert] = useState<{
+    kind: MediaType;
+    blockId: string | null;
+    replace: boolean;
+    anchor: HTMLElement;
+  } | null>(null);
+  const appearance = useWorkspaceAppearance();
+  const { theme, palette, width, pattern, spacing, contrast } = appearance;
+  const [standardOutline, setStandardOutline] = useState(true);
+  const [wideOutline, setWideOutline] = useState(false);
+  const [narrowOutline, setNarrowOutline] = useState(false);
+  const narrow = useSyncExternalStore(
+    subscribeToNarrowOutline,
+    narrowOutlineSnapshot,
+    () => false,
+  );
+  const floatingOutline = width === "wide" || narrow;
+  const outlineVisible =
+    width === "wide" ? wideOutline : narrow ? narrowOutline : standardOutline;
+  const [titleAboveChrome, setTitleAboveChrome] = useState(false);
+  const surface = useRef<HTMLDivElement>(null);
+  const chrome = useRef<HTMLDivElement>(null);
+  const [mobileCommands, setMobileCommands] = useState(false);
+  const [menu, setMenu] = useState<EditorMenu | null>(null);
+  const menuButtons = useRef<
+    Partial<Record<EditorMenu, HTMLButtonElement | null>>
+  >({});
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
+  const pendingPost = useRef<Partial<Record<"new" | "copy", string>>>({});
+  const [fileBusy, setFileBusy] = useState(false);
+  const [lifecycle, setLifecycle] = useState<LifecycleAction | null>(null);
+  const [printPreview, setPrintPreview] = useState(false);
+  const [manualLink, setManualLink] = useState<string | null>(null);
+  const help = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLTextAreaElement>(null);
+  useTextareaHeight(title, draft.title);
+  useEffect(() => {
+    const cancelDrop = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        dragSource.current = null;
+        setDropTarget(null);
+      }
+    };
+    window.addEventListener("keydown", cancelDrop);
+    return () => window.removeEventListener("keydown", cancelDrop);
+  }, []);
+
+  useEffect(() => {
+    const header = chrome.current;
+    const field = title.current;
+    if (!header || !field) return;
+    const updateTitle = () => {
+      const boundary = header.getBoundingClientRect().bottom;
+      setTitleAboveChrome(
+        boundary > 0 && field.getBoundingClientRect().bottom <= boundary,
+      );
+    };
+    const updateLayout = () => {
+      surface.current?.style.setProperty(
+        "--canvas-chrome-height",
+        header.offsetHeight + "px",
+      );
+      updateTitle();
+    };
+    updateLayout();
+    window.addEventListener("scroll", updateTitle, { passive: true });
+    window.addEventListener("resize", updateLayout);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updateLayout);
+    observer?.observe(header);
+    observer?.observe(field);
+    return () => {
+      window.removeEventListener("scroll", updateTitle);
+      window.removeEventListener("resize", updateLayout);
+      observer?.disconnect();
+    };
+  }, []);
+  const rememberedSelection = useRef<TextSelection | null>(null);
+  const [quickSelection, setQuickSelection] =
+    useState<PositionedSelection | null>(null);
+  const [linkDialog, setLinkDialog] = useState<{
+    selection: TextSelection;
+    existing: ReturnType<typeof linkAtSelection>;
+  } | null>(null);
   const { saver, state: saving } = useDraftSave(post, store);
   const recovery = saving.recovery;
-  const readOnly = saving.readOnly || !!recovery;
+  const readOnly = saving.readOnly || !!recovery || fileBusy;
   const [decision, setDecision] = useState<"load" | "keep" | "leave" | null>(
     null,
   );
 
-  function focus(id: string) {
-    requestAnimationFrame(() =>
-      document
-        .getElementById("block-" + id)
-        ?.querySelector<HTMLElement>("[data-block-field]")
-        ?.focus(),
+  function closeMenu() {
+    (mobileCommands
+      ? mobileMenuButton.current
+      : menu && menuButtons.current[menu]
+    )?.focus();
+    setMenu(null);
+    setMobileCommands(false);
+  }
+
+  async function createFromCanvas(action: "new" | "copy") {
+    setFileBusy(true);
+    try {
+      if (saver.dirty && !(await saver.flush())) {
+        setNotice("Save your current edits before opening another article.");
+        return;
+      }
+      const id = (pendingPost.current[action] ??= crypto.randomUUID());
+      const created = await createPost(
+        id,
+        action === "copy"
+          ? { id: post.id, revision: saver.state.revision }
+          : undefined,
+      );
+      router.push("/posts/" + created.id);
+      delete pendingPost.current[action];
+    } catch {
+      setNotice(
+        action === "new"
+          ? "The new draft could not be created."
+          : "The copy could not be created. Check that you have the latest draft and try again.",
+      );
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function confirmLifecycle(action: LifecycleAction) {
+    setFileBusy(true);
+    setLifecycle(null);
+    try {
+      if (!(await saver.flush())) {
+        setNotice(
+          "Save your current edits before changing this post’s status.",
+        );
+        return;
+      }
+      const saved = await changePostStatus(
+        post.id,
+        saver.state.revision,
+        action,
+      );
+      if (saved) {
+        saver.acknowledgeLifecycle(saved);
+        setNotice(lifecycleLabels[action].success);
+      } else {
+        router.push("/posts");
+      }
+    } catch (error) {
+      void saver.refresh();
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "The post status could not be changed.",
+      );
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function copyLink(action: "wall" | "public") {
+    try {
+      const url =
+        action === "wall" && authorHandle
+          ? new URL(wallPath(authorHandle), window.location.origin).href
+          : (await readPublication(post.id))?.publicUrl;
+      if (!url) {
+        setNotice("This post has no shareable public link.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice(
+          action === "wall" ? "Wall link copied." : "Public link copied.",
+        );
+      } catch {
+        setManualLink(url);
+      }
+    } catch {
+      setNotice("The link could not be loaded. Try again.");
+    }
+  }
+
+  function runFileAction(action: FileAction) {
+    closeMenu();
+    switch (action) {
+      case "save":
+        void saver.flush();
+        break;
+      case "new":
+      case "copy":
+        void createFromCanvas(action);
+        break;
+      case "wall":
+      case "public":
+        void copyLink(action);
+        break;
+      case "pdf":
+        setPrintPreview(true);
+        break;
+      case "markdown":
+      case "txt":
+        downloadArticle(store.getState().draft, action);
+        break;
+      case "unpublish":
+      case "archive":
+      case "delete":
+        setLifecycle(action);
+        break;
+    }
+  }
+
+  function focus(
+    id: string,
+    caret?: number,
+    preventScroll = false,
+    end = caret,
+  ) {
+    requestAnimationFrame(() => {
+      const root = document.getElementById("block-" + id);
+      if (!root) return;
+      const field =
+        root.querySelector<HTMLElement>("[data-block-field]") ?? root;
+      field.focus({ preventScroll });
+      if (caret === undefined) return;
+      if (field instanceof HTMLTextAreaElement) {
+        field.setSelectionRange(caret, end ?? caret);
+      } else {
+        // A focused rich preview swaps to a textarea before the next frame.
+        requestAnimationFrame(() =>
+          root
+            .querySelector<HTMLTextAreaElement>("textarea[data-block-field]")
+            ?.setSelectionRange(caret, end ?? caret),
+        );
+      }
+    });
+  }
+
+  function jumpTo(id: string) {
+    const target = document.getElementById("block-" + id);
+    if (!target) return;
+    if (width === "wide") setWideOutline(false);
+    else if (narrow) setNarrowOutline(false);
+    target.scrollIntoView({ block: "start" });
+    focus(id, undefined, true);
+  }
+
+  function toggleOutline() {
+    if (width === "wide") setWideOutline(!wideOutline);
+    else if (narrow) setNarrowOutline(!narrowOutline);
+    else setStandardOutline(!standardOutline);
+  }
+
+  function changeTitle(input: string) {
+    if (readOnly) return;
+    const title = input.replace(/[\r\n]+/g, " ");
+    edit(
+      (value) => (value.title === title ? value : { ...value, title }),
+      "title",
     );
   }
 
-  function change(id: string, update: Partial<Block>) {
+  function change(id: string, update: Partial<Block>, typing = false) {
     if (readOnly) return;
-    edit((value) => ({
-      ...value,
-      blocks: value.blocks.map((block) =>
-        block.id === id &&
-        (update.assetId === undefined || block.type === "image")
-          ? { ...block, ...update }
-          : block,
-      ),
-    }));
+    edit(
+      (value) => ({
+        ...value,
+        blocks: value.blocks.map((block) =>
+          block.id === id &&
+          (update.assetId === undefined || block.type === "image")
+            ? { ...block, ...update }
+            : block,
+        ),
+      }),
+      typing ? "block:" + id : undefined,
+    );
   }
 
   function type(id: string, kind: BlockType) {
@@ -86,7 +443,12 @@ export function Canvas({
         if (block.id !== id || kind === block.type) return block;
         const next = newBlock(kind, id);
         return typeof next.text === "string" && typeof block.text === "string"
-          ? { ...next, text: block.text, richText: block.richText }
+          ? {
+              ...next,
+              text: block.text,
+              richText: block.richText,
+              alignment: block.alignment,
+            }
           : next;
       }),
     }));
@@ -106,6 +468,59 @@ export function Canvas({
     focus(additions[0].id);
   }
 
+  function openBlockPicker(
+    anchor: HTMLElement,
+    mode: PickerMode,
+    blockId: string | null,
+  ) {
+    if (readOnly) return;
+    setPicker((current) =>
+      current?.anchor === anchor && current.mode === mode
+        ? null
+        : { anchor, mode, blockId },
+    );
+  }
+
+  function chooseBlock(kind: BlockType) {
+    if (!picker || readOnly) return;
+    const { mode, blockId } = picker;
+    setPicker(null);
+    if ((mode === "style" || mode === "change") && blockId) {
+      type(blockId, kind);
+      focus(blockId);
+    } else {
+      insertChoice(kind, blockId, mode === "replace", picker.anchor);
+    }
+  }
+
+  function insertChoice(
+    kind: BlockType,
+    blockId: string | null,
+    replace: boolean,
+    anchor: HTMLElement | null,
+  ) {
+    if (readOnly) return;
+    if (anchor && isMediaType(kind))
+      setMediaInsert({ kind, blockId, replace, anchor });
+    else insert(blockId, [newBlock(kind)], replace);
+  }
+
+  function confirmMedia(block: Block) {
+    if (!mediaInsert || readOnly) return;
+    const { blockId, replace } = mediaInsert;
+    setMediaInsert(null);
+    const target = store
+      .getState()
+      .draft.blocks.find(({ id }) => id === blockId);
+    if (
+      blockId &&
+      (!target || (replace && (target.type !== "text" || target.text)))
+    ) {
+      setNotice("The insertion point changed. Choose a block and try again.");
+      return;
+    }
+    insert(blockId, [block], replace);
+  }
   function remove(id: string) {
     if (readOnly) return;
     const index = draft.blocks.findIndex((block) => block.id === id);
@@ -115,7 +530,60 @@ export function Canvas({
     focus(remaining[Math.min(index, remaining.length - 1)].id);
   }
 
-  function reorder(from: string, to: string) {
+  function split(block: Block, text: string, start: number, end: number) {
+    if (readOnly) return;
+    if (authorOnly(block)) {
+      insert(block.id, [newBlock()]);
+      return;
+    }
+    const [leading, trailing] = splitRichText(text, block.richText, start, end);
+    const next = { ...newBlock(), text: text.slice(end), richText: trailing };
+    edit((value) => ({
+      ...value,
+      blocks: value.blocks.flatMap((current) =>
+        current.id === block.id
+          ? [
+              { ...current, text: text.slice(0, start), richText: leading },
+              next,
+            ]
+          : [current],
+      ),
+    }));
+    focus(next.id, 0);
+  }
+
+  function join(index: number) {
+    if (readOnly) return false;
+    const block = draft.blocks[index];
+    const previous = draft.blocks[index - 1];
+    if (
+      !previous ||
+      previous.type === "code" ||
+      authorOnly(previous) ||
+      typeof previous.text !== "string" ||
+      typeof block.text !== "string" ||
+      (block.type !== "text" && block.type !== previous.type)
+    )
+      return false;
+
+    const caret = previous.text.length;
+    const richText =
+      previous.richText || block.richText
+        ? (previous.richText ?? escapeText(previous.text)) +
+          (block.richText ?? escapeText(block.text))
+        : undefined;
+    const joined = { ...previous, text: previous.text + block.text, richText };
+    edit((value) => ({
+      ...value,
+      blocks: value.blocks
+        .filter((current) => current.id !== block.id)
+        .map((current) => (current.id === previous.id ? joined : current)),
+    }));
+    focus(previous.id, caret);
+    return true;
+  }
+
+  function reorder(from: string, to: string, side?: DropSide) {
     if (readOnly || from === to) return;
     edit((value) => {
       const start = value.blocks.findIndex((block) => block.id === from);
@@ -123,53 +591,156 @@ export function Canvas({
       if (start < 0 || end < 0) return value;
       const blocks = [...value.blocks];
       const [block] = blocks.splice(start, 1);
-      blocks.splice(end, 0, block);
+      const targetIndex = blocks.findIndex(({ id }) => id === to);
+      const destination =
+        targetIndex +
+        ((side ?? (start < end ? "after" : "before")) === "after" ? 1 : 0);
+      if (start === destination) return value;
+      blocks.splice(destination, 0, block);
       return { ...value, blocks };
     });
   }
 
-  function applyFormat(
-    id: string,
-    start: number,
-    end: number,
-    tag: Format,
-    href?: string,
-  ) {
-    const selected = draft.blocks.find((block) => block.id === id);
-    if (!selected?.text || start === end) return;
-    change(id, {
-      richText: formatSelection(
-        selected.text,
-        selected.richText,
-        start,
-        end,
-        tag,
-        href,
-      ),
-    });
-    focus(id);
+  function selectionOf(id: string, field: HTMLTextAreaElement): TextSelection {
+    return {
+      id,
+      text: field.value,
+      start: field.selectionStart,
+      end: field.selectionEnd,
+    };
   }
 
-  function format(tag: Format) {
-    if (!active || readOnly) return;
+  function restoreSelection(selection: TextSelection) {
+    focus(selection.id, selection.start, true, selection.end);
+  }
+
+  function format(tag: Format, selection?: TextSelection) {
+    if (readOnly) return;
+    const id = selection?.id ?? active;
+    const block = store.getState().draft.blocks.find((item) => item.id === id);
+    if (!block || typeof block.text !== "string" || block.type === "code")
+      return;
     const field = document
-      .getElementById("block-" + active)
-      ?.querySelector<HTMLTextAreaElement>("textarea");
-    if (!field || field.selectionStart === field.selectionEnd) {
+      .getElementById("block-" + id)
+      ?.querySelector<HTMLTextAreaElement>("[data-prose-field]");
+    const target =
+      selection ??
+      (field && document.activeElement === field
+        ? selectionOf(block.id, field)
+        : rememberedSelection.current?.id === id
+          ? rememberedSelection.current
+          : field
+            ? selectionOf(block.id, field)
+            : undefined);
+    if (
+      !target ||
+      target.text !== block.text ||
+      (tag !== "a" && target.start === target.end)
+    ) {
       setNotice("Select text in a block before formatting.");
       return;
     }
-    const { selectionStart: start, selectionEnd: end } = field;
+    setQuickSelection(null);
     if (tag === "a") {
-      setLinkSelection({ id: active, start, end });
-      setLink("");
+      setLinkDialog({
+        selection: target,
+        existing: linkAtSelection(
+          block.text,
+          block.richText,
+          target.start,
+          target.end,
+        ),
+      });
       return;
     }
-    applyFormat(active, start, end, tag);
+    const richText = formatSelection(
+      block.text,
+      block.richText,
+      target.start,
+      target.end,
+      tag,
+    );
+    if (richText !== block.richText) change(block.id, { richText });
+    restoreSelection(target);
+  }
+
+  function applyLink(url: string, label: string) {
+    if (!linkDialog || readOnly) return;
+    const { selection, existing } = linkDialog;
+    const block = store
+      .getState()
+      .draft.blocks.find(({ id }) => id === selection.id);
+    setLinkDialog(null);
+    if (!block || selection.text !== block.text) {
+      setNotice("The block changed. Select the text and try again.");
+      return;
+    }
+    const { start, end } = existing ?? selection;
+    if (start === end) {
+      change(
+        block.id,
+        insertLink(block.text, block.richText, start, label, url),
+      );
+      focus(block.id, start + label.length, true);
+    } else {
+      change(block.id, {
+        richText: formatSelection(
+          block.text,
+          block.richText,
+          start,
+          end,
+          "a",
+          url,
+        ),
+      });
+      restoreSelection(selection);
+    }
+  }
+
+  function openQuickFormat(field: EventTarget | null, x: number, y: number) {
+    if (
+      readOnly ||
+      !(field instanceof HTMLTextAreaElement) ||
+      !field.hasAttribute("data-prose-field")
+    )
+      return false;
+    const id = field.closest("[data-kind]")?.id.slice("block-".length);
+    if (
+      !id ||
+      field.closest("[data-kind]")?.getAttribute("data-kind") === "code" ||
+      field.selectionStart === field.selectionEnd
+    )
+      return false;
+    setQuickSelection({ ...selectionOf(id, field), x, y });
+    return true;
   }
 
   function onShortcut(event: KeyboardEvent<HTMLDivElement>) {
-    if (readOnly || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (event.defaultPrevented) return;
+    if (
+      event.shiftKey &&
+      event.key === "F10" &&
+      event.target instanceof HTMLTextAreaElement
+    ) {
+      const rect = event.target.getBoundingClientRect();
+      if (
+        openQuickFormat(
+          event.target,
+          rect.left,
+          Math.min(rect.bottom, window.innerHeight - 8),
+        )
+      ) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (
+      readOnly ||
+      event.nativeEvent.isComposing ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.altKey
+    )
+      return;
     switch (event.key.toLowerCase()) {
       case "s":
         event.preventDefault();
@@ -201,7 +772,12 @@ export function Canvas({
         break;
       case "enter":
         event.preventDefault();
-        insert(active, [newBlock()]);
+        {
+          const anchor = chrome.current?.querySelector<HTMLElement>(
+            '[data-picker-trigger="toolbar"]',
+          );
+          if (anchor) openBlockPicker(anchor, "insert", active);
+        }
         break;
     }
   }
@@ -211,9 +787,85 @@ export function Canvas({
     (block) =>
       ["heading", "subheading"].includes(block.type) && block.text?.trim(),
   );
+  const words = wordCount(draft.title, draft.blocks);
+  const fileDisabled = new Set<FileAction>();
+  const lifecycleBlocked =
+    !!recovery || fileBusy || saving.status === "conflict";
+  if (readOnly || saving.status === "saving" || lifecycleBlocked)
+    fileDisabled.add("save");
+  if (fileBusy || recovery) fileDisabled.add("new");
+  if (lifecycleBlocked) {
+    fileDisabled.add("copy");
+    fileDisabled.add("delete");
+  }
+  if (lifecycleBlocked || saving.postStatus !== "published")
+    fileDisabled.add("unpublish");
+  if (lifecycleBlocked || saving.readOnly) fileDisabled.add("archive");
+  if (!authorHandle) fileDisabled.add("wall");
+  if (saving.postStatus !== "published") fileDisabled.add("public");
+  const commandItems: Record<
+    Exclude<EditorMenu, "File" | "Insert">,
+    MenuItem[]
+  > = {
+    Edit: [
+      {
+        label: "Undo edit",
+        icon: Undo2,
+        select: undo,
+        disabled: readOnly || !past.length,
+      },
+      {
+        label: "Redo edit",
+        icon: Redo2,
+        select: redo,
+        disabled: readOnly || !future.length,
+      },
+    ],
+    Format: [
+      {
+        label: "Bold",
+        icon: Bold,
+        disabled: readOnly,
+        select: () => format("strong"),
+      },
+      {
+        label: "Italic",
+        icon: Italic,
+        disabled: readOnly,
+        select: () => format("em"),
+      },
+      {
+        label: "Inline code",
+        icon: Code2,
+        disabled: readOnly,
+        select: () => format("code"),
+      },
+      {
+        label: "Link",
+        icon: Link2,
+        disabled: readOnly,
+        select: () => format("a"),
+      },
+    ],
+    Tools: [
+      {
+        label: "Post outline",
+        icon: ListTree,
+        select: toggleOutline,
+      },
+    ],
+    Help: [
+      {
+        label: "Show shortcuts",
+        icon: Keyboard,
+        select: () => help.current?.showModal(),
+      },
+    ],
+  };
 
   return (
     <div
+      ref={surface}
       className={styles.surface}
       data-zukx-surface="workspace"
       data-theme={theme}
@@ -222,152 +874,315 @@ export function Canvas({
       data-spacing={spacing}
       data-contrast={contrast}
       onKeyDown={onShortcut}
+      onContextMenu={(event) => {
+        if (openQuickFormat(event.target, event.clientX, event.clientY))
+          event.preventDefault();
+      }}
     >
-      <header className={styles.header}>
-        <Link
-          href="/posts"
-          onClick={(event) => {
-            if (!saver.dirty) return;
-            event.preventDefault();
-            void saver.flush().then((saved) => {
-              if (saved) router.push("/posts");
-              else setDecision("leave");
-            });
+      <div className={styles.chrome} ref={chrome}>
+        <header className={styles.header}>
+          <Link
+            aria-label="Posts"
+            href="/posts"
+            onClick={(event) => {
+              if (!saver.dirty) return;
+              event.preventDefault();
+              void saver.flush().then((saved) => {
+                if (saved) router.push("/posts");
+                else setDecision("leave");
+              });
+            }}
+          >
+            <Image
+              className={styles.brand}
+              src="/prototype/images/zukx-inkpot.svg"
+              width={29}
+              height={29}
+              alt=""
+            />
+            <LayoutList size={17} />
+            <span>Posts</span>
+          </Link>
+          {titleAboveChrome && (
+            <input
+              className={styles.documentTitle}
+              aria-label="Toolbar post title"
+              placeholder="Untitled post"
+              value={draft.title}
+              maxLength={180}
+              readOnly={readOnly}
+              onFocus={() => setActive(null)}
+              onChange={(event) => changeTitle(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.altKey
+                ) {
+                  event.currentTarget.blur();
+                }
+              }}
+            />
+          )}
+          <span className={styles.pill}>{saving.postStatus ?? "draft"}</span>
+          {saving.readOnly && (
+            <>
+              <span>Read-only</span>
+              <button
+                type="button"
+                disabled={lifecycleBlocked}
+                onClick={() => setLifecycle("restore")}
+              >
+                Restore draft
+              </button>
+            </>
+          )}
+          <SaveStatus status={saving.status} retry={() => void saver.flush()} />
+          <PublicationControls
+            id={post.id}
+            previewLive={previewLive}
+            openPublish={openPublish}
+            revision={saving.revision}
+            status={saving.postStatus}
+            draft={draft}
+            theme={theme}
+            readOnly={readOnly || saving.status === "conflict"}
+            saver={saver}
+            updateDraft={(settings) =>
+              edit((current) => ({ ...current, ...settings }))
+            }
+          />
+        </header>
+        <nav
+          className={styles.menus}
+          aria-label="Editor commands"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setMenu(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && (menu || mobileCommands)) closeMenu();
           }}
         >
-          <ArrowLeft size={17} />
-          Posts
-        </Link>
-        {saving.readOnly && <span>Archived · Read-only</span>}
-        <SaveStatus status={saving.status} retry={() => void saver.flush()} />
-        <button
-          type="button"
-          onClick={() => void saver.flush()}
-          disabled={
-            readOnly ||
-            saving.status === "saving" ||
-            saving.status === "conflict"
-          }
-        >
-          Save
-        </button>
-        <PublicationControls
-          id={post.id}
-          previewLive={previewLive}
-          revision={saving.revision}
-          status={saving.postStatus}
-          draft={draft}
-          theme={theme}
-          readOnly={readOnly || saving.status === "conflict"}
-          saver={saver}
-          updateDraft={(settings) =>
-            edit((current) => ({ ...current, ...settings }))
-          }
-        />
-        <details className={styles.settings}>
-          <summary>
-            <Settings2 size={17} />
-            Appearance
-          </summary>
-          <div className={styles.settingsPanel}>
-            <label>
-              Theme
-              <select
-                value={theme}
-                onChange={(event) => setTheme(event.target.value)}
-              >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </label>
-            <label>
-              Palette
-              <select
-                value={palette}
-                onChange={(event) => setPalette(event.target.value)}
-              >
-                <option value="green">Green</option>
-                <option value="mono">Monochrome</option>
-                <option value="blue">Blue</option>
-              </select>
-            </label>
-            <label>
-              Canvas width
-              <select
-                value={width}
-                onChange={(event) => setWidth(event.target.value)}
-              >
-                <option value="standard">Standard</option>
-                <option value="wide">Full width</option>
-              </select>
-            </label>
-            <label>
-              Background
-              <select
-                value={pattern}
-                onChange={(event) => setPattern(event.target.value)}
-              >
-                <option value="dots">Dots</option>
-                <option value="grid">Grid</option>
-                <option value="plain">Plain</option>
-              </select>
-            </label>
-            {pattern !== "plain" && (
-              <>
-                <label>
-                  Pattern spacing
-                  <select
-                    value={spacing}
-                    onChange={(event) => setSpacing(event.target.value)}
+          <button
+            className={styles.mobileMenu}
+            ref={mobileMenuButton}
+            aria-expanded={mobileCommands}
+            onClick={() => {
+              setMobileCommands(!mobileCommands);
+              setMenu(null);
+            }}
+          >
+            Menu
+          </button>
+          <div className={styles.commandList} data-open={mobileCommands}>
+            {editorMenus.map((label) => (
+              <div key={label} className={styles.command}>
+                <button
+                  type="button"
+                  ref={(button) => {
+                    menuButtons.current[label] = button;
+                  }}
+                  aria-expanded={menu === label}
+                  onPointerEnter={(event) => {
+                    if (
+                      event.pointerType !== "mouse" ||
+                      !menu ||
+                      menu === label
+                    )
+                      return;
+                    const previous = menuButtons.current[menu]?.parentElement;
+                    if (previous?.contains(document.activeElement))
+                      event.currentTarget.focus({ preventScroll: true });
+                    setMenu(label);
+                  }}
+                  onClick={() => setMenu(menu === label ? null : label)}
+                >
+                  {label}
+                </button>
+                {menu === label && (
+                  <div
+                    className={styles.commandPanel}
+                    data-submenus={
+                      label === "File" || label === "Insert" || undefined
+                    }
                   >
-                    <option value="compact">Compact</option>
-                    <option value="regular">Regular</option>
-                    <option value="spacious">Spacious</option>
-                  </select>
-                </label>
-                <label>
-                  Pattern contrast
-                  <select
-                    value={contrast}
-                    onChange={(event) => setContrast(event.target.value)}
-                  >
-                    <option value="subtle">Subtle</option>
-                    <option value="normal">Normal</option>
-                    <option value="strong">Strong</option>
-                  </select>
-                </label>
-              </>
-            )}
+                    {label === "File" ? (
+                      <CanvasFileMenu
+                        disabled={fileDisabled}
+                        run={runFileAction}
+                      />
+                    ) : label === "Insert" ? (
+                      <CanvasInsertMenu
+                        disabled={readOnly}
+                        select={(kind) => {
+                          closeMenu();
+                          insertChoice(
+                            kind,
+                            active,
+                            false,
+                            menuButtons.current.Insert ?? null,
+                          );
+                        }}
+                      />
+                    ) : (
+                      <CanvasMenuItems
+                        items={commandItems[label]}
+                        onSelect={closeMenu}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
-        </details>
-        <button
-          type="button"
-          aria-label="Keyboard shortcuts"
-          title="Keyboard shortcuts"
-          onClick={() => help.current?.showModal()}
+
+          <CanvasAppearance {...appearance} />
+          <button
+            className={styles.outlineToggle}
+            data-width={width}
+            aria-label="Toggle outline"
+            aria-pressed={outlineVisible}
+            onClick={toggleOutline}
+          >
+            <PanelLeft size={16} />
+          </button>
+          <button
+            aria-label={
+              theme === "light" ? "Use dark theme" : "Use light theme"
+            }
+            onClick={() =>
+              setWorkspaceAppearance(
+                "theme",
+                theme === "light" ? "dark" : "light",
+              )
+            }
+          >
+            {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+        </nav>
+        <CanvasToolbar
+          add={(anchor) => openBlockPicker(anchor, "insert", active)}
+          addOpen={
+            picker?.mode === "insert" &&
+            picker.anchor.dataset.pickerTrigger === "toolbar"
+          }
+          undo={undo}
+          redo={redo}
+          canUndo={past.length > 0}
+          canRedo={future.length > 0}
+          edit={!readOnly}
+          block={activeBlock}
+          format={format}
+          showStyles={(anchor) =>
+            openBlockPicker(anchor, "style", activeBlock?.id ?? null)
+          }
+          styleOpen={picker?.mode === "style"}
+          align={(alignment) => {
+            if (activeBlock?.text !== undefined)
+              change(activeBlock.id, { alignment });
+          }}
+          toggleList={(kind) => {
+            if (activeBlock)
+              type(activeBlock.id, activeBlock.type === kind ? "text" : kind);
+          }}
+        />
+      </div>
+      {picker && !readOnly && (
+        <BlockPicker
+          key={picker.mode + ":" + picker.blockId}
+          anchor={picker.anchor}
+          choices={picker.mode === "style" ? textStyles : insertStyles}
+          searchable={picker.mode === "insert" || picker.mode === "replace"}
+          select={chooseBlock}
+          close={(restore) => {
+            setPicker(null);
+            if (restore) picker.anchor.focus({ preventScroll: true });
+          }}
+        />
+      )}
+      {mediaInsert && !readOnly && (
+        <MediaInsertDialog
+          kind={mediaInsert.kind}
+          confirm={confirmMedia}
+          cancel={() => {
+            const { anchor } = mediaInsert;
+            setMediaInsert(null);
+            requestAnimationFrame(() => anchor.focus({ preventScroll: true }));
+          }}
+        />
+      )}
+      {quickSelection && !readOnly && (
+        <QuickFormat
+          x={quickSelection.x}
+          y={quickSelection.y}
+          format={(tag) => format(tag, quickSelection)}
+          close={(restore) => {
+            setQuickSelection(null);
+            if (restore) restoreSelection(quickSelection);
+          }}
+        />
+      )}
+      {linkDialog && (
+        <EditLinkDialog
+          href={linkDialog.existing?.href}
+          insertAtCaret={
+            !linkDialog.existing &&
+            linkDialog.selection.start === linkDialog.selection.end
+          }
+          apply={applyLink}
+          close={() => {
+            restoreSelection(linkDialog.selection);
+            setLinkDialog(null);
+          }}
+        />
+      )}
+      {lifecycle && (
+        <PublicationModal
+          title={lifecycleLabels[lifecycle].label + " this post?"}
+          onClose={() => setLifecycle(null)}
         >
-          <CircleHelp size={18} />
-        </button>
-      </header>
-      <CanvasToolbar
-        count={wordCount(draft.blocks)}
-        add={() => insert(active, [newBlock()])}
-        undo={undo}
-        redo={redo}
-        canUndo={past.length > 0}
-        canRedo={future.length > 0}
-        edit={!readOnly}
-        format={format}
-        align={(alignment) => {
-          if (activeBlock?.text !== undefined)
-            change(activeBlock.id, { alignment });
-        }}
-        dropCap={() => {
-          if (activeBlock?.type === "text")
-            change(activeBlock.id, { dropCap: !activeBlock.dropCap });
-        }}
-        outline={() => dialog.current?.showModal()}
-      />
+          <div className={styles.lifecycleBody}>
+            <p>{lifecycleLabels[lifecycle].detail}</p>
+            <div className={styles.lifecycleActions}>
+              <button type="button" onClick={() => setLifecycle(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-danger={lifecycle === "delete" || undefined}
+                onClick={() => void confirmLifecycle(lifecycle)}
+              >
+                {lifecycle === "delete"
+                  ? "Delete post"
+                  : lifecycleLabels[lifecycle].label}
+              </button>
+            </div>
+          </div>
+        </PublicationModal>
+      )}
+      {manualLink && (
+        <PublicationModal title="Copy link" onClose={() => setManualLink(null)}>
+          <label className={styles.lifecycleBody}>
+            Link
+            <input
+              value={manualLink}
+              readOnly
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </label>
+        </PublicationModal>
+      )}
+      {printPreview && (
+        <ReaderPreview
+          article={projectDraft(draft)}
+          theme={theme}
+          printOnOpen
+          onClose={() => setPrintPreview(false)}
+        />
+      )}
       {recovery && (
         <section className={styles.notice} aria-label="Local draft recovery">
           <p>You have unsaved edits from this browser.</p>
@@ -437,113 +1252,152 @@ export function Canvas({
           </button>
         </p>
       )}
-      {linkSelection && (
-        <form
-          className={styles.notice}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const url = safeHttpUrl(link);
-            if (!url) {
-              setNotice("Enter a valid HTTP or HTTPS link.");
-              return;
-            }
-            applyFormat(
-              linkSelection.id,
-              linkSelection.start,
-              linkSelection.end,
-              "a",
-              url,
-            );
-            setLinkSelection(null);
-            setNotice("");
-          }}
-        >
-          <label>
-            Link URL{" "}
-            <input
-              autoFocus
-              type="url"
-              required
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-            />
-          </label>
-          <button type="submit">Apply</button>
-          <button
-            type="button"
-            onClick={() => {
-              focus(linkSelection.id);
-              setLinkSelection(null);
-            }}
-          >
-            Cancel
-          </button>
-        </form>
-      )}
-      <main className={styles.sheet} data-width={width}>
-        <input
-          className={styles.title}
-          aria-label="Post title"
-          placeholder="Untitled post"
-          maxLength={180}
-          readOnly={readOnly}
-          value={draft.title}
-          onChange={(event) =>
-            edit((value) => ({ ...value, title: event.target.value }))
-          }
-        />
-        {draft.blocks.map((block, index) => (
-          <BlockEditor
-            key={block.id}
-            block={block}
-            readOnly={readOnly}
-            first={index === 0}
-            last={index === draft.blocks.length - 1}
-            change={(update) => change(block.id, update)}
-            changeType={(kind) => type(block.id, kind)}
-            insert={(additions, replace) =>
-              insert(block.id, additions, replace)
-            }
-            remove={() => remove(block.id)}
-            move={(direction) => {
-              const target = draft.blocks[index + direction];
-              if (target) reorder(block.id, target.id);
-            }}
-            drop={(source) => reorder(source, block.id)}
-            select={() => setActive(block.id)}
-            notice={setNotice}
-          />
-        ))}
-      </main>
-      <dialog
-        className={styles.dialog}
-        ref={dialog}
-        aria-labelledby="outline-title"
+      <div
+        className={styles.workspace}
+        data-outline={outlineVisible}
+        data-floating-outline={floatingOutline}
+        data-width={width}
       >
-        <h2 id="outline-title">Outline</h2>
-        {headings.length ? (
-          <ol>
-            {headings.map((block) => (
-              <li key={block.id}>
+        <aside
+          className={styles.rail}
+          aria-label="Post outline"
+          aria-hidden={!outlineVisible}
+          inert={!outlineVisible}
+        >
+          <strong>
+            <ListTree size={16} /> Outline
+          </strong>
+          <nav className={styles.railList} aria-label="Post headings">
+            {headings.length ? (
+              headings.map((block) => (
                 <button
-                  type="button"
-                  onClick={() => {
-                    dialog.current?.close();
-                    focus(block.id);
-                  }}
+                  key={block.id}
+                  data-depth={block.type === "subheading" ? 2 : 1}
+                  onClick={() => jumpTo(block.id)}
                 >
                   {block.text}
                 </button>
-              </li>
+              ))
+            ) : (
+              <p>Add headings to build an outline.</p>
+            )}
+          </nav>
+        </aside>
+        <main className={styles.sheet} data-width={width}>
+          <div className={styles.writingColumn}>
+            <textarea
+              ref={title}
+              rows={1}
+              className={styles.title}
+              aria-label="Post title"
+              placeholder="Untitled post"
+              maxLength={180}
+              readOnly={readOnly}
+              value={draft.title}
+              onFocus={() => setActive(null)}
+              onKeyDown={(event) => {
+                if (
+                  readOnly ||
+                  event.nativeEvent.isComposing ||
+                  event.key !== "Enter" ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                const first = draft.blocks[0];
+                if (first) focus(first.id, 0);
+                else insert(null, [newBlock()]);
+              }}
+              onChange={(event) => changeTitle(event.currentTarget.value)}
+            />
+            {draft.blocks.map((block, index) => (
+              <BlockEditor
+                key={block.id}
+                block={block}
+                readOnly={readOnly}
+                active={active === block.id}
+                first={index === 0}
+                last={index === draft.blocks.length - 1}
+                change={(update, typing) => change(block.id, update, typing)}
+                openPicker={(anchor, mode) =>
+                  openBlockPicker(anchor, mode, block.id)
+                }
+                split={(text, start, end) => split(block, text, start, end)}
+                join={() => join(index)}
+                insert={(additions, replace) =>
+                  insert(block.id, additions, replace)
+                }
+                remove={() => remove(block.id)}
+                move={(direction) => {
+                  const target = draft.blocks[index + direction];
+                  if (target) reorder(block.id, target.id);
+                }}
+                dropSide={
+                  dropTarget?.id === block.id ? dropTarget.side : undefined
+                }
+                startDrag={() => {
+                  dragSource.current = block.id;
+                  setDropTarget(null);
+                }}
+                markDrop={(side) => {
+                  if (dragSource.current === block.id) {
+                    setDropTarget(null);
+                    return;
+                  }
+                  setDropTarget((current) =>
+                    current?.id === block.id && current.side === side
+                      ? current
+                      : { id: block.id, side },
+                  );
+                }}
+                clearDrop={(all) => {
+                  if (all) dragSource.current = null;
+                  setDropTarget((current) =>
+                    all || current?.id === block.id ? null : current,
+                  );
+                }}
+                drop={(source, side) => reorder(source, block.id, side)}
+                select={() => setActive(block.id)}
+                rememberSelection={(field) => {
+                  rememberedSelection.current = selectionOf(block.id, field);
+                }}
+                notice={setNotice}
+              />
             ))}
-          </ol>
-        ) : (
-          <p>Add headings or subheadings to navigate your post.</p>
-        )}
-        <form method="dialog">
-          <button>Close</button>
-        </form>
-      </dialog>
+            <button
+              className={styles.addAtEnd}
+              disabled={readOnly}
+              aria-haspopup="listbox"
+              onClick={(event) =>
+                openBlockPicker(event.currentTarget, "insert", null)
+              }
+            >
+              + Add block
+            </button>
+          </div>
+        </main>
+      </div>
+      <footer className={styles.statusBar}>
+        <Lock size={14} />
+        <span>
+          {saving.postStatus === "published"
+            ? "Published"
+            : saving.readOnly
+              ? "Archived"
+              : "Private draft"}
+        </span>
+        <span>
+          {words} {words === 1 ? "word" : "words"}
+        </span>
+        <button
+          aria-label="Keyboard shortcuts"
+          onClick={() => help.current?.showModal()}
+        >
+          <Keyboard size={15} /> Shortcuts
+        </button>
+      </footer>
       <dialog
         className={styles.dialog}
         ref={help}
@@ -561,6 +1415,8 @@ export function Canvas({
           <dd>Ctrl or Cmd + Z / Shift + Z</dd>
           <dt>Bold / italic / underline / link</dt>
           <dd>Ctrl or Cmd + B / I / U / K</dd>
+          <dt>Quick formatting</dt>
+          <dd>Shift + F10 on selected text</dd>
         </dl>
         <form method="dialog">
           <button>Close</button>
