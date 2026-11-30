@@ -1,4 +1,4 @@
-.row {
+[data-zukx-post-row] {
   position: relative;
   transition:
     background-color var(--zukx-duration-control) var(--zukx-ease-standard),
@@ -6,7 +6,7 @@
     opacity 240ms var(--zukx-ease-standard);
 }
 
-.row[data-deleting="true"] {
+[data-zukx-post-row][data-deleting="true"] {
   pointer-events: none;
   overflow: hidden;
   transform: translateX(36px);
@@ -20,7 +20,7 @@
   box-shadow: inset 3px 0 0 var(--zukx-color-error);
 }
 
-.row[data-deleting="true"]::after {
+[data-zukx-post-row][data-deleting="true"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -30,10 +30,10 @@
     color-mix(in srgb, var(--zukx-color-error) 20%, transparent),
     transparent 75%
   );
-  animation: delete-trail 260ms var(--zukx-ease-standard) forwards;
+  animation: zukx-post-delete-trail 260ms var(--zukx-ease-standard) forwards;
 }
 
-@keyframes delete-trail {
+@keyframes zukx-post-delete-trail {
   from {
     opacity: 0.75;
     transform: translateX(-18px);
@@ -45,9 +45,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row,
-  .row[data-deleting="true"],
-  .row[data-deleting="true"]::after {
+  [data-zukx-post-row],
+  [data-zukx-post-row][data-deleting="true"],
+  [data-zukx-post-row][data-deleting="true"]::after {
     transition: none;
     animation: none;
     transform: none;

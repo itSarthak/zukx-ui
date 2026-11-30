@@ -6,9 +6,7 @@ import { Ellipsis, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { PostSummary } from "./posts";
 import styles from "./posts.module.css";
-import motionStyles from "./posts-motion.css";
-
-void motionStyles;
+import "./posts-motion.css";
 
 export type RowAction =
   | "feature"
@@ -71,6 +69,7 @@ export function PostRow({
     <motion.li
       layout
       className={styles.row}
+      data-zukx-post-row=""
       data-post-id={post.id}
       data-deleting={deleting ? "true" : undefined}
       title={updatedLabel}

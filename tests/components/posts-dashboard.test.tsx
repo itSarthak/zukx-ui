@@ -343,7 +343,12 @@ it("opens archived posts in read-only Canvas and allows restoring to draft", asy
 
   render(
     <Canvas
-      post={{ ...postFixture, status: "archived", revision: 4 }}
+      post={{
+        ...postFixture,
+        blocks: postFixture.blocks.map((block) => ({ ...block })),
+        status: "archived",
+        revision: 4,
+      }}
       authorHandle="fixture"
     />,
   );
