@@ -1,13 +1,21 @@
 .frame {
   min-height: 100dvh;
-  background:
-    radial-gradient(circle, var(--zukx-color-border) 1px, transparent 1px) 0 0 /
-      var(--zukx-size-pattern-spacing-compact)
-      var(--zukx-size-pattern-spacing-compact),
-    var(--zukx-color-background);
+  isolation: isolate;
+  background: var(--zukx-color-background);
   color: var(--zukx-color-foreground);
   color-scheme: var(--zukx-color-scheme);
   font-size: var(--zukx-font-size-onboarding-body);
+}
+
+.halftone {
+  position: fixed;
+  inset: 0;
+  z-index: var(--zukx-z-halftone);
+  width: 100%;
+  height: 100%;
+  color: var(--zukx-color-pattern-ink);
+  opacity: var(--zukx-opacity-halftone);
+  pointer-events: none;
 }
 
 .header {

@@ -3,6 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import { HalftoneBackground } from "./HalftoneBackground";
 import styles from "./setup.module.css";
 
 export function SetupFrame({
@@ -19,6 +20,7 @@ export function SetupFrame({
       data-theme={theme}
       data-zukx-surface={sample ? "sample-onboarding" : "author-onboarding"}
     >
+      {!sample && <HalftoneBackground />}
       <header className={styles.header}>
         <span className={styles.mark}>
           <Image
