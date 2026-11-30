@@ -1,29 +1,54 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
+import { PostsDashboard } from "@/features/posts/PostsDashboard";
+import type { PostPage } from "@/features/posts/posts";
+import { quarkusFetch } from "@/shared/server/quarkus";
 
-export default async function PostsPage() {
+async function readPosts(
+  authorId: string,
+  cursor?: string,
+): Promise<PostPage | null> {
+  try {
+    const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+    const response = await quarkusFetch("/api/v1/me/posts" + query, {
+      authorId,
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+export default async function PostsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cursor?: string }>;
+}) {
   const profile = await currentAuthor();
   if (!profile)
     return (
       <main>
         <h1>Posts are unavailable</h1>
-        <a href="/posts">Try again</a>
+        <Link href="/posts">Try again</Link>
       </main>
     );
-  if (!profile.sampleCompleted) redirect("/onboarding");
+  if (!profile.sampleCompleted || !profile.handle) redirect("/onboarding");
+  const { cursor } = await searchParams;
+  const page = await readPosts(profile.id, cursor);
+  if (!page)
+    return (
+      <main>
+        <h1>Posts are unavailable</h1>
+        <Link href="/posts">Try again</Link>
+      </main>
+    );
   return (
-    <main className="mx-auto max-w-5xl p-8">
-      <header className="mb-8 flex items-center justify-between">
-        <p>@{profile.handle}</p>
-        <form action="/auth/sign-out" method="post">
-          <button type="submit">Sign out</button>
-        </form>
-      </header>
-      <h1 className="text-3xl font-semibold">Posts</h1>
-      <section className="mt-6 rounded-xl border border-[var(--zukx-color-border)] p-8 text-center">
-        <h2 className="text-xl font-semibold">Your first post starts here.</h2>
-        <p className="mt-2">You haven’t created any posts yet.</p>
-      </section>
-    </main>
+    <PostsDashboard
+      posts={page.posts}
+      next={page.cursor}
+      handle={profile.handle}
+    />
   );
 }
