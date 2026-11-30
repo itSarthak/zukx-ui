@@ -4,6 +4,11 @@ Use Node.js from `.nvmrc` and Python 3 for the pre-commit hook.
 Install locked dependencies with `npm ci`. Enable the tracked hook
 with `git config core.hooksPath .githooks`.
 
+Copy `.env.example` to `.env.local`. Use separate random keys for the browser
+session and service assertion, and use the same service key in the backend.
+In the planning workspace, run `node scripts/sync-design-tokens.mjs` after
+changing the canonical stylesheet. The standalone checkout ships that copy.
+
 Run `npm run dev -- --hostname localhost --port 3000` for development.
 Use `npm run lint`, `npm run format:check`, and `npm test` for the same
 checks as GitHub Actions. Component tests can opt into jsdom through

@@ -1,0 +1,941 @@
+/*
+ * ZUKX design tokens
+ *
+ * Import this file once from the Next.js root layout, then use var(--zukx-…)
+ * in global CSS or CSS Modules. Apply color-scheme: var(--zukx-color-scheme)
+ * on each themed surface. Fonts use the prototype's system stacks.
+ *
+ * The root defaults to the green workspace palette. Set data-theme="light"
+ * or "dark" and data-palette="green", "mono", or "blue" on <html>. Set
+ * data-zukx-surface="workspace" with its own theme and palette attributes
+ * on a nested preview so it can render independently from the editor.
+ *
+ * Use data-zukx-surface="author-onboarding" for the monochrome account
+ * setup or "sample-onboarding" for the purple sample walkthrough.
+ * Set data-theme on the same element when the surface has its own mode.
+ *
+ * Prototype sources
+ * assets/styles/editor.css, assets/styles/author.css, pages/reader/reader.css,
+ * pages/onboarding/author-onboarding.css, and assets/styles/styles.css.
+ * Runtime values also come from editor.js, reader.js, reader-features.js,
+ * author-onboarding.js, halftone-background.js, and zukx-ui.js.
+ */
+
+/* Workspace, dashboard, reader, and preview palettes */
+:where(:root, [data-zukx-surface="workspace"]) {
+  --zukx-color-scheme: light;
+  --zukx-filter-brand-mark: none;
+  --zukx-color-background: #f2f5f3;
+  --zukx-color-surface: #fff;
+  --zukx-color-subtle: #f8faf9;
+  --zukx-color-foreground: #182520;
+  --zukx-color-muted: #506159;
+  --zukx-color-border: #d7e2db;
+  --zukx-color-input-border: var(--zukx-color-border);
+  --zukx-color-primary: #215942;
+  --zukx-color-on-primary: #fff;
+  --zukx-color-focus: #2f7858;
+  --zukx-color-selected: #dcede2;
+  --zukx-color-warning: #fff3dc;
+  --zukx-color-warning-text: #765016;
+  --zukx-color-error: #a33132;
+  --zukx-color-error-soft: #fcebed;
+  --zukx-color-success: #246b45;
+  --zukx-color-pending: #795411;
+  --zukx-color-pending-soft: #fff3d9;
+  --zukx-color-info: #2b5b9f;
+  --zukx-color-info-soft: #edf4ff;
+  --zukx-shadow-overlay: 0 14px 40px #15251d1f, 0 2px 7px #15251d15;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-theme="dark"] {
+  --zukx-color-scheme: dark;
+  --zukx-color-background: #101715;
+  --zukx-color-surface: #18221e;
+  --zukx-color-subtle: #202d26;
+  --zukx-color-foreground: #eaf3ed;
+  --zukx-color-muted: #abbfb3;
+  --zukx-color-border: #394d42;
+  --zukx-color-primary: #aee5c3;
+  --zukx-color-on-primary: #153b2b;
+  --zukx-color-focus: #aee5c3;
+  --zukx-color-selected: #294739;
+  --zukx-color-warning: #41331e;
+  --zukx-color-warning-text: #ffda93;
+  --zukx-color-error: #ffb4b4;
+  --zukx-color-error-soft: #44272c;
+  --zukx-color-success: #a6e0ba;
+  --zukx-color-pending: #ffda93;
+  --zukx-color-pending-soft: #40331e;
+  --zukx-color-info: #a8caff;
+  --zukx-color-info-soft: #253750;
+  --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-palette="mono"] {
+  --zukx-filter-brand-mark: grayscale(1);
+  --zukx-color-background: #f2f2f2;
+  --zukx-color-surface: #fff;
+  --zukx-color-subtle: #f8f8f8;
+  --zukx-color-foreground: #171717;
+  --zukx-color-muted: #515151;
+  --zukx-color-border: #dcdcdc;
+  --zukx-color-primary: #252525;
+  --zukx-color-on-primary: #fff;
+  --zukx-color-focus: #535353;
+  --zukx-color-selected: #e7e7e7;
+  --zukx-color-warning: #ececec;
+  --zukx-color-warning-text: #333;
+  --zukx-shadow-overlay: 0 14px 40px #0002, 0 2px 7px #0001;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-palette="mono"][data-theme="dark"] {
+  --zukx-color-background: #141414;
+  --zukx-color-surface: #202020;
+  --zukx-color-subtle: #2b2b2b;
+  --zukx-color-foreground: #f2f2f2;
+  --zukx-color-muted: #bababa;
+  --zukx-color-border: #424242;
+  --zukx-color-primary: #f0f0f0;
+  --zukx-color-on-primary: #202020;
+  --zukx-color-focus: #d8d8d8;
+  --zukx-color-selected: #3b3b3b;
+  --zukx-color-warning: #333;
+  --zukx-color-warning-text: #eee;
+  --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-palette="blue"] {
+  --zukx-filter-brand-mark: hue-rotate(65deg);
+  --zukx-color-background: #edf3fb;
+  --zukx-color-surface: #fff;
+  --zukx-color-subtle: #f6f9fe;
+  --zukx-color-foreground: #18283f;
+  --zukx-color-muted: #465b76;
+  --zukx-color-border: #d3dfed;
+  --zukx-color-primary: #254f92;
+  --zukx-color-on-primary: #fff;
+  --zukx-color-focus: #315fa4;
+  --zukx-color-selected: #dce9fc;
+  --zukx-shadow-overlay: 0 14px 40px #172b4a23, 0 2px 7px #172b4a15;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-palette="blue"][data-theme="dark"] {
+  --zukx-color-background: #111925;
+  --zukx-color-surface: #192537;
+  --zukx-color-subtle: #22324a;
+  --zukx-color-foreground: #eaf1fb;
+  --zukx-color-muted: #b5c7df;
+  --zukx-color-border: #394e6a;
+  --zukx-color-primary: #b1d0ff;
+  --zukx-color-on-primary: #172d4e;
+  --zukx-color-focus: #9fc5ff;
+  --zukx-color-selected: #2d4364;
+  --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
+}
+
+:where(:root, [data-zukx-surface="workspace"])[data-theme="dark"] {
+  --zukx-filter-brand-mark: brightness(0) invert(.9);
+}
+
+/* Monochrome account setup */
+[data-zukx-surface="author-onboarding"] {
+  --zukx-color-scheme: light;
+  --zukx-filter-brand-mark: brightness(0);
+  --zukx-color-background: #f2f2f2;
+  --zukx-color-foreground: #171717;
+  --zukx-color-muted: #484848;
+  --zukx-color-surface: #fff;
+  --zukx-color-subtle: #f8f8f8;
+  --zukx-color-border: #dcdcdc;
+  --zukx-color-input-border: #bcbcbc;
+  --zukx-color-primary: #252525;
+  --zukx-color-on-primary: #fff;
+  --zukx-color-primary-hover: #171717;
+  --zukx-color-selected: #e7e7e7;
+  --zukx-color-progress-track: #c4c4c4;
+  --zukx-color-focus: #535353;
+  --zukx-color-error: #333;
+  --zukx-color-pattern-ink: #000;
+  --zukx-shadow-overlay: 0 14px 40px #0002, 0 2px 7px #0001;
+}
+
+[data-zukx-surface="author-onboarding"][data-theme="dark"] {
+  --zukx-color-scheme: dark;
+  --zukx-filter-brand-mark: brightness(0) invert(1);
+  --zukx-color-background: #141414;
+  --zukx-color-foreground: #f2f2f2;
+  --zukx-color-muted: #bababa;
+  --zukx-color-surface: #202020;
+  --zukx-color-subtle: #2b2b2b;
+  --zukx-color-border: #424242;
+  --zukx-color-input-border: #6a6a6a;
+  --zukx-color-primary: #f0f0f0;
+  --zukx-color-on-primary: #202020;
+  --zukx-color-primary-hover: #fff;
+  --zukx-color-selected: #3b3b3b;
+  --zukx-color-progress-track: #5b5b5b;
+  --zukx-color-focus: #d8d8d8;
+  --zukx-color-error: #eee;
+  --zukx-color-pattern-ink: #fff;
+  --zukx-shadow-overlay: 0 14px 40px #0007, 0 2px 7px #0006;
+}
+
+/* Purple sample walkthrough. Colors and fonts follow assets/styles/styles.css. */
+[data-zukx-surface="sample-onboarding"] {
+  --zukx-color-scheme: light;
+  --zukx-color-background: #f7f6fa;
+  --zukx-color-surface: #fff;
+  --zukx-color-foreground: #201b2b;
+  --zukx-color-muted: #615b6c;
+  --zukx-color-muted-secondary: #777080;
+  --zukx-color-border: #e7e3ed;
+  --zukx-color-input-border: #a29aaa;
+  --zukx-color-primary: #5031c7;
+  --zukx-color-focus: var(--zukx-color-primary);
+  --zukx-color-primary-hover: #4126a9;
+  --zukx-color-on-primary: #fff;
+  --zukx-color-selected: #f1edff;
+  --zukx-color-selected-border: #dfd5fc;
+  --zukx-color-success: #256449;
+  --zukx-color-error: #a02b3e;
+  --zukx-shadow-overlay: 0 1px 1px #35244b08, 0 15px 42px #34244b08;
+  --zukx-shadow-sample-progress-active: 0 0 0 3px var(--zukx-color-selected);
+}
+
+[data-zukx-surface="sample-onboarding"][data-theme="dark"] {
+  --zukx-color-scheme: dark;
+  --zukx-color-background: #18151e;
+  --zukx-color-surface: #211d2a;
+  --zukx-color-foreground: #f5effc;
+  --zukx-color-muted: #c3bacf;
+  --zukx-color-muted-secondary: #a99fb4;
+  --zukx-color-border: #393142;
+  --zukx-color-input-border: #8a7e97;
+  --zukx-color-primary: #c4b2ff;
+  --zukx-color-primary-hover: #d7caff;
+  --zukx-color-on-primary: #211344;
+  --zukx-color-selected: #302545;
+  --zukx-color-selected-border: #473760;
+  --zukx-color-success: #91d7b3;
+  --zukx-color-error: #ffadba;
+  --zukx-shadow-overlay: 0 15px 42px #0002;
+}
+
+:where(:root, [data-zukx-surface]) {
+  /* Resolve these shadows against the current surface colors. */
+  --zukx-shadow-canvas-header: 0 1px var(--zukx-color-border);
+  --zukx-shadow-dashboard-sheet: 0 4px 16px color-mix(in srgb, var(--zukx-color-foreground) 4%, transparent);
+  --zukx-shadow-reader-card-hover: 0 8px 24px color-mix(in srgb, var(--zukx-color-foreground) 7%, transparent);
+}
+
+:root {
+  /* Fixed colors and elevations */
+  --zukx-color-brand: #215942;
+  --zukx-color-transparent: transparent;
+  --zukx-color-backdrop: #101a17a8;
+  --zukx-color-palette-swatch-border: #80808066;
+  --zukx-color-frame-background: #fff;
+  --zukx-color-print-background: #fff;
+  --zukx-color-print-foreground: #000;
+  --zukx-color-sample-photo-fallback: #63575a;
+  --zukx-shadow-canvas-sheet: 0 2px 5px #18252008;
+  --zukx-filter-workspace-primary-hover: brightness(1.12);
+
+  /* Palette picker swatches remain constant as the active theme changes. */
+  --zukx-swatch-green-1: #f2f5f3;
+  --zukx-swatch-green-2: #aee5c3;
+  --zukx-swatch-green-3: var(--zukx-color-brand);
+  --zukx-swatch-green-4: #101715;
+  --zukx-swatch-mono-1: #f2f2f2;
+  --zukx-swatch-mono-2: #bababa;
+  --zukx-swatch-mono-3: #515151;
+  --zukx-swatch-mono-4: #141414;
+  --zukx-swatch-blue-1: #edf3fb;
+  --zukx-swatch-blue-2: #b1d0ff;
+  --zukx-swatch-blue-3: #254f92;
+  --zukx-swatch-blue-4: #111925;
+
+  /* Shared spacing scale from the workspace stylesheet */
+  --zukx-space-1: .25rem;
+  --zukx-space-2: .5rem;
+  --zukx-space-3: .75rem;
+  --zukx-space-4: 1rem;
+  --zukx-space-6: 1.5rem;
+  --zukx-space-8: 2rem;
+
+  /* Shapes, borders, controls, icons */
+  --zukx-border-width: 1px;
+  --zukx-focus-width: 2px;
+  --zukx-focus-offset: 2px;
+  --zukx-focus-offset-inset: -2px;
+  --zukx-link-underline-offset: 3px;
+  --zukx-radius-editor-text: 3px;
+  --zukx-radius-inline-code: 4px;
+  --zukx-radius-control: 6px;
+  --zukx-radius-reader-contents: 7px;
+  --zukx-radius-content-card: 8px;
+  --zukx-radius-tile: 9px;
+  --zukx-radius-popover: 10px;
+  --zukx-radius-reader-card: 12px;
+  --zukx-radius-canvas-sheet: 14px;
+  --zukx-radius-dialog: 16px;
+  --zukx-radius-toggle-track: 100px;
+  --zukx-radius-pill: 999px;
+  --zukx-radius-circle: 50%;
+  --zukx-size-icon-xs: 13px;
+  --zukx-size-icon-sm: 14px;
+  --zukx-size-icon-status: 15px;
+  --zukx-size-icon: 16px;
+  --zukx-size-icon-onboarding: 17px;
+  --zukx-size-icon-state-tile: 20px;
+  --zukx-size-brand-mark: 29px;
+  --zukx-icon-stroke-width: 1.65;
+  --zukx-size-button: 32px;
+  --zukx-size-button-quiet: 28px;
+  --zukx-size-button-touch: 44px;
+  --zukx-size-icon-button: 34px;
+  --zukx-size-field: 38px;
+  --zukx-size-choice-option: 44px;
+  --zukx-size-toggle-track-width: 38px;
+  --zukx-size-toggle-track-height: 22px;
+  --zukx-size-toggle-thumb: 16px;
+  --zukx-space-toggle-thumb-inset: 3px;
+  --zukx-space-toggle-thumb-travel: 16px;
+
+  /* Font stacks and shared typography values */
+  --zukx-font-sans: system-ui, sans-serif;
+  --zukx-font-mono: ui-monospace, monospace;
+  --zukx-font-sample-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --zukx-font-sample-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --zukx-font-sample-mono: "SFMono-Regular", Consolas, monospace;
+  --zukx-font-root-size: 100%;
+  --zukx-font-size-label: .8125rem;
+  --zukx-font-size-control: .875rem;
+  --zukx-font-size-body: 1rem;
+  --zukx-font-size-body-plus: 1.0625rem;
+  --zukx-leading-control: 1.25rem;
+  --zukx-leading-label: 1.125rem;
+  --zukx-leading-body: 1.5;
+  --zukx-leading-description: 1.55;
+  --zukx-weight-regular: 400;
+  --zukx-weight-medium: 500;
+  --zukx-weight-semibold: 600;
+  --zukx-weight-control: 650;
+  --zukx-weight-bold: 700;
+  --zukx-weight-display: 760;
+
+  /* Canvas and reader typesetting */
+  --zukx-font-size-post-title: 3.25rem;
+  --zukx-leading-post-title: 3.4375rem;
+  --zukx-tracking-post-title: -.055em;
+  --zukx-font-size-post-body: 1.125rem;
+  --zukx-leading-post-body: 1.75rem;
+  --zukx-font-size-post-private: var(--zukx-font-size-body);
+  --zukx-leading-post-private: 1.5rem;
+  --zukx-font-size-post-subtitle: 1.375rem;
+  --zukx-leading-post-subtitle: 2rem;
+  --zukx-tracking-post-subtitle: -.018em;
+  --zukx-font-size-post-kicker: var(--zukx-font-size-control);
+  --zukx-weight-post-kicker: 750;
+  --zukx-tracking-post-kicker: .09em;
+  --zukx-font-size-post-heading: 1.75rem;
+  --zukx-leading-post-heading: 2.25rem;
+  --zukx-weight-post-heading: 740;
+  --zukx-tracking-post-heading: -.038em;
+  --zukx-font-size-post-subheading: 1.3125rem;
+  --zukx-leading-post-subheading: 1.875rem;
+  --zukx-weight-post-subheading: var(--zukx-weight-bold);
+  --zukx-tracking-post-subheading: -.024em;
+  --zukx-font-size-post-pullquote: 1.5rem;
+  --zukx-leading-post-pullquote: 2.125rem;
+  --zukx-tracking-post-pullquote: -.025em;
+  --zukx-font-size-post-codeblock: .9375rem;
+  --zukx-font-size-post-inline-code: .88em;
+  --zukx-font-size-post-dropcap: 3em;
+  --zukx-leading-post-dropcap: .78;
+  --zukx-weight-post-dropcap: 750;
+  --zukx-space-post-dropcap: .1em .08em 0 0;
+  --zukx-scale-post-inline-small: .85;
+  --zukx-scale-post-inline-large: 1.2;
+  --zukx-space-post-paragraph: var(--zukx-space-3);
+  --zukx-space-post-heading: var(--zukx-space-8) var(--zukx-space-2);
+  --zukx-space-post-subtitle: var(--zukx-space-6);
+  --zukx-space-post-quote: var(--zukx-space-6);
+  --zukx-space-post-quote-padding: 3px var(--zukx-space-4);
+  --zukx-border-post-quote: 3px;
+  --zukx-space-post-list-row: var(--zukx-space-1);
+  --zukx-space-post-list-indent: 1.65em;
+  --zukx-space-post-list-marker: .35em;
+  --zukx-space-post-private-block: var(--zukx-space-6) var(--zukx-space-4);
+  --zukx-space-post-private-padding: var(--zukx-space-2) var(--zukx-space-3);
+  --zukx-space-post-inline-code: 1px 4px;
+
+  /* Canvas geometry, previews, and document components */
+  --zukx-size-viewport-height: 100dvh;
+  --zukx-size-canvas-header: 40px;
+  --zukx-size-canvas-menu: 28px;
+  --zukx-size-canvas-toolbar: 44px;
+  --zukx-size-canvas-chrome: calc(var(--zukx-size-canvas-header) + var(--zukx-size-canvas-menu) + var(--zukx-size-canvas-toolbar));
+  --zukx-size-canvas-status-bar: 34px;
+  --zukx-size-canvas-sheet: 852px;
+  --zukx-size-post-column: 680px;
+  --zukx-size-reader-column: calc(var(--zukx-size-post-column) + 2 * var(--zukx-space-6));
+  --zukx-size-canvas-outline: 192px;
+  --zukx-size-canvas-outline-fluid: clamp(135px, 17vw, 192px);
+  --zukx-size-canvas-outline-wide-mode: 220px;
+  --zukx-size-canvas-header-title: 220px;
+  --zukx-size-canvas-brand-control-width: 36px;
+  --zukx-size-canvas-brand-control-height: 34px;
+  --zukx-size-canvas-theme-control: 29px;
+  --zukx-size-canvas-style-picker: 108px;
+  --zukx-size-canvas-insert-control: 30px;
+  --zukx-size-canvas-pending-control: 23px;
+  --zukx-size-canvas-shortcut-label: 1.1em;
+  --zukx-size-canvas-sheet-min-height: calc(100vh - var(--zukx-size-canvas-chrome) - 102px);
+  --zukx-size-canvas-outline-max-height: calc(var(--zukx-size-viewport-height) - var(--zukx-size-canvas-chrome) - 96px);
+  --zukx-space-canvas-workspace: 36px var(--zukx-space-6) 68px;
+  --zukx-space-canvas-sheet: 60px clamp(52px, 6vw, 86px) 82px;
+  --zukx-space-canvas-outline-top: 44px;
+  --zukx-space-canvas-outline-list-inset: 19px;
+  --zukx-leading-canvas-outline-link: 1.375;
+  --zukx-space-canvas-scroll-top: 18px;
+  --zukx-space-canvas-menu-start: -4px;
+  --zukx-space-canvas-add-block-start: -8px;
+  --zukx-focus-offset-canvas-content: 5px;
+  --zukx-focus-offset-canvas-mobile-toolbar: -3px;
+  --zukx-space-canvas-block-controls: 8px;
+  --zukx-size-canvas-block-control-width: 25px;
+  --zukx-size-canvas-block-control-height: 28px;
+  --zukx-size-canvas-drop-indicator: 2px;
+  --zukx-space-canvas-drop-indicator-offset: -5px;
+  --zukx-size-canvas-media-max-height: 540px;
+  --zukx-size-canvas-table-column: 100px;
+  --zukx-size-canvas-table-cell: var(--zukx-size-field);
+  --zukx-space-canvas-table-cell: 6px var(--zukx-space-2);
+  --zukx-size-reader-table-column: 104px;
+  --zukx-size-html-frame-default-height: 280px;
+  --zukx-size-html-frame-min-height: 120px;
+  --zukx-size-html-frame-max-height: 960px;
+  --zukx-space-reader-body: 36px var(--zukx-space-6) 58px;
+  --zukx-space-reader-wide-padding: clamp(24px, 5vw, 86px);
+  --zukx-size-popover-min-width: 204px;
+  --zukx-size-popover-max-width: calc(100vw - 16px);
+  --zukx-space-popover-padding: 5px;
+  --zukx-space-popover-viewport-edge: 8px;
+  --zukx-space-popover-anchor-gap: 5px;
+  --zukx-size-popover-max-height: min(442px, 75dvh);
+  --zukx-size-popover-theme-min-width: 208px;
+  --zukx-size-popover-menu-icon: 23px;
+  --zukx-size-popover-quick-format-select-width: 85px;
+  --zukx-size-popover-quick-format-select-height: 30px;
+  --zukx-size-palette-swatch-width: 11px;
+  --zukx-size-palette-swatch-height: 15px;
+  --zukx-size-insert-palette: 294px;
+  --zukx-size-insert-palette-results: min(330px, 52dvh);
+  --zukx-size-dialog-max-width: 480px;
+  --zukx-size-dialog-preview-max-width: 880px;
+  --zukx-space-dialog-viewport: 24px;
+  --zukx-size-dialog-max-height: calc(var(--zukx-size-viewport-height) - var(--zukx-space-dialog-viewport));
+  --zukx-space-dialog-header: var(--zukx-space-4) var(--zukx-space-6);
+  --zukx-space-dialog-body: var(--zukx-space-4) var(--zukx-space-6) var(--zukx-space-6);
+  --zukx-size-dialog-html-source: 154px;
+  --zukx-size-hover-preview-max-width: 760px;
+  --zukx-size-hover-preview-max-height: 76dvh;
+  --zukx-size-hover-preview-top-fallback: 40px;
+  --zukx-space-hover-preview-bottom: 16px;
+  --zukx-size-toast-max-width: 380px;
+  --zukx-space-toast-bottom: 46px;
+  --zukx-space-toast-padding: var(--zukx-space-3) var(--zukx-space-4);
+
+  /* Author dashboard and wall preview */
+  --zukx-size-author-bar-width: 1120px;
+  --zukx-size-author-bar-height: 60px;
+  --zukx-size-dashboard-sheet-width: 810px;
+  --zukx-space-author-main: clamp(36px, 7vw, 88px) var(--zukx-space-6) 68px;
+  --zukx-space-dashboard-heading: var(--zukx-space-8) var(--zukx-space-8) var(--zukx-space-6);
+  --zukx-space-dashboard-empty: 44px var(--zukx-space-6) 52px;
+  --zukx-space-dashboard-table-inline: var(--zukx-space-8);
+  --zukx-space-dashboard-table-gap: var(--zukx-space-4);
+  --zukx-grid-dashboard-table: minmax(0, 1fr) minmax(88px, 116px) 38px;
+  --zukx-size-dashboard-table-header: 36px;
+  --zukx-size-dashboard-table-row: 58px;
+  --zukx-size-dashboard-action-height: 36px;
+  --zukx-font-size-dashboard-heading: clamp(2rem, 5vw, 2.75rem);
+  --zukx-leading-dashboard-heading: 1.08;
+  --zukx-tracking-dashboard-heading: -.055em;
+  --zukx-font-size-dashboard-empty-heading: 1.25rem;
+  --zukx-size-dashboard-wall-preview-width: 720px;
+  --zukx-leading-dashboard-wall-title: 1.12;
+  --zukx-weight-dashboard-wall-post: 680;
+  --zukx-size-author-setup-shell-width: 820px;
+  --zukx-size-author-setup-sheet-width: 734px;
+  --zukx-size-author-setup-intro-width: 450px;
+  --zukx-size-author-setup-handle-width: 420px;
+  --zukx-font-size-author-setup-intro: var(--zukx-font-size-body-plus);
+  --zukx-leading-author-setup-intro: 1.6;
+  --zukx-space-author-setup-panel: clamp(28px, 5vw, 48px) clamp(20px, 6vw, 48px) var(--zukx-space-8);
+  --zukx-space-author-setup-actions: var(--zukx-space-4) clamp(20px, 6vw, 48px);
+  --zukx-size-author-setup-photo: clamp(74px, 18vw, 148px);
+  --zukx-ratio-author-setup-photo: 1 / 1.43;
+  --zukx-border-author-setup-photo: 4px;
+  --zukx-size-author-setup-photo-sprite: 300% auto;
+  --zukx-transform-author-setup-photo-left: rotate(-7deg) translate(7px, 6px);
+  --zukx-transform-author-setup-photo-center: translateY(-3px);
+  --zukx-transform-author-setup-photo-right: rotate(7deg) translate(-7px, 6px);
+
+  /* Public reader */
+  --zukx-size-public-reader-bar-width: 1100px;
+  --zukx-size-public-reader-bar-height: 56px;
+  --zukx-size-public-reader-shell-width: 1060px;
+  --zukx-space-public-reader-shell-inset: 48px;
+  --zukx-space-public-reader-bar-inset: 40px;
+  --zukx-space-public-reader-shell-block: clamp(40px, 7vw, 96px) 80px;
+  --zukx-space-public-reader-scroll-top: 68px;
+  --zukx-size-public-reader-theme-control-width: var(--zukx-size-icon-button);
+  --zukx-size-public-reader-theme-control-height: 36px;
+  --zukx-space-reader-masthead-gap: clamp(16px, 4vw, 30px);
+  --zukx-space-reader-masthead-bottom: clamp(30px, 6vw, 56px);
+  --zukx-size-reader-avatar: clamp(64px, 10vw, 102px);
+  --zukx-font-size-reader-avatar: clamp(1rem, 3vw, 1.55rem);
+  --zukx-weight-reader-avatar: 730;
+  --zukx-font-size-reader-masthead: clamp(2.1rem, 7vw, 4.35rem);
+  --zukx-leading-reader-masthead: 1.03;
+  --zukx-tracking-reader-masthead: -.065em;
+  --zukx-font-size-reader-masthead-description: clamp(1rem, 2.5vw, 1.25rem);
+  --zukx-space-reader-section: clamp(30px, 6vw, 55px);
+  --zukx-font-size-reader-section: clamp(1.35rem, 3vw, 1.75rem);
+  --zukx-tracking-reader-section: -.04em;
+  --zukx-space-reader-feature-grid-gap: 18px;
+  --zukx-ratio-reader-feature-photo: 16 / 8.5;
+  --zukx-focus-offset-reader-feature: -4px;
+  --zukx-space-reader-feature-card: clamp(16px, 3vw, 25px);
+  --zukx-font-size-reader-feature-title: clamp(1.35rem, 3vw, 1.8rem);
+  --zukx-leading-reader-feature-title: 1.12;
+  --zukx-tracking-reader-feature-title: -.045em;
+  --zukx-space-reader-meta-gap: 5px 8px;
+  --zukx-space-reader-tag-padding: 3px 8px;
+  --zukx-leading-reader-tag: 1.35;
+  --zukx-space-reader-tags-gap: 6px;
+  --zukx-space-reader-archive-row: 15px 2px;
+  --zukx-space-reader-archive-row-gap: 12px;
+  --zukx-space-reader-archive-header-bottom: 10px;
+  --zukx-weight-reader-archive-title: 670;
+  --zukx-space-reader-publication-top: clamp(32px, 6vw, 75px);
+  --zukx-space-reader-publication-section: 26px;
+  --zukx-font-size-reader-publication-title: clamp(2.15rem, 6vw, 3.55rem);
+  --zukx-leading-reader-publication-title: 1.06;
+  --zukx-font-size-reader-publication-deck: clamp(1.1rem, 3vw, 1.28rem);
+  --zukx-space-reader-contents-padding: 10px 13px;
+  --zukx-space-reader-contents-list-indent: 25px;
+  --zukx-space-reader-publication-media: 24px;
+  --zukx-space-reader-publication-divider: 28px;
+  --zukx-space-reader-publication-inline: var(--zukx-space-6);
+  --zukx-space-reader-figure-caption-top: 6px;
+  --zukx-space-reader-table-caption: 8px 10px;
+  --zukx-size-reader-code-tab: 4;
+}
+
+:root {
+  /* Monochrome account setup dimensions and type */
+  --zukx-size-onboarding-shell: 512px;
+  --zukx-size-onboarding-header: 64px;
+  --zukx-size-onboarding-header-control: 38px;
+  --zukx-size-onboarding-brand-mark: 24px;
+  --zukx-size-onboarding-button: 40px;
+  --zukx-size-onboarding-input: 42px;
+  --zukx-size-onboarding-field-prefix: 40px;
+  --zukx-size-onboarding-progress-width: 146px;
+  --zukx-size-onboarding-progress-height: 3px;
+  --zukx-size-onboarding-next-column: 116px;
+  --zukx-size-onboarding-intro-text: 46ch;
+  --zukx-size-onboarding-tile-icon: 34px;
+  --zukx-space-onboarding-shell-inline: 40px;
+  --zukx-space-onboarding-shell-top: 58px;
+  --zukx-space-onboarding-shell-bottom: 56px;
+  --zukx-space-onboarding-header: 12px 16px;
+  --zukx-space-onboarding-progress-bottom: 30px;
+  --zukx-space-onboarding-progress-gap: 5px;
+  --zukx-space-onboarding-intro-bottom: 26px;
+  --zukx-space-onboarding-card-body: 23px;
+  --zukx-space-onboarding-card-footer: 13px 16px;
+  --zukx-space-onboarding-fields-gap: 16px;
+  --zukx-space-onboarding-name-fields-gap: 12px;
+  --zukx-space-onboarding-field-top: 5px;
+  --zukx-space-onboarding-input-padding: 9px 11px;
+  --zukx-space-onboarding-option-padding: 12px 14px;
+  --zukx-space-onboarding-button-padding: 8px 13px;
+  --zukx-space-onboarding-button-gap: 9px;
+  --zukx-space-onboarding-focus-offset: 3px;
+  --zukx-radius-onboarding-joined-input: 7px;
+  --zukx-radius-onboarding-card-footer: 15px;
+  --zukx-font-size-onboarding-body: 14px;
+  --zukx-font-size-onboarding-label: 13px;
+  --zukx-font-size-onboarding-field-hint: 12.5px;
+  --zukx-font-size-onboarding-wall-preview: 12px;
+  --zukx-font-size-onboarding-input: var(--zukx-font-size-onboarding-body);
+  --zukx-font-size-onboarding-intro: 15px;
+  --zukx-font-size-onboarding-title: clamp(27px, 5vw, 32px);
+  --zukx-leading-onboarding-title: 1.18;
+  --zukx-weight-onboarding-title: 720;
+  --zukx-tracking-onboarding-title: -.041em;
+  --zukx-leading-onboarding-option: 1.4;
+
+  /* Purple sample walkthrough dimensions and type */
+  --zukx-size-sample-header-max-width: 76rem;
+  --zukx-size-sample-header: 4.6rem;
+  --zukx-size-sample-theme-button: 2.5rem;
+  --zukx-size-sample-wordmark-icon: 1.35rem;
+  --zukx-space-sample-wordmark-glyph-inset: .27rem;
+  --zukx-size-sample-theme-moon: .93rem;
+  --zukx-size-sample-theme-sun: .72rem;
+  --zukx-border-sample-theme-sun: 1.5px;
+  --zukx-shadow-sample-theme-moon: -.25rem .16rem 0 0 currentColor;
+  --zukx-transform-sample-theme-moon: translate(.14rem, -.09rem);
+  --zukx-shadow-sample-theme-sun: 0 -.52rem 0 -.29rem currentColor, 0 .52rem 0 -.29rem currentColor,
+    .52rem 0 0 -.29rem currentColor, -.52rem 0 0 -.29rem currentColor,
+    .36rem .36rem 0 -.29rem currentColor, -.36rem .36rem 0 -.29rem currentColor,
+    .36rem -.36rem 0 -.29rem currentColor, -.36rem -.36rem 0 -.29rem currentColor;
+  --zukx-size-sample-page-icon-width: .7rem;
+  --zukx-size-sample-page-icon-height: .88rem;
+  --zukx-size-sample-page-icon-lines: .29rem;
+  --zukx-size-sample-lock-shackle: .39rem;
+  --zukx-size-sample-prompt-pointer: .47rem;
+  --zukx-transform-sample-prompt-pointer: rotate(45deg);
+  --zukx-size-sample-permanence-note-basis: 14rem;
+  --zukx-size-sample-workspace: 44.5rem;
+  --zukx-size-sample-intro: 38rem;
+  --zukx-size-sample-intro-min-height: 4.45rem;
+  --zukx-size-sample-toolbar: 2.9rem;
+  --zukx-size-sample-subtitle: 26rem;
+  --zukx-size-sample-subtitle-slot: 3.62rem;
+  --zukx-size-sample-photo: clamp(8.2rem, 25vw, 11.55rem);
+  --zukx-size-sample-excerpt: 35rem;
+  --zukx-size-sample-button: 2.65rem;
+  --zukx-size-sample-field: 2.75rem;
+  --zukx-size-sample-toolbar-action: 1.55rem;
+  --zukx-size-sample-step-marker: .46rem;
+  --zukx-size-sample-progress-connector: 1.1rem;
+  --zukx-radius-sample-card: .9rem;
+  --zukx-radius-sample-control: .4rem;
+  --zukx-radius-sample-link: .42rem;
+  --zukx-radius-sample-photo: .38rem;
+  --zukx-radius-sample-wordmark-icon: .34rem;
+  --zukx-space-sample-header: .65rem clamp(1rem, 4vw, 2.6rem);
+  --zukx-space-sample-header-gap: .8rem;
+  --zukx-space-sample-wordmark-gap: .57rem;
+  --zukx-space-sample-progress-gap: .86rem;
+  --zukx-space-sample-progress-item-gap: .42rem;
+  --zukx-space-sample-progress-connector-after: .32rem;
+  --zukx-space-sample-workspace-inline: clamp(1rem, 4.5vw, 2rem);
+  --zukx-space-sample-workspace-block: clamp(2rem, 5.2vh, 3.15rem) 2.5rem;
+  --zukx-space-sample-intro: 1.45rem;
+  --zukx-space-sample-intro-description: .55rem;
+  --zukx-space-sample-toolbar: .75rem clamp(1.15rem, 5vw, 2.55rem);
+  --zukx-space-sample-toolbar-label-gap: .58rem;
+  --zukx-space-sample-status-gap: .38rem;
+  --zukx-space-sample-content: clamp(1.35rem, 4.5vw, 2.15rem) clamp(1.15rem, 5vw, 2.55rem) clamp(1.4rem, 4.2vw, 2rem);
+  --zukx-space-sample-subtitle-slot: .42rem;
+  --zukx-space-sample-subtitle-slot-bottom: .35rem;
+  --zukx-space-sample-subtitle-input: .12rem 0 .2rem;
+  --zukx-space-sample-subtitle-preview: .13rem;
+  --zukx-space-sample-share-link: .55rem .8rem;
+  --zukx-space-sample-share-link-top: .45rem;
+  --zukx-space-sample-share-link-gap: .3rem .85rem;
+  --zukx-space-sample-actions-top: 1.16rem;
+  --zukx-space-sample-actions-gap: .85rem;
+  --zukx-space-sample-forward-gap: .65rem 1.2rem;
+  --zukx-space-sample-button: .55rem 1.12rem;
+  --zukx-space-sample-text-button: .12rem 0;
+  --zukx-space-sample-handle-card: clamp(1.25rem, 5vw, 2.35rem);
+  --zukx-space-sample-handle-input: .52rem .67rem .52rem 0;
+  --zukx-space-sample-handle-prefix-inset: .72rem;
+  --zukx-space-sample-handle-field-top: .37rem;
+  --zukx-space-sample-handle-hint-top: .44rem;
+  --zukx-space-sample-handle-status-top: .35rem;
+  --zukx-space-sample-claim-actions-gap: .6rem 1rem;
+  --zukx-space-sample-editor-field: .55rem .7rem;
+  --zukx-size-sample-visibility-control: 1.15rem;
+  --zukx-space-sample-dashboard-content: clamp(1.25rem, 5vw, 2.55rem);
+  --zukx-space-sample-dashboard-prompt: .05rem .65rem;
+  --zukx-space-sample-dashboard-prompt-gap: 0 .7rem;
+  --zukx-space-sample-post-row: .6rem;
+  --zukx-space-sample-post-row-description: .15rem;
+  --zukx-space-sample-post-controls-top: 1.3rem;
+  --zukx-space-sample-focus-offset: 4px;
+  --zukx-font-size-sample-wordmark: 1.25rem;
+  --zukx-weight-sample-wordmark: 800;
+  --zukx-tracking-sample-wordmark: -.065em;
+  --zukx-font-size-sample-progress: var(--zukx-font-size-control);
+  --zukx-font-size-sample-intro: clamp(1.65rem, 4vw, 2.05rem);
+  --zukx-leading-sample-intro: 1.15;
+  --zukx-weight-sample-intro: 675;
+  --zukx-tracking-sample-intro: -.045em;
+  --zukx-font-size-sample-article-title: clamp(2.75rem, 8vw, 4.55rem);
+  --zukx-leading-sample-article-title: .99;
+  --zukx-tracking-sample-article-title: -.063em;
+  --zukx-font-size-sample-subtitle-input: clamp(1rem, 3.5vw, 1.14rem);
+  --zukx-leading-sample-subtitle-input: 1.3;
+  --zukx-font-sample-subtitle: italic clamp(1.03rem, 3.7vw, 1.32rem)/1.25 var(--zukx-font-sample-serif);
+  --zukx-font-sample-excerpt: 500 clamp(1.08rem, 3.6vw, 1.25rem)/1.5 var(--zukx-font-sample-serif);
+  --zukx-font-sample-share-link: .9rem/1.45 var(--zukx-font-sample-mono);
+  --zukx-font-size-sample-button: .94rem;
+  --zukx-font-size-sample-text-button: .91rem;
+  --zukx-leading-sample-button: 1.25;
+  --zukx-font-sample-wall-url: clamp(1.25rem, 5.4vw, 2.45rem)/1.2 var(--zukx-font-sample-serif);
+  --zukx-tracking-sample-wall-url: -.035em;
+  --zukx-font-size-sample-handle-prefix: 1.1rem;
+  --zukx-font-size-sample-small-title: clamp(2.05rem, 6.5vw, 3.32rem);
+  --zukx-leading-sample-small-title: 1.06;
+  --zukx-font-size-sample-editor-title: clamp(1.4rem, 5vw, 1.85rem);
+  --zukx-font-sample-published-text: 1.25rem/1.65 var(--zukx-font-sample-serif);
+  --zukx-font-size-sample-section: 1.2rem;
+
+  /* Embedded demos have their own iframe document and stylesheet. */
+  --zukx-color-demo-background: #eff5f0;
+  --zukx-color-demo-foreground: #183329;
+  --zukx-color-demo-code-background: #fff;
+  --zukx-color-demo-code-border: #cbded0;
+  --zukx-color-demo-control-text: #173526;
+  --zukx-color-demo-java-control-border: #50765b;
+  --zukx-color-demo-market-control-border: #658975;
+  --zukx-space-demo-document: 20px;
+  --zukx-space-demo-code: 12px;
+  --zukx-space-demo-java-button-padding: 8px 12px;
+  --zukx-space-demo-java-button-margin: 4px 6px 0 0;
+  --zukx-space-demo-market-button-margin: 10px 0;
+  --zukx-space-demo-market-fields-gap: 8px;
+  --zukx-space-demo-market-label-gap: 4px;
+  --zukx-size-demo-market-quantity-field: 90px;
+  --zukx-size-demo-market-output-min-height: 82px;
+  --zukx-radius-demo-code: var(--zukx-radius-content-card);
+  --zukx-radius-demo-control: var(--zukx-radius-control);
+  --zukx-font-size-demo-body: 15px;
+  --zukx-font-size-demo-heading: 18px;
+  --zukx-leading-demo-paragraph: 1.4;
+
+  /* Canvas background options. The UI applies the chosen values locally. */
+  --zukx-size-pattern-spacing-compact: 16px;
+  --zukx-size-pattern-spacing-regular: 24px;
+  --zukx-size-pattern-spacing-spacious: 32px;
+  --zukx-size-pattern-spacing-default: var(--zukx-size-pattern-spacing-regular);
+  --zukx-opacity-pattern-soft: 16%;
+  --zukx-opacity-pattern-medium: 24%;
+  --zukx-opacity-pattern-strong: 32%;
+  --zukx-opacity-pattern-default: var(--zukx-opacity-pattern-soft);
+  --zukx-size-pattern-dot: 1px;
+  --zukx-size-pattern-dot-fade: 1.5px;
+  --zukx-size-pattern-line: 1px;
+  --zukx-size-pattern-sample-min-width: 56px;
+  --zukx-size-pattern-sample-height: 48px;
+
+  /* Animated SVG halftone in monochrome onboarding */
+  --zukx-size-halftone-viewbox-width: 1920;
+  --zukx-size-halftone-viewbox-height: 1080;
+  --zukx-size-halftone-dot-diameter: 10;
+  --zukx-size-halftone-dot-gap: 14;
+  --zukx-size-halftone-edge: 24;
+  --zukx-opacity-halftone: .21;
+  --zukx-halftone-flow: .65;
+  --zukx-halftone-bands: 32;
+  --zukx-halftone-frame-rate: 30;
+  --zukx-duration-halftone: 12000ms;
+
+  /* Motion, opacity, and stacking layers */
+  --zukx-ease-standard: ease;
+  --zukx-ease-theme-reveal: ease-out;
+  --zukx-ease-onboarding-step: cubic-bezier(.2, .65, .3, 1);
+  --zukx-ease-sample-transition: cubic-bezier(.2, .65, .28, 1);
+  --zukx-duration-control: 140ms;
+  --zukx-duration-icon: 150ms;
+  --zukx-duration-settings-toggle: 150ms;
+  --zukx-duration-feature-card: 150ms;
+  --zukx-duration-tooltip-preview: 160ms;
+  --zukx-delay-preview-hover-open: 280ms;
+  --zukx-delay-preview-hover-close: 150ms;
+  --zukx-delay-preview-hover-cleanup: 170ms;
+  --zukx-duration-toast-enter: 160ms;
+  --zukx-duration-toast-visible: 3000ms;
+  --zukx-duration-toast-error-visible: 4200ms;
+  --zukx-duration-outline-fade: 180ms;
+  --zukx-duration-outline-move: 240ms;
+  --zukx-duration-onboarding-step: 200ms;
+  --zukx-delay-onboarding-step: 60ms;
+  --zukx-duration-onboarding-progress: 240ms;
+  --zukx-duration-author-setup: 200ms;
+  --zukx-duration-dashboard-row: 220ms;
+  --zukx-duration-sample-transition: 210ms;
+  --zukx-duration-theme-reveal: 290ms;
+  --zukx-duration-save-spinner: 1.2s;
+  --zukx-distance-panel-enter: 7px;
+  --zukx-distance-panel-enter-back: -7px;
+  --zukx-distance-toast-enter: 5px;
+  --zukx-distance-author-setup-enter: 5px;
+  --zukx-distance-dashboard-row-enter: 4px;
+  --zukx-distance-sample-settle: .2rem;
+  --zukx-transform-skip-link-offscreen: translateY(-150%);
+  --zukx-transform-canvas-outline-hidden: translateX(calc(-100% - 24px));
+  --zukx-transform-preview-icon-active: scale(1.13);
+  --zukx-transform-publish-icon-hover: translateY(-2px);
+  --zukx-transform-dashboard-action-icon-hover: translateY(-1px);
+  --zukx-transform-delete-icon-hover: rotate(-8deg);
+  --zukx-transform-theme-icon-light-hover: rotate(-14deg);
+  --zukx-transform-theme-icon-dark-hover: rotate(18deg);
+  --zukx-opacity-disabled: .46;
+  --zukx-opacity-disabled-choice: .55;
+  --zukx-opacity-disabled-sample: .72;
+  --zukx-opacity-demo-java-button-disabled: .55;
+  --zukx-opacity-placeholder-title: .72;
+  --zukx-opacity-placeholder-block: .74;
+  --zukx-opacity-onboarding-progress-complete: .65;
+  --zukx-opacity-onboarding-step-enter: .35;
+  --zukx-opacity-author-setup-enter: .5;
+  --zukx-opacity-dashboard-row-enter: .65;
+  --zukx-z-halftone: -1;
+  --zukx-z-block-control: 1;
+  --zukx-z-block-drop-indicator: 2;
+  --zukx-z-status-bar: 3;
+  --zukx-z-conflict-banner: 4;
+  --zukx-z-sticky-header: 5;
+  --zukx-z-hover-preview: 6;
+  --zukx-z-popover: 7;
+  --zukx-z-submenu: 8;
+  --zukx-z-toast: 9;
+  --zukx-z-skip-link: 16;
+
+  /*
+   * Breakpoint values for JavaScript or a build-time custom media setup.
+   * Native @media queries use literals. Responsive token overrides follow.
+   */
+  --zukx-breakpoint-canvas-compact-outline: 1130px;
+  --zukx-breakpoint-canvas-hide-outline: 890px;
+  --zukx-breakpoint-dashboard-mobile: 680px;
+  --zukx-breakpoint-reader-mobile: 640px;
+  --zukx-breakpoint-canvas-mobile: 639px;
+  --zukx-breakpoint-sample-mobile: 36rem;
+  --zukx-breakpoint-onboarding-mobile: 540px;
+  --zukx-breakpoint-dashboard-narrow: 450px;
+  --zukx-breakpoint-sample-narrow: 24rem;
+  --zukx-breakpoint-canvas-narrow: 350px;
+}
+
+@media (max-width: 890px) {
+  :root {
+    --zukx-size-canvas-header-title: 140px;
+  }
+}
+
+@media (max-width: 680px) {
+  :root {
+    --zukx-size-author-bar-height: 56px;
+    --zukx-size-dashboard-action-height: var(--zukx-size-button-touch);
+    --zukx-space-author-main: var(--zukx-space-8) var(--zukx-space-3) 52px;
+    --zukx-space-dashboard-heading: var(--zukx-space-6) var(--zukx-space-4) var(--zukx-space-4);
+    --zukx-space-dashboard-table-inline: var(--zukx-space-4);
+    --zukx-space-dashboard-table-gap: var(--zukx-space-2);
+    --zukx-grid-dashboard-table: minmax(0, 1fr) 78px 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --zukx-space-public-reader-shell-inset: 32px;
+    --zukx-space-public-reader-bar-inset: 24px;
+    --zukx-space-reader-feature-grid-gap: 12px;
+    --zukx-space-reader-archive-row-gap: 4px;
+    --zukx-space-reader-archive-header-bottom: 13px;
+    --zukx-space-reader-publication-inline: var(--zukx-space-4);
+    --zukx-size-public-reader-theme-control-width: var(--zukx-size-button-touch);
+    --zukx-size-public-reader-theme-control-height: var(--zukx-size-button-touch);
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --zukx-size-canvas-header: 48px;
+    --zukx-size-canvas-menu: 44px;
+    --zukx-size-canvas-toolbar: 48px;
+    --zukx-font-size-post-title: 2.25rem;
+    --zukx-leading-post-title: 2.5rem;
+    --zukx-space-canvas-workspace: 0 0 64px;
+    --zukx-space-canvas-sheet: 36px 20px 52px 56px;
+    --zukx-space-canvas-block-controls: 5px;
+    --zukx-size-canvas-block-control-width: var(--zukx-size-button-touch);
+    --zukx-size-canvas-block-control-height: var(--zukx-size-button-touch);
+    --zukx-size-canvas-brand-control-width: var(--zukx-size-button-touch);
+    --zukx-size-canvas-brand-control-height: var(--zukx-size-button-touch);
+    --zukx-size-canvas-theme-control: var(--zukx-size-button-touch);
+    --zukx-size-canvas-insert-control: var(--zukx-size-button-touch);
+    --zukx-size-canvas-pending-control: var(--zukx-size-button-touch);
+    --zukx-size-canvas-table-cell: var(--zukx-size-button-touch);
+    --zukx-size-canvas-sheet-min-height: calc(var(--zukx-size-viewport-height) - var(--zukx-size-canvas-chrome));
+  }
+}
+
+@media (max-width: 36rem) {
+  :root {
+    --zukx-size-sample-header: 3.85rem;
+    --zukx-size-sample-theme-button: 2.35rem;
+    --zukx-size-sample-subtitle: 100%;
+    --zukx-space-sample-header-gap: .4rem;
+    --zukx-space-sample-progress-gap: .5rem;
+    --zukx-space-sample-progress-item-gap: .3rem;
+    --zukx-size-sample-progress-connector: .55rem;
+    --zukx-space-sample-progress-connector-after: .15rem;
+    --zukx-font-size-sample-progress: .8rem;
+  }
+}
+
+@media (max-width: 540px) {
+  :root {
+    --zukx-size-onboarding-button: var(--zukx-size-button-touch);
+    --zukx-space-onboarding-header: 10px 16px;
+    --zukx-space-onboarding-shell-inline: 32px;
+    --zukx-space-onboarding-shell-top: 35px;
+    --zukx-space-onboarding-progress-bottom: 22px;
+    --zukx-space-onboarding-intro-bottom: 20px;
+    --zukx-space-onboarding-card-body: 16px;
+    --zukx-space-onboarding-card-footer: 10px;
+    --zukx-font-size-onboarding-input: 16px;
+  }
+}
+
+@media (max-width: 450px) {
+  :root {
+    --zukx-font-size-author-setup-intro: var(--zukx-font-size-body);
+    --zukx-space-author-setup-panel: clamp(28px, 5vw, 48px) clamp(20px, 6vw, 48px) var(--zukx-space-6);
+  }
+}
+
+@media (max-width: 24rem) {
+  :root {
+    --zukx-size-sample-wordmark-icon: 1.12rem;
+    --zukx-space-sample-wordmark-glyph-inset: .21rem;
+    --zukx-space-sample-wordmark-gap: .36rem;
+    --zukx-space-sample-progress-gap: .48rem;
+    --zukx-space-sample-actions-gap: .3rem;
+    --zukx-space-sample-forward-gap: .55rem;
+    --zukx-font-size-sample-wordmark: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --zukx-duration-control: 0ms;
+    --zukx-duration-icon: 0ms;
+    --zukx-duration-settings-toggle: 0ms;
+    --zukx-duration-feature-card: 0ms;
+    --zukx-duration-tooltip-preview: 0ms;
+    --zukx-duration-toast-enter: 0ms;
+    --zukx-duration-outline-fade: 0ms;
+    --zukx-duration-outline-move: 0ms;
+    --zukx-duration-onboarding-step: 0ms;
+    --zukx-delay-onboarding-step: 0ms;
+    --zukx-duration-onboarding-progress: 0ms;
+    --zukx-duration-author-setup: 0ms;
+    --zukx-duration-dashboard-row: 0ms;
+    --zukx-duration-sample-transition: 0ms;
+    --zukx-duration-theme-reveal: 0ms;
+    --zukx-duration-save-spinner: 0ms;
+  }
+}
