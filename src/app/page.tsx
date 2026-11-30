@@ -1,3 +1,23 @@
+import { Suspense } from "react";
+import { SignInError } from "@/features/auth/SignInError";
+import { SetupFrame } from "@/features/onboarding/SetupFrame";
+import styles from "@/features/onboarding/setup.module.css";
+
 export default function Home() {
-  return <main>ZUKX</main>;
+  return (
+    <SetupFrame>
+      <main className={styles.shell}>
+        <h1>Welcome to ZUKX</h1>
+        <p>Sign in to set up your author profile and start writing.</p>
+        <Suspense>
+          <SignInError />
+        </Suspense>
+        <div className={styles.entry}>
+          <a className={styles.primary} href="/auth/google/start">
+            Continue with Google
+          </a>
+        </div>
+      </main>
+    </SetupFrame>
+  );
 }
