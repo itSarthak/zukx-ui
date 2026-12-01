@@ -1,4 +1,6 @@
 .next/
+.cloudflare/
+.vinext/
 out/
 dist/
 build/

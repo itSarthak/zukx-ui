@@ -8,6 +8,8 @@ export default defineConfig([
   globalIgnores([
     "node_modules/**",
     ".next/**",
+    ".cloudflare/**",
+    ".vinext/**",
     "out/**",
     "dist/**",
     "build/**",
