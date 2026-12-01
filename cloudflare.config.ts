@@ -5,7 +5,7 @@ export default defineConfig({
     name: "zukx-ui",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-01",
-    compatibilityFlags: ["nodejs_compat", "fetch_redirect_error"],
+    compatibilityFlags: ["nodejs_compat"],
     observability: {
       logs: {
         enabled: true,
