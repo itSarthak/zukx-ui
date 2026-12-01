@@ -89,7 +89,18 @@ export async function uploadImage(
     body,
     ...(signal && { signal }),
   });
-  if (!response.ok) throw new Error("Upload failed");
+  if (!response.ok) {
+    let message = "Upload failed";
+    try {
+      const payload = (await response.json()) as { message?: string };
+      if (typeof payload?.message === "string" && payload.message.trim()) {
+        message = payload.message;
+      }
+    } catch {
+      // Ignore non-JSON error responses.
+    }
+    throw new Error(message);
+  }
   const { id } = await response.json();
   if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id))
     throw new Error("Missing asset ID");
@@ -125,6 +136,7 @@ export function BlockEditor({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const richPreview = useRef<HTMLDivElement>(null);
+  const richMirror = useRef<HTMLDivElement>(null);
   const outstandingUpload = useRef(false);
   useTextareaHeight(
     textarea,
@@ -132,8 +144,9 @@ export function BlockEditor({
     block.richText && !editing ? "preview" : block.type,
   );
   useEffect(() => {
-    if (richPreview.current)
-      richPreview.current.innerHTML = sanitizedRichText(block.richText ?? "");
+    const html = sanitizedRichText(block.richText ?? "");
+    if (richPreview.current) richPreview.current.innerHTML = html;
+    if (richMirror.current) richMirror.current.innerHTML = html;
   }, [block.richText, editing]);
 
   async function setImage(file: File) {
@@ -143,8 +156,15 @@ export function BlockEditor({
     setUploadError(false);
     try {
       change({ assetId: await uploadImage(file) });
-    } catch {
+    } catch (failure) {
       setUploadError(true);
+      const message =
+        failure instanceof Error &&
+        failure.message &&
+        failure.message !== "Upload failed"
+          ? failure.message
+          : "We couldn’t upload this image. Try a supported image up to 8 MB.";
+      notice(message, "error");
     } finally {
       outstandingUpload.current = false;
       setUploading(false);
@@ -600,105 +620,119 @@ export function BlockEditor({
               }}
             />
           ) : (
-            <textarea
-              data-block-field
-              data-prose-field
-              className={styles.proseField}
-              ref={textarea}
-              aria-label={label}
-              data-drop-cap={block.dropCap}
-              style={{ textAlign: block.alignment }}
-              value={block.text ?? ""}
-              readOnly={readOnly}
-              placeholder={
-                block.type === "text"
-                  ? "Write something, or type / for blocks…"
-                  : label
-              }
-              rows={1}
-              onFocus={() => setEditing(true)}
-              onSelect={(event) => rememberSelection(event.currentTarget)}
-              onBlur={(event) => {
-                rememberSelection(event.currentTarget);
-                setEditing(false);
-              }}
-              onChange={(event) => {
-                const text = event.currentTarget.value;
-                if (block.type === "text" && !block.text && text === "/") {
-                  openPicker(event.currentTarget, "replace");
-                  return;
+            <div className={styles.proseStack}>
+              {block.richText && block.type !== "code" && (
+                <div
+                  ref={richMirror}
+                  aria-hidden="true"
+                  className={`${styles.richPreview} ${styles.richMirror}`}
+                  data-drop-cap={block.dropCap}
+                  style={{ textAlign: block.alignment }}
+                />
+              )}
+              <textarea
+                data-block-field
+                data-prose-field
+                data-rich={
+                  block.richText && block.type !== "code" ? "true" : undefined
                 }
-                const input = event.nativeEvent as InputEvent;
-                const shortcut =
-                  block.type === "text" &&
-                  block.text &&
-                  !block.richText &&
-                  !input.isComposing &&
-                  (!input.inputType || input.inputType === "insertText") &&
-                  text === block.text + " " &&
-                  typingShortcuts.get(block.text);
-                if (shortcut) {
-                  insert(
-                    [
+                className={styles.proseField}
+                ref={textarea}
+                aria-label={label}
+                data-drop-cap={block.dropCap}
+                style={{ textAlign: block.alignment }}
+                value={block.text ?? ""}
+                readOnly={readOnly}
+                placeholder={
+                  block.type === "text"
+                    ? "Write something, or type / for blocks…"
+                    : label
+                }
+                rows={1}
+                onFocus={() => setEditing(true)}
+                onSelect={(event) => rememberSelection(event.currentTarget)}
+                onBlur={(event) => {
+                  rememberSelection(event.currentTarget);
+                  setEditing(false);
+                }}
+                onChange={(event) => {
+                  const text = event.currentTarget.value;
+                  if (block.type === "text" && !block.text && text === "/") {
+                    openPicker(event.currentTarget, "replace");
+                    return;
+                  }
+                  const input = event.nativeEvent as InputEvent;
+                  const shortcut =
+                    block.type === "text" &&
+                    block.text &&
+                    !block.richText &&
+                    !input.isComposing &&
+                    (!input.inputType || input.inputType === "insertText") &&
+                    text === block.text + " " &&
+                    typingShortcuts.get(block.text);
+                  if (shortcut) {
+                    insert(
+                      [
+                        {
+                          ...newBlock(shortcut, block.id),
+                          alignment: block.alignment,
+                        },
+                      ],
+                      true,
+                    );
+                  } else {
+                    change(
                       {
-                        ...newBlock(shortcut, block.id),
-                        alignment: block.alignment,
-                      },
-                    ],
-                    true,
-                  );
-                } else {
-                  change(
-                    {
-                      text,
-                      richText: richTextAfterEdit(
-                        block.text ?? "",
-                        block.richText,
                         text,
-                      ),
-                    },
-                    true,
-                  );
-                }
-              }}
-              onPaste={readOnly ? undefined : handlePaste}
-              onKeyDown={(event) => {
-                if (
-                  readOnly ||
-                  event.nativeEvent.isComposing ||
-                  event.ctrlKey ||
-                  event.metaKey
-                )
-                  return;
-                if (
-                  event.altKey &&
-                  (event.key === "ArrowUp" || event.key === "ArrowDown")
-                ) {
-                  event.preventDefault();
-                  move(event.key === "ArrowUp" ? -1 : 1);
-                  return;
-                }
-                if (event.altKey) return;
+                        richText: richTextAfterEdit(
+                          block.text ?? "",
+                          block.richText,
+                          text,
+                        ),
+                      },
+                      true,
+                    );
+                  }
+                }}
+                onPaste={readOnly ? undefined : handlePaste}
+                onKeyDown={(event) => {
+                  if (
+                    readOnly ||
+                    event.nativeEvent.isComposing ||
+                    event.ctrlKey ||
+                    event.metaKey
+                  )
+                    return;
+                  if (
+                    event.altKey &&
+                    (event.key === "ArrowUp" || event.key === "ArrowDown")
+                  ) {
+                    event.preventDefault();
+                    move(event.key === "ArrowUp" ? -1 : 1);
+                    return;
+                  }
+                  if (event.altKey) return;
 
-                const { value, selectionStart, selectionEnd } =
-                  event.currentTarget;
-                if (
-                  event.key === "Enter" &&
-                  !event.shiftKey &&
-                  block.type !== "code"
-                ) {
-                  event.preventDefault();
-                  split(value, selectionStart, selectionEnd);
-                } else if (
-                  event.key === "Backspace" &&
-                  selectionStart === 0 &&
-                  selectionEnd === 0 &&
-                  join()
-                ) {
-                  event.preventDefault();
-                }
-              }}
-            />
+                  const { value, selectionStart, selectionEnd } =
+                    event.currentTarget;
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    block.type !== "code"
+                  ) {
+                    event.preventDefault();
+                    split(value, selectionStart, selectionEnd);
+                  } else if (
+                    event.key === "Backspace" &&
+                    selectionStart === 0 &&
+                    selectionEnd === 0 &&
+                    join()
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
+              />
+            </div>
           )}
         </>
       )}

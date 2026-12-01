@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import { toast } from "sonner";
 import { uploadImage } from "@/features/canvas/BlockEditor";
 import { saveProfile, type AuthorProfile } from "@/features/onboarding/profile";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
@@ -140,8 +141,13 @@ export function SettingsDialog({
     setNotice("");
     try {
       await action();
-    } catch {
-      setError(failure);
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message && err.message !== "Upload failed"
+          ? err.message
+          : failure;
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -375,7 +381,7 @@ export function SettingsDialog({
                       className={styles.srFileInput}
                       type="file"
                       aria-label="Wall image"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      accept="image/png,image/jpeg,image/gif"
                       disabled={busy}
                       onChange={(event) => {
                         uploadFile("wallCoverAssetId", event.target.files?.[0]);
@@ -451,7 +457,7 @@ export function SettingsDialog({
                         className={styles.srFileInput}
                         type="file"
                         aria-label="Profile image"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        accept="image/png,image/jpeg,image/gif"
                         disabled={busy}
                         onChange={(event) => {
                           uploadFile(

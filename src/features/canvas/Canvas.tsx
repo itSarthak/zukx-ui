@@ -860,6 +860,11 @@ export function Canvas({
         event.preventDefault();
         format("u");
         break;
+      case "e":
+      case "`":
+        event.preventDefault();
+        format("code");
+        break;
       case "k":
         event.preventDefault();
         format("a");
@@ -1537,7 +1542,7 @@ export function Canvas({
           <dt>Undo / redo</dt>
           <dd>Ctrl or Cmd + Z / Shift + Z</dd>
           <dt>Bold / italic / underline / link</dt>
-          <dd>Ctrl or Cmd + B / I / U / K</dd>
+          <dd>Ctrl or Cmd + B / I / U / E / K</dd>
           <dt>Quick formatting</dt>
           <dd>Shift + F10 on selected text</dd>
         </dl>

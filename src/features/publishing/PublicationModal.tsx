@@ -60,6 +60,7 @@ export function PublicationModal({
       data-theme={theme ?? appearance.theme}
       data-wide={wide || undefined}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

@@ -309,6 +309,46 @@
   overflow: hidden;
 }
 
+.proseStack {
+  position: relative;
+  width: 100%;
+}
+
+.richMirror {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  margin: 0;
+  overflow: hidden;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.block[data-kind] .proseField[data-rich="true"] {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--zukx-color-foreground);
+}
+
+.block:is([data-kind="block-quote"], [data-kind="pull-quote"])
+  .proseField[data-rich="true"] {
+  caret-color: var(--zukx-color-primary);
+}
+
+@media (forced-colors: none) {
+  .surface .block[data-kind] .proseField[data-rich="true"]::selection {
+    background-color: color-mix(
+      in srgb,
+      var(--zukx-color-primary) 24%,
+      transparent
+    );
+    color: transparent;
+  }
+}
+
 .block[data-kind="heading"] textarea,
 .block[data-kind="heading"] .richPreview {
   font-size: 1.7em;

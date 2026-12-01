@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   Eye,
   FileText,
@@ -105,18 +106,29 @@ export function PublishingDialog({
     if (failure instanceof TabValidationError) {
       setActiveTab(failure.tab);
       setError(failure.message);
+      toast.error(failure.message);
       return;
     }
-    setError(failure instanceof Error ? failure.message : fallback);
+    const message =
+      failure instanceof Error &&
+      failure.message &&
+      failure.message !== "Upload failed"
+        ? failure.message
+        : fallback;
+    setError(message);
+    toast.error(message);
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(
+    action: () => Promise<void>,
+    fallback = "The settings could not be saved.",
+  ) {
     setBusy(true);
     setError("");
     try {
       await action();
     } catch (failure) {
-      showFailure(failure, "The settings could not be saved.");
+      showFailure(failure, fallback);
     } finally {
       setBusy(false);
     }
@@ -373,13 +385,15 @@ export function PublishingDialog({
                         className={styles.srFileInput}
                         type="file"
                         aria-label="Thumbnail photo"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        accept="image/png,image/jpeg,image/gif"
                         disabled={busy}
                         onChange={(event) => {
                           const photo = event.target.files?.[0];
                           if (photo) {
-                            void run(async () =>
-                              setThumbnail(await uploadImage(photo)),
+                            void run(
+                              async () =>
+                                setThumbnail(await uploadImage(photo)),
+                              "The thumbnail couldn’t be uploaded. Choose a PNG, JPEG, or GIF up to 8 MB.",
                             );
                           }
                           event.target.value = "";

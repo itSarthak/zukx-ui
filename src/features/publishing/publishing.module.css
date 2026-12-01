@@ -11,10 +11,12 @@
   border-radius: var(--zukx-radius-dialog, 16px);
   background: var(--zukx-color-surface);
   color: var(--zukx-color-foreground);
+  box-shadow: var(--zukx-shadow-overlay);
+}
+:where(.dialog) {
   width: min(480px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   overflow: auto;
-  box-shadow: var(--zukx-shadow-overlay);
 }
 .dialog:modal {
   overscroll-behavior: contain;

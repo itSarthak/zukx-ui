@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { uploadImage } from "./BlockEditor";
@@ -64,11 +65,17 @@ export function MediaInsertDialog({
         const assetId = await uploadImage(file, controller.signal);
         if (!controller.signal.aborted)
           confirm({ ...block, assetId, alt, decorative });
-      } catch {
-        if (!controller.signal.aborted)
-          setError(
-            "The image couldn’t be uploaded. Choose a supported image up to 8 MB.",
-          );
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          const message =
+            failure instanceof Error &&
+            failure.message &&
+            failure.message !== "Upload failed"
+              ? failure.message
+              : "The image couldn’t be uploaded. Choose a supported image up to 8 MB.";
+          setError(message);
+          toast.error(message);
+        }
       } finally {
         upload.current = null;
         if (!controller.signal.aborted) setUploading(false);

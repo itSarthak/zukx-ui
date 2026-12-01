@@ -218,6 +218,7 @@ export function ImageCropDialog({
       className={styles.cropDialog}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onCancel();
       }}

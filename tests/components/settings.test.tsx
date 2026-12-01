@@ -176,6 +176,20 @@ it("renders the interactive image cropper with zoom, reset, and keyboard pan con
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
 
+it("keeps Settings open when the native file picker is cancelled", () => {
+  const onClose = vi.fn();
+  render(
+    <SettingsDialog
+      profile={{ handle: "sarthak", firstName: "Sarthak" }}
+      onClose={onClose}
+    />,
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Profile" }));
+  const fileInput = screen.getByLabelText("Profile image");
+  fileInput.dispatchEvent(new Event("cancel", { bubbles: true }));
+  expect(onClose).not.toHaveBeenCalled();
+});
+
 it("uses owner media and opens the live version from an owner wall preview", async () => {
   const image = "ba5e2e70-5419-4c29-a684-d4beced33aa4";
   const ownerPostId = "0c533aff-8d36-4f0f-bd33-cb1db01a3cd9";
@@ -295,4 +309,18 @@ it("renders the interactive image cropper with zoom, reset, and keyboard pan con
 
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("keeps Settings open when the native file picker is cancelled", () => {
+  const onClose = vi.fn();
+  render(
+    <SettingsDialog
+      profile={{ handle: "sarthak", firstName: "Sarthak" }}
+      onClose={onClose}
+    />,
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Profile" }));
+  const fileInput = screen.getByLabelText("Profile image");
+  fileInput.dispatchEvent(new Event("cancel", { bubbles: true }));
+  expect(onClose).not.toHaveBeenCalled();
 });

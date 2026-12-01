@@ -1142,3 +1142,28 @@ it("returns focus to the File trigger after closing the PDF print preview", asyn
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   expect(opener).toHaveFocus();
 });
+
+it("renders bold and italic formatting immediately inside the active block on Cmd+B / Cmd+I", () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [{ id: "live-1", type: "text", text: "Hello world" }],
+      }}
+    />,
+  );
+  const field = screen.getByRole("textbox", {
+    name: "Text",
+  }) as HTMLTextAreaElement;
+  fireEvent.focus(field);
+  field.setSelectionRange(6, 11);
+  fireEvent.keyDown(field, { key: "b", metaKey: true });
+
+  expect(field).toHaveAttribute("data-rich", "true");
+  const blockEl = document.getElementById("block-live-1");
+  expect(blockEl?.querySelector("strong")?.textContent).toBe("world");
+
+  field.setSelectionRange(0, 5);
+  fireEvent.keyDown(field, { key: "i", metaKey: true });
+  expect(blockEl?.querySelector("em")?.textContent).toBe("Hello");
+});
