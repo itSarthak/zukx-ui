@@ -45,7 +45,7 @@ export function quarkusFetch(
     ...request,
     headers,
     cache: "no-store",
-    redirect: "error",
+    redirect: "manual",
   });
 }
 
