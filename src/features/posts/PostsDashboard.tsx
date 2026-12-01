@@ -352,7 +352,7 @@ export function PostsDashboard({
         <header className={styles.chrome}>
           <div className={styles.bar}>
             <div className={styles.identity}>
-              <Link href="/posts" aria-label="ZUKX posts">
+              <Link href="/" aria-label="ZUKX posts">
                 <Image
                   unoptimized
                   src="/prototype/images/zukx-inkpot.svg"
@@ -519,9 +519,7 @@ export function PostsDashboard({
               </section>
             )}
             {nextCursor && (
-              <Link
-                href={"/posts?" + new URLSearchParams({ cursor: nextCursor })}
-              >
+              <Link href={"/?" + new URLSearchParams({ cursor: nextCursor })}>
                 Next page
               </Link>
             )}

@@ -88,7 +88,7 @@ it("claims handle, completes onboarding without the sample blog, and sends first
   });
   fireEvent.click(screen.getByRole("button", { name: "Claim handle" }));
 
-  await waitFor(() => expect(complete).toHaveBeenCalledWith("/posts?tour=1"));
+  await waitFor(() => expect(complete).toHaveBeenCalledWith("/?tour=1"));
   expect(send).toHaveBeenNthCalledWith(
     1,
     "/api/me/handle",
@@ -131,7 +131,7 @@ it("offers retry recovery when finishing setup at step 4 fails transiently", asy
     /couldn’t finish workspace setup/i,
   );
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await waitFor(() => expect(complete).toHaveBeenCalledWith("/posts?tour=1"));
+  await waitFor(() => expect(complete).toHaveBeenCalledWith("/?tour=1"));
 });
 
 it("shows permanent handle notice box and right-side debounced availability indicator icon with hover text", async () => {

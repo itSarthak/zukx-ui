@@ -8,6 +8,7 @@ type MenuButton = {
   select: () => void;
   disabled?: boolean;
   danger?: boolean;
+  tone?: "danger" | "warning";
 };
 
 type MenuGroup = {
@@ -25,11 +26,12 @@ function ActionButton({
   item: MenuButton;
   onSelect?: () => void;
 }) {
-  const { icon: Icon, label, select, disabled, danger } = item;
+  const { icon: Icon, label, select, disabled, danger, tone } = item;
   return (
     <button
       type="button"
-      data-danger={danger || undefined}
+      data-danger={danger || tone === "danger" || undefined}
+      data-tone={tone ?? (danger ? "danger" : undefined)}
       disabled={disabled}
       onClick={() => {
         onSelect?.();

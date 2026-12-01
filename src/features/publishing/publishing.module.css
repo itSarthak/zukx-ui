@@ -293,6 +293,9 @@
   font-size: 0.875rem;
 }
 .controls .pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--zukx-color-pending-soft, #fff3d9);
   color: var(--zukx-color-pending, #795411);
 }
@@ -300,6 +303,8 @@
   position: relative;
 }
 .menu summary {
+  display: grid;
+  place-items: center;
   cursor: pointer;
   list-style: none;
 }
@@ -307,7 +312,7 @@
   position: absolute;
   inset-inline-end: 0;
   z-index: 9;
-  min-width: 180px;
+  min-width: 196px;
   padding: 0.25rem;
   background: var(--zukx-color-surface, #fff);
   border: 1px solid var(--zukx-color-border, #d7e2db);
@@ -315,7 +320,9 @@
   box-shadow: 0 14px 40px #15251d1f;
 }
 .menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   text-align: start;
 }

@@ -422,8 +422,435 @@
   border: 1px solid var(--zukx-color-border);
 }
 
-.inlineActions {
+.block[data-dragging="true"] {
+  opacity: 0.42;
+  outline: 1.5px dashed var(--zukx-color-focus);
+  outline-offset: 2px;
+}
+
+.grip {
+  cursor: grab;
+}
+.grip:active {
+  cursor: grabbing;
+}
+
+.dangerAction {
+  color: var(--zukx-color-error);
+}
+.dangerAction:hover:not(:disabled),
+.dangerAction:focus-visible {
+  background: var(--zukx-color-error-soft);
+  color: var(--zukx-color-error);
+}
+
+.menu button[data-tone="warning"],
+[role="menu"] button[data-tone="warning"] {
+  color: var(--zukx-color-pending, #9a6700);
+}
+.menu button[data-tone="warning"]:hover:not(:disabled),
+[role="menu"] button[data-tone="warning"]:hover:not(:disabled) {
+  background: var(--zukx-color-pending-soft, #fff3d9);
+}
+[data-danger="true"]:hover:not(:disabled) {
+  background: var(--zukx-color-error-soft);
+}
+
+.srOnlyInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.imageDropzone {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1.5px dashed var(--zukx-color-border);
+  border-radius: 10px;
+  background: var(--zukx-color-subtle);
+  text-align: center;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.imageDropzone:is(:hover, :focus-visible) {
+  border-color: var(--zukx-color-primary);
+  background: var(--zukx-color-selected);
+}
+.imageDropIcon {
+  color: var(--zukx-color-muted);
+}
+.imageDropTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--zukx-color-foreground);
+}
+.imageDropHint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--zukx-color-muted);
+}
+.imageDropActions {
+  display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.imageDropActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 7px;
+  background: var(--zukx-color-surface);
+  color: var(--zukx-color-foreground);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.imageDropActions button:hover:not(:disabled) {
+  background: var(--zukx-color-selected);
+  border-color: var(--zukx-color-primary);
+}
+
+.imageFrame {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-subtle);
+}
+.imageFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.imageToolbar {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 8px;
+  background: var(--zukx-color-surface);
+  box-shadow: var(--zukx-shadow-overlay);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.imageFrame:is(:hover, :focus-within) .imageToolbar {
+  opacity: 1;
+}
+.imageToolbar button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.imageToolbar button:not(.dangerAction):hover:not(:disabled) {
+  background: var(--zukx-color-selected);
+}
+.imageAltPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-surface);
+  font-size: 0.8125rem;
+}
+.imageAltPanel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 200px;
+}
+.imageAltPanel input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 6px;
+  background: var(--zukx-color-subtle);
+}
+.checkboxInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none !important;
+  min-width: auto !important;
+  cursor: pointer;
+}
+
+.embedCard {
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 10px;
+  background: var(--zukx-color-surface);
+  overflow: hidden;
+}
+.embedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-subtle);
+}
+.embedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--zukx-color-muted);
+}
+.embedAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 6px;
+  background: var(--zukx-color-surface);
+  font-size: 0.75rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.embedAction:hover {
+  background: var(--zukx-color-selected);
+}
+.segmentedTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 8px;
+  background: var(--zukx-color-surface);
+}
+.segmentedTabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--zukx-color-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.segmentedTabs button[aria-selected="true"] {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.segmentedTabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  border-block-end: 2px solid var(--zukx-color-primary);
+}
+.embedCodePanel,
+.embedUrlRow {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.embedCodePanel label,
+.embedUrlRow label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--zukx-color-muted);
+}
+.embedUrlRow input {
+  padding: 7px 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 7px;
+  background: var(--zukx-color-subtle);
+  color: var(--zukx-color-foreground);
+}
+.embedCodeField {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 7px;
+  background: var(--zukx-color-subtle);
+  color: var(--zukx-color-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.embedSettings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.8125rem;
+}
+.embedSettings label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.embedSettings input[type="number"] {
+  width: 78px;
+  padding: 4px 8px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 6px;
+  background: var(--zukx-color-subtle);
+}
+.embedPreviewPanel {
+  padding: 8px;
+}
+.embedEmpty {
+  margin: 0;
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--zukx-color-muted);
+}
+
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.inlineActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 6px;
+  background: var(--zukx-color-subtle);
+  font-size: 0.75rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.inlineActions button:not(.dangerAction):hover:not(:disabled) {
+  background: var(--zukx-color-selected);
+}
+
+.shortcutsDialog {
+  width: min(calc(100% - 2rem), 28rem);
+  padding: 0;
+  overflow: hidden;
+}
+.shortcutsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-subtle);
+}
+.shortcutsTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shortcutsBadge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--zukx-color-selected);
+  color: var(--zukx-color-primary);
+}
+.shortcutsHeader h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.shortcutsClose {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--zukx-color-muted);
+  cursor: pointer;
+}
+.shortcutsClose:hover {
+  background: var(--zukx-color-selected);
+  color: var(--zukx-color-foreground);
+}
+.shortcutsList {
+  list-style: none;
+  margin: 0;
+  padding: 10px 18px 18px;
+  display: grid;
+  gap: 4px;
+}
+.shortcutsList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--zukx-color-border) 55%, transparent);
+  font-size: 0.875rem;
+}
+.shortcutsList li:last-child {
+  border-bottom: 0;
+}
+.shortcutLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--zukx-color-foreground);
+  font-weight: 500;
+}
+.shortcutLabel svg {
+  color: var(--zukx-color-muted);
+}
+.shortcutKeys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  color: var(--zukx-color-muted);
+  font-size: 0.75rem;
+}
+.shortcutKeys kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--zukx-color-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--zukx-color-subtle);
+  color: var(--zukx-color-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .fields {
@@ -897,10 +1324,31 @@
   position: absolute;
   z-index: var(--zukx-z-block-drop-indicator);
   inset-inline: 0;
-  block-size: var(--zukx-size-canvas-drop-indicator);
-  border-radius: 1px;
-  background: var(--zukx-color-focus);
+  block-size: 3px;
+  border-radius: 999px;
+  background: var(--zukx-color-primary, var(--zukx-color-focus));
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--zukx-color-surface) 70%, transparent);
   pointer-events: none;
+}
+.block[data-drop-side]::before {
+  content: "";
+  position: absolute;
+  z-index: var(--zukx-z-block-drop-indicator);
+  inset-inline-start: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--zukx-color-primary, var(--zukx-color-focus));
+  pointer-events: none;
+}
+.block[data-drop-side="before"]::before {
+  inset-block-start: calc(
+    var(--zukx-space-canvas-drop-indicator-offset) - 2.5px
+  );
+}
+.block[data-drop-side="after"]::before {
+  inset-block-end: calc(var(--zukx-space-canvas-drop-indicator-offset) - 2.5px);
 }
 .block[data-drop-side="before"]::after {
   inset-block-start: var(--zukx-space-canvas-drop-indicator-offset);

@@ -2,10 +2,10 @@
 
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import Home from "@/app/page";
+import LoginPage from "@/app/login/page";
 
 it("renders the application entry point with an inaccessible honeypot trap", () => {
-  const { container } = render(<Home />);
+  const { container } = render(<LoginPage />);
 
   expect(screen.getByRole("main")).toHaveTextContent("ZUKX");
   expect(screen.getAllByRole("link")).toHaveLength(1);

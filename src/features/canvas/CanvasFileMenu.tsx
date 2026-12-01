@@ -41,6 +41,12 @@ export function CanvasFileMenu({
       label,
       icon,
       danger: action === "delete",
+      tone:
+        action === "delete"
+          ? ("danger" as const)
+          : action === "archive" || action === "unpublish"
+            ? ("warning" as const)
+            : undefined,
       disabled: disabled.has(action),
       select: () => run(action),
     };

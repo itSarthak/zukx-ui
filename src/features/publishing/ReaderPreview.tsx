@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import { paletteSwatches } from "@/shared/styles/palette-swatches";
 import { ArticleOutline } from "@/features/reader/ArticleOutline";
+import { extractOutlineHeadings } from "@/features/reader/reader-outline";
 import { ReaderBody } from "@/shared/reader/ReaderBody";
 import type { ReaderDocument } from "@/shared/reader/project-draft";
 import { PublicationModal } from "./PublicationModal";
@@ -37,7 +38,7 @@ export const readerPalettes = [
 ];
 
 function PreviewContent({ article }: { article: ReaderDocument }) {
-  const headings = article.blocks.filter((block) => block.type === "heading");
+  const headings = extractOutlineHeadings(article.blocks);
   return (
     <article className={styles.reader}>
       <h1>{article.title || "Untitled post"}</h1>

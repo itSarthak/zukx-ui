@@ -64,6 +64,6 @@ it("warns on unload and attempts a save before returning to Posts", async () => 
   fireEvent(window, event);
   expect(event.defaultPrevented).toBe(true);
   fireEvent.click(screen.getByRole("link", { name: "Posts" }));
-  await waitFor(() => expect(openPosts).toHaveBeenCalledWith("/posts"));
+  await waitFor(() => expect(openPosts).toHaveBeenCalledWith("/"));
   expect(send).toHaveBeenCalledTimes(1);
 });

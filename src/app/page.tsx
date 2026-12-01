@@ -1,26 +1,53 @@
-import { Suspense } from "react";
-import { SignInError } from "@/features/auth/SignInError";
-import { SetupFrame } from "@/features/onboarding/SetupFrame";
-import styles from "@/features/onboarding/setup.module.css";
-import { LandingHoneypot } from "@/features/security/LandingHoneypot";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentAuthor } from "@/features/auth/current-author";
+import { PostsDashboard } from "@/features/posts/PostsDashboard";
+import type { PostPage } from "@/features/posts/posts";
+import { quarkusRead } from "@/shared/server/quarkus";
 
-export default function Home() {
-  return (
-    <SetupFrame>
-      <main className={styles.shell}>
-        <h1>Welcome to ZUKX</h1>
-        <p>Sign in to set up your author profile and start writing.</p>
-        <Suspense>
-          <SignInError />
-        </Suspense>
-        <div className={styles.entry}>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth requires a document navigation to the route handler. */}
-          <a className={styles.primary} href="/auth/google/start">
-            Continue with Google
-          </a>
-        </div>
-        <LandingHoneypot />
+async function readPosts(
+  authorId: string,
+  cursor?: string,
+): Promise<PostPage | null> {
+  const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+  const { data } = await quarkusRead<PostPage>(
+    "/api/v1/me/posts" + query,
+    authorId,
+    "posts_list",
+  );
+  return data;
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ cursor?: string; tour?: string }>;
+}) {
+  const profile = await currentAuthor();
+  if (!profile)
+    return (
+      <main>
+        <h1>Posts are unavailable</h1>
+        <Link href="/">Try again</Link>
       </main>
-    </SetupFrame>
+    );
+  if (!profile.sampleCompleted || !profile.handle) redirect("/onboarding");
+  const { cursor, tour } = await searchParams;
+  const page = await readPosts(profile.id, cursor);
+  if (!page)
+    return (
+      <main>
+        <h1>Posts are unavailable</h1>
+        <Link href="/">Try again</Link>
+      </main>
+    );
+  return (
+    <PostsDashboard
+      posts={page.posts}
+      next={page.cursor}
+      handle={profile.handle}
+      profile={profile}
+      startTour={tour === "1"}
+    />
   );
 }

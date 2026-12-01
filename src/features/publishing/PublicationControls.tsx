@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import {
+  Clock,
+  Ellipsis,
+  Globe,
+  Printer,
+  SlidersHorizontal,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { Draft } from "@/features/canvas/canvas-store";
 import type { DraftSaver } from "@/features/canvas/persistence/draft-save";
@@ -208,7 +215,8 @@ export function PublicationControls({
           onClick={() => void showLive()}
           title="View published snapshot"
         >
-          Unpublished changes
+          <Clock size={14} aria-hidden="true" />
+          <span>Unpublished changes</span>
         </button>
       )}
       <PreviewButton
@@ -232,14 +240,17 @@ export function PublicationControls({
         <span>{published ? "Promote draft" : "Publish"}</span>
       </button>
       <details className={styles.menu} ref={menu}>
-        <summary aria-label="Publication actions">···</summary>
+        <summary aria-label="Publication actions">
+          <Ellipsis size={16} aria-hidden="true" />
+        </summary>
         <div>
           <button
             type="button"
             disabled={readOnly}
             onClick={() => void settings(closePublicationMenu())}
           >
-            Publishing settings
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            <span>Publishing settings</span>
           </button>
           <button
             type="button"
@@ -248,7 +259,8 @@ export function PublicationControls({
               setPreview("print");
             }}
           >
-            Print
+            <Printer size={15} aria-hidden="true" />
+            <span>Print</span>
           </button>
           {published && (
             <button
@@ -257,7 +269,8 @@ export function PublicationControls({
                 void showLive(closePublicationMenu());
               }}
             >
-              Published snapshot
+              <Globe size={15} aria-hidden="true" />
+              <span>Published snapshot</span>
             </button>
           )}
         </div>

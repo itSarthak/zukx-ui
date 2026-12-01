@@ -12,7 +12,7 @@ export default async function OnboardingPage() {
         <Link href="/onboarding">Try again</Link>
       </main>
     );
-  if (profile.sampleCompleted) redirect("/posts");
+  if (profile.sampleCompleted) redirect("/");
   const wallOrigin = new URL(
     process.env.ZUKX_APP_ORIGIN ?? "http://localhost:3000",
   ).host;

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ReaderBody } from "@/shared/reader/ReaderBody";
 import { ArticleOutline } from "./ArticleOutline";
+import { extractOutlineHeadings } from "./reader-outline";
 import { TagLinks } from "./AuthorWall";
 import { ReaderShell } from "./ReaderShell";
 import { ShareArticle } from "./ShareArticle";
@@ -30,7 +31,7 @@ export function Article({
   } = article;
   const subtitle = blocks.find((block) => block.type === "subtitle");
   const body = blocks.filter((block) => block !== subtitle);
-  const headings = body.filter((block) => block.type === "heading");
+  const headings = extractOutlineHeadings(body);
   return (
     <ReaderShell
       handle={handle}
@@ -70,7 +71,7 @@ export function Article({
             alt=""
           />
         )}
-        <ArticleOutline headings={headings} />
+        <ArticleOutline headings={headings} floating />
         <div className={styles.publicationBody}>
           <ReaderBody blocks={body} owner={owner} />
         </div>

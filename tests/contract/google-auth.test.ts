@@ -79,7 +79,9 @@ it("clears a failed transaction without setting a session", async () => {
   const cookies = response.headers.getSetCookie();
   expect(cookies).toHaveLength(1);
   expect(cookies[0]).toContain("Max-Age=0");
-  expect(response.headers.get("location")).toBe(origin + "/?signin=failed");
+  expect(response.headers.get("location")).toBe(
+    origin + "/login?signin=failed",
+  );
 });
 
 it("signs the OAuth start request after a sleeping backend wakes", async () => {
@@ -118,7 +120,9 @@ it("requires the backend liveness response before starting Google sign-in", asyn
   vi.stubGlobal("fetch", send);
 
   const response = await start(new Request(origin + "/auth/google/start"));
-  expect(response.headers.get("location")).toBe(origin + "/?signin=failed");
+  expect(response.headers.get("location")).toBe(
+    origin + "/login?signin=failed",
+  );
   expect(send).toHaveBeenCalledTimes(1);
 });
 

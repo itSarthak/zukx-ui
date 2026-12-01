@@ -319,6 +319,11 @@
 .publicationContents li {
   margin-block: 5px;
 }
+.publicationContents li[data-depth="2"] {
+  margin-inline-start: 14px;
+  list-style-type: disc;
+  font-size: 0.8125rem;
+}
 .publicationContents a {
   color: var(--zukx-color-primary);
   text-decoration: underline;
@@ -393,7 +398,8 @@
 }
 @media print {
   .publicHeader,
-  .publicReader .skipLink {
+  .publicReader .skipLink,
+  .floatingOutline {
     display: none;
   }
 }
@@ -536,4 +542,190 @@
 .featureCopy h3,
 .publicationHeader h1 {
   font-weight: 700;
+}
+
+@keyframes zukx-reader-progress {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.floatingOutline {
+  position: fixed;
+  z-index: 6;
+  inset-inline-start: max(16px, calc(50% - 472px));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 36px;
+  max-height: min(65dvh, 420px);
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    width 200ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.floatingOutline[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.publication[data-wide] .floatingOutline {
+  inset-inline-start: 16px;
+}
+.floatingOutline:is(:hover, :focus-within) {
+  width: 248px;
+  padding: 10px 12px;
+  background: var(--zukx-color-surface);
+  border-color: var(--zukx-color-border);
+  box-shadow: var(--zukx-shadow-overlay);
+}
+
+.floatingProgressTrack {
+  position: relative;
+  flex: none;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zukx-color-foreground) 12%, transparent);
+  overflow: hidden;
+}
+.floatingProgressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--zukx-color-primary);
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .floatingProgressFill {
+      animation: zukx-reader-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+.floatingBody {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.floatingTitle {
+  display: none;
+  margin-bottom: 6px;
+  padding-inline: 4px;
+  color: var(--zukx-color-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.floatingOutline:is(:hover, :focus-within) .floatingTitle {
+  display: block;
+}
+
+.floatingNav {
+  scroll-target-group: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+.floatingOutline:is(:hover, :focus-within) .floatingNav {
+  gap: 2px;
+}
+
+.floatingLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 12px;
+  padding: 2px 0;
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-decoration: none;
+  border-radius: 5px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+.floatingOutline:is(:hover, :focus-within) .floatingLink {
+  padding: 5px 6px;
+}
+.floatingLink:hover,
+.floatingLink:focus-visible {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-subtle);
+}
+.floatingLink:focus-visible {
+  outline: 2px solid var(--zukx-color-focus);
+  outline-offset: 1px;
+}
+
+.floatingBar {
+  flex: none;
+  height: 2.5px;
+  width: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zukx-color-foreground) 26%, transparent);
+  transition:
+    width 160ms ease,
+    background-color 160ms ease;
+}
+.floatingLink[data-depth="2"] .floatingBar {
+  width: 11px;
+  height: 2px;
+  margin-inline-start: 5px;
+}
+.floatingLink:is(:target-current, :global(.target-current)) .floatingBar {
+  width: 24px;
+  background: var(--zukx-color-primary);
+}
+.floatingLink[data-depth="2"]:is(:target-current, :global(.target-current))
+  .floatingBar {
+  width: 17px;
+}
+
+.floatingLabel {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.floatingOutline:is(:hover, :focus-within) .floatingLabel {
+  display: block;
+}
+.floatingLink:is(:target-current, :global(.target-current)) {
+  color: var(--zukx-color-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .floatingOutline {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floatingOutline,
+  .floatingLink,
+  .floatingBar {
+    transition: none;
+  }
 }

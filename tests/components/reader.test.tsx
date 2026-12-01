@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import { Article } from "@/features/reader/Article";
 import { AuthorWall } from "@/features/reader/AuthorWall";
 
@@ -70,7 +70,9 @@ it("shows an outline with three headings, a fallback subtitle and scoped tag lin
     />,
   );
   expect(screen.getByText("Author description")).toBeInTheDocument();
-  expect(screen.getByText("In this article")).toBeInTheDocument();
+  expect(
+    screen.getByText("In this article", { selector: "summary" }),
+  ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Alex Morgan" })).toHaveAttribute(
     "href",
     "/@fieldnotes",
@@ -82,4 +84,71 @@ it("shows an outline with three headings, a fallback subtitle and scoped tag lin
   const header = container.querySelector("header");
   const lastHeaderButton = header?.querySelector("button:last-child");
   expect(lastHeaderButton).toHaveAttribute("aria-label", "Use dark theme");
+});
+
+it("shows In this article and floating scrollspy minimap for headings and subheadings", () => {
+  const observers: Array<{
+    cb: IntersectionObserverCallback;
+    targets: Element[];
+  }> = [];
+  class MockIntersectionObserver {
+    private record: { cb: IntersectionObserverCallback; targets: Element[] };
+    constructor(cb: IntersectionObserverCallback) {
+      this.record = { cb, targets: [] };
+      observers.push(this.record);
+    }
+    observe = (el: Element) => {
+      this.record.targets.push(el);
+    };
+    disconnect = vi.fn();
+    unobserve = vi.fn();
+    takeRecords = () => [];
+  }
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+
+  const { container } = render(
+    <Article
+      article={{
+        ...post,
+        state: "public",
+        handle: profile.handle,
+        authorName: profile.name,
+        canonicalUrl: "https://example.test/@fieldnotes/public-post",
+        readerThemeCode: 1,
+        wide: false,
+        tags,
+        blocks: [
+          { id: "h1", type: "heading", text: "Introduction" },
+          { id: "h2", type: "subheading", text: "Deep dive" },
+        ],
+      }}
+    />,
+  );
+
+  expect(
+    screen.getByText("In this article", { selector: "summary" }),
+  ).toBeInTheDocument();
+  const floating = container.querySelector(
+    'aside[aria-label="Floating article outline"]',
+  );
+  expect(floating).toHaveAttribute("data-visible", "false");
+  expect(floating?.querySelectorAll("a")).toHaveLength(2);
+  expect(floating?.querySelectorAll("a")[1]).toHaveAttribute("data-depth", "2");
+
+  const details = container.querySelector("details")!;
+  const inlineObserver = observers.find((o) => o.targets.includes(details));
+  act(() => {
+    inlineObserver?.cb(
+      [
+        {
+          target: details,
+          isIntersecting: false,
+          boundingClientRect: new DOMRect(0, -120, 400, 40),
+        } as unknown as IntersectionObserverEntry,
+      ],
+      {} as IntersectionObserver,
+    );
+  });
+
+  expect(floating).toHaveAttribute("data-visible", "true");
 });

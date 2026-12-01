@@ -9,7 +9,7 @@ import { quarkusFetch, safeError } from "@/shared/server/quarkus";
 
 export async function GET(request: Request) {
   const origin = appOrigin(request);
-  const failed = authRedirect(new URL("/?signin=failed", origin));
+  const failed = authRedirect(new URL("/login?signin=failed", origin));
   failed.cookies.set(transactionCookie, "", cookieOptions(origin, 0));
   const params = new URL(request.url).searchParams;
   const code = params.get("code");
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     }
     const { authorId, setupStep } = await response.json();
     const redirect = authRedirect(
-      new URL(setupStep === 5 ? "/posts" : "/onboarding", origin),
+      new URL(setupStep === 5 ? "/" : "/onboarding", origin),
     );
     redirect.cookies.set(
       sessionCookie,

@@ -2,7 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Ellipsis, Star, Trash2 } from "lucide-react";
+import {
+  Archive,
+  Ellipsis,
+  Eye,
+  GlobeLock,
+  RotateCcw,
+  Star,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
 import type { PostSummary } from "./posts";
 import styles from "./posts.module.css";
@@ -119,6 +128,7 @@ export function PostRow({
                       onAction("feature");
                     }}
                   >
+                    <Star size={14} aria-hidden="true" />
                     {post.featuredPosition === null
                       ? "Feature on wall"
                       : "Change featured slot"}
@@ -126,21 +136,25 @@ export function PostRow({
                   <button
                     type="button"
                     role="menuitem"
+                    data-tone="warning"
                     onClick={() => {
                       onCloseMenu();
                       onAction("unpublish");
                     }}
                   >
+                    <GlobeLock size={14} aria-hidden="true" />
                     Unpublish
                   </button>
                   <button
                     type="button"
                     role="menuitem"
+                    data-tone="warning"
                     onClick={() => {
                       onCloseMenu();
                       onAction("archive");
                     }}
                   >
+                    <Archive size={14} aria-hidden="true" />
                     Archive
                   </button>
                 </>
@@ -155,16 +169,19 @@ export function PostRow({
                       onOpen("/posts/" + post.id + "?publish=1");
                     }}
                   >
+                    <Upload size={14} aria-hidden="true" />
                     Open in Canvas to publish
                   </button>
                   <button
                     type="button"
                     role="menuitem"
+                    data-tone="warning"
                     onClick={() => {
                       onCloseMenu();
                       onAction("archive");
                     }}
                   >
+                    <Archive size={14} aria-hidden="true" />
                     Archive
                   </button>
                 </>
@@ -179,6 +196,7 @@ export function PostRow({
                       onOpen("/posts/" + post.id);
                     }}
                   >
+                    <Eye size={14} aria-hidden="true" />
                     Open read-only
                   </button>
                   <button
@@ -189,6 +207,7 @@ export function PostRow({
                       onAction("restore");
                     }}
                   >
+                    <RotateCcw size={14} aria-hidden="true" />
                     Restore to draft
                   </button>
                 </>

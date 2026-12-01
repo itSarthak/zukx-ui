@@ -34,9 +34,17 @@ function ReaderBlock({
   const content = <Inline block={block} />;
   switch (block.type) {
     case "heading":
-      return <h2 {...attrs}>{content}</h2>;
+      return (
+        <h2 {...attrs} tabIndex={-1}>
+          {content}
+        </h2>
+      );
     case "subheading":
-      return <h3 {...attrs}>{content}</h3>;
+      return (
+        <h3 {...attrs} tabIndex={-1}>
+          {content}
+        </h3>
+      );
     case "block-quote":
     case "pull-quote":
       return <blockquote {...attrs}>{content}</blockquote>;

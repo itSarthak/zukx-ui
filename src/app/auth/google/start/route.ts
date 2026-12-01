@@ -8,7 +8,7 @@ import { quarkusFetch, safeError } from "@/shared/server/quarkus";
 
 export async function GET(request: Request) {
   const origin = appOrigin(request);
-  const failed = authRedirect(new URL("/?signin=failed", origin));
+  const failed = authRedirect(new URL("/login?signin=failed", origin));
   failed.cookies.set(transactionCookie, "", cookieOptions(origin, 0));
 
   try {

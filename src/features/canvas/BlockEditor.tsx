@@ -1,10 +1,20 @@
 import {
   ArrowDown,
   ArrowUp,
+  Captions,
   ChevronRight,
+  ClipboardPaste,
+  Code2,
+  Eye,
   GripVertical,
+  Image as ImageIcon,
+  ImageUp,
+  Link2,
+  Minus,
+  Pencil,
   Plus,
   Trash2,
+  Upload,
 } from "lucide-react";
 import Image from "next/image";
 import {
@@ -56,6 +66,7 @@ type Props = {
   insert: (blocks: Block[], replace?: boolean) => void;
   remove: () => void;
   move: (direction: number) => void;
+  dragging?: boolean;
   dropSide?: DropSide;
   startDrag: () => void;
   markDrop: (side: DropSide) => void;
@@ -120,6 +131,7 @@ export function BlockEditor({
   insert,
   remove,
   move,
+  dragging = false,
   dropSide,
   startDrag,
   markDrop,
@@ -133,6 +145,13 @@ export function BlockEditor({
   const [uploadError, setUploadError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [altOpen, setAltOpen] = useState(false);
+  const [htmlTab, setHtmlTab] = useState<"preview" | "code">(() =>
+    (block.html ?? "").trim() ? "preview" : "code",
+  );
+  const [editingUrl, setEditingUrl] = useState(() => !(block.url ?? "").trim());
+  const blockRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const richPreview = useRef<HTMLDivElement>(null);
@@ -238,10 +257,12 @@ export function BlockEditor({
 
   return (
     <div
+      ref={blockRef}
       id={"block-" + block.id}
       className={styles.block}
       data-kind={block.type}
       data-active={active}
+      data-dragging={dragging || undefined}
       data-drop-side={dropSide}
       tabIndex={-1}
       onFocus={select}
@@ -323,6 +344,12 @@ export function BlockEditor({
               startDrag();
               event.dataTransfer.setData(blockDragType, block.id);
               event.dataTransfer.effectAllowed = "move";
+              if (
+                blockRef.current &&
+                typeof event.dataTransfer.setDragImage === "function"
+              ) {
+                event.dataTransfer.setDragImage(blockRef.current, 24, 16);
+              }
             }}
             onDragEnd={() => clearDrop(true)}
           >
@@ -375,6 +402,7 @@ export function BlockEditor({
               </button>
               <button
                 type="button"
+                className={styles.dangerAction}
                 aria-label="Delete block"
                 title="Delete block"
                 onClick={remove}
@@ -449,157 +477,355 @@ export function BlockEditor({
                 disabled={rows.length >= 50}
                 onClick={() => updateTable([...rows, rows[0].map(() => "")])}
               >
-                Add row
+                <Plus size={13} aria-hidden="true" /> Add row
               </button>
               <button
                 type="button"
+                className={styles.dangerAction}
                 disabled={rows.length <= 1}
                 onClick={() => {
                   updateTable(rows.slice(0, -1));
                   playDeleteSound();
                 }}
               >
-                Remove row
+                <Minus size={13} aria-hidden="true" /> Remove row
               </button>
               <button
                 type="button"
                 disabled={rows[0].length >= 20}
                 onClick={() => updateTable(rows.map((row) => [...row, ""]))}
               >
-                Add column
+                <Plus size={13} aria-hidden="true" /> Add column
               </button>
               <button
                 type="button"
+                className={styles.dangerAction}
                 disabled={rows[0].length <= 1}
                 onClick={() => {
                   updateTable(rows.map((row) => row.slice(0, -1)));
                   playDeleteSound();
                 }}
               >
-                Remove column
+                <Minus size={13} aria-hidden="true" /> Remove column
               </button>
             </div>
           )}
         </div>
       ) : block.type === "image" ? (
-        <div className={styles.fields}>
-          {block.assetId && (
-            <Image
-              unoptimized
-              width={600}
-              height={300}
-              src={"/api/me/assets/" + block.assetId + "/content"}
-              alt={block.decorative ? "" : (block.alt ?? "")}
+        <div
+          className={styles.fields}
+          onPaste={(event) => {
+            if (readOnly) return;
+            const files = Array.from(event.clipboardData.files).filter((f) =>
+              f.type.startsWith("image/"),
+            );
+            if (!files.length) return;
+            event.preventDefault();
+            void setImage(files[0]);
+          }}
+        >
+          {!readOnly && (
+            <input
+              ref={imageInputRef}
+              className={styles.srOnlyInput}
+              aria-label="Image file"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/svg+xml"
+              disabled={uploading}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void setImage(file);
+                event.target.value = "";
+              }}
             />
           )}
-          {!readOnly && (
-            <>
-              <label>
-                {block.assetId ? "Replace image" : "Upload or drop an image"}
-                <input
-                  data-block-field
-                  type="file"
-                  accept="image/png,image/jpeg,image/gif,image/svg+xml"
-                  disabled={uploading}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void setImage(file);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-              <label>
-                Alternative text{" "}
-                <input
-                  disabled={block.decorative}
-                  required={!block.decorative}
-                  value={block.alt ?? ""}
-                  onChange={(event) => change({ alt: event.target.value })}
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={block.decorative ?? false}
-                  onChange={(event) =>
-                    change({ decorative: event.target.checked })
-                  }
-                />{" "}
-                Mark as decorative
-              </label>
-              {uploadError && (
-                <p role="alert">
-                  We couldn’t upload this image. Try a supported image up to 8
-                  MB.
-                </p>
+          {block.assetId ? (
+            <div className={styles.imageFrame}>
+              <Image
+                unoptimized
+                width={600}
+                height={300}
+                src={"/api/me/assets/" + block.assetId + "/content"}
+                alt={block.decorative ? "" : (block.alt ?? "")}
+              />
+              {!readOnly && (
+                <div
+                  className={styles.imageToolbar}
+                  role="toolbar"
+                  aria-label="Image options"
+                >
+                  <button
+                    type="button"
+                    aria-label="Replace image"
+                    title="Replace image"
+                    disabled={uploading}
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <ImageUp size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Edit alt text"
+                    title="Edit alt text"
+                    aria-expanded={altOpen}
+                    onClick={() => setAltOpen((current) => !current)}
+                  >
+                    <Captions size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.dangerAction}
+                    aria-label="Remove image"
+                    title="Remove image"
+                    onClick={() => {
+                      setAltOpen(false);
+                      change({ assetId: undefined });
+                      playDeleteSound();
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
               )}
-            </>
+              {!readOnly && altOpen && (
+                <div className={styles.imageAltPanel}>
+                  <label>
+                    Alternative text{" "}
+                    <input
+                      disabled={block.decorative}
+                      required={!block.decorative}
+                      placeholder="Describe this image for readers"
+                      value={block.alt ?? ""}
+                      onChange={(event) => change({ alt: event.target.value })}
+                    />
+                  </label>
+                  <label className={styles.checkboxInline}>
+                    <input
+                      type="checkbox"
+                      checked={block.decorative ?? false}
+                      onChange={(event) =>
+                        change({ decorative: event.target.checked })
+                      }
+                    />{" "}
+                    Mark as decorative
+                  </label>
+                </div>
+              )}
+            </div>
+          ) : (
+            !readOnly && (
+              <div
+                className={styles.imageDropzone}
+                tabIndex={0}
+                data-block-field
+                aria-label="Upload or paste an image"
+              >
+                <ImageIcon
+                  size={34}
+                  strokeWidth={1.5}
+                  className={styles.imageDropIcon}
+                  aria-hidden="true"
+                />
+                <p className={styles.imageDropTitle}>
+                  {uploading
+                    ? "Uploading image…"
+                    : "Upload or paste your image"}
+                </p>
+                <p className={styles.imageDropHint}>
+                  Drop an image here, choose a file, or press Ctrl/Cmd+V
+                </p>
+                <div className={styles.imageDropActions}>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <Upload size={14} aria-hidden="true" /> Choose image
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={async () => {
+                      if (
+                        typeof navigator === "undefined" ||
+                        !navigator.clipboard?.read
+                      ) {
+                        notice("Press Ctrl/Cmd+V to paste an image.", "info");
+                        return;
+                      }
+                      try {
+                        const items = await navigator.clipboard.read();
+                        for (const item of items) {
+                          const imageType = item.types.find((t) =>
+                            t.startsWith("image/"),
+                          );
+                          if (imageType) {
+                            const blob = await item.getType(imageType);
+                            const ext = imageType.split("/")[1] || "png";
+                            const file = new File(
+                              [blob],
+                              `pasted-image.${ext}`,
+                              { type: imageType },
+                            );
+                            await setImage(file);
+                            return;
+                          }
+                        }
+                        notice("No image found on your clipboard.", "warning");
+                      } catch {
+                        notice("Press Ctrl/Cmd+V to paste an image.", "info");
+                      }
+                    }}
+                  >
+                    <ClipboardPaste size={14} aria-hidden="true" /> Paste image
+                  </button>
+                </div>
+              </div>
+            )
+          )}
+          {!readOnly && uploadError && (
+            <p role="alert">
+              We couldn’t upload this image. Try a supported image up to 8 MB.
+            </p>
           )}
         </div>
       ) : block.type === "url-embed" ? (
-        <div className={styles.fields}>
-          {!readOnly && (
-            <label>
-              Website URL
-              <input
-                data-block-field
-                type="url"
-                value={block.url ?? ""}
-                onChange={(event) => change({ url: event.target.value })}
-              />
-            </label>
-          )}
-          {block.url &&
-            (safeHttpUrl(block.url) ? (
+        <div className={styles.embedCard}>
+          <div className={styles.embedHeader}>
+            <span className={styles.embedBadge}>
+              <Link2 size={14} aria-hidden="true" /> Embed
+            </span>
+            {!readOnly && block.url && safeHttpUrl(block.url) && (
+              <button
+                type="button"
+                className={styles.embedAction}
+                onClick={() => setEditingUrl((current) => !current)}
+              >
+                {editingUrl ? (
+                  <>
+                    <Eye size={14} aria-hidden="true" /> Done
+                  </>
+                ) : (
+                  <>
+                    <Pencil size={14} aria-hidden="true" /> Edit URL
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+          {!readOnly &&
+            (editingUrl || !block.url || !safeHttpUrl(block.url)) && (
+              <div className={styles.embedUrlRow}>
+                <label>
+                  Website URL
+                  <input
+                    data-block-field
+                    type="url"
+                    placeholder="https://example.com"
+                    value={block.url ?? ""}
+                    onChange={(event) => change({ url: event.target.value })}
+                  />
+                </label>
+              </div>
+            )}
+          {block.url ? (
+            safeHttpUrl(block.url) ? (
               <SafeEmbed url={block.url} />
             ) : (
-              <p role="status">
+              <p role="status" className={styles.embedEmpty}>
                 Enter an HTTP or HTTPS URL without credentials.
               </p>
-            ))}
+            )
+          ) : (
+            <p className={styles.embedEmpty}>
+              Paste a link above to embed it in your article.
+            </p>
+          )}
         </div>
       ) : block.type === "html-embed" ? (
-        <div className={styles.fields}>
-          {!readOnly && (
-            <>
+        <div className={styles.embedCard}>
+          <div className={styles.embedHeader}>
+            <span className={styles.embedBadge}>
+              <Code2 size={14} aria-hidden="true" /> HTML
+            </span>
+            {!readOnly && (
+              <div
+                className={styles.segmentedTabs}
+                role="tablist"
+                aria-label="HTML view"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={htmlTab === "preview"}
+                  onClick={() => setHtmlTab("preview")}
+                >
+                  <Eye size={14} aria-hidden="true" /> Preview
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={htmlTab === "code"}
+                  onClick={() => setHtmlTab("code")}
+                >
+                  <Code2 size={14} aria-hidden="true" /> Code
+                </button>
+              </div>
+            )}
+          </div>
+          {!readOnly && htmlTab === "code" ? (
+            <div role="tabpanel" className={styles.embedCodePanel}>
               <label>
                 HTML source
                 <textarea
                   data-block-field
+                  className={styles.embedCodeField}
+                  placeholder="<div>Your HTML here…</div>"
                   value={block.html ?? ""}
                   onChange={(event) => change({ html: event.target.value })}
-                  rows={4}
+                  rows={6}
                 />
               </label>
-              <label>
-                Frame height{" "}
-                <input
-                  type="number"
-                  min={80}
-                  max={1200}
-                  value={block.height ?? 250}
-                  onChange={(event) =>
-                    change({ height: event.target.valueAsNumber || 250 })
-                  }
+              <div className={styles.embedSettings}>
+                <label>
+                  Frame height
+                  <input
+                    type="number"
+                    min={80}
+                    max={1200}
+                    value={block.height ?? 250}
+                    onChange={(event) =>
+                      change({ height: event.target.valueAsNumber || 250 })
+                    }
+                  />
+                </label>
+                <label className={styles.checkboxInline}>
+                  <input
+                    type="checkbox"
+                    checked={block.scripts ?? false}
+                    onChange={(event) =>
+                      change({ scripts: event.target.checked })
+                    }
+                  />{" "}
+                  Allow inline scripts
+                </label>
+              </div>
+            </div>
+          ) : (
+            <div role="tabpanel" className={styles.embedPreviewPanel}>
+              {(block.html ?? "").trim() ? (
+                <SafeEmbed
+                  html={block.html}
+                  scripts={block.scripts}
+                  height={block.height}
                 />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={block.scripts ?? false}
-                  onChange={(event) =>
-                    change({ scripts: event.target.checked })
-                  }
-                />{" "}
-                Allow inline scripts
-              </label>
-            </>
+              ) : (
+                <p className={styles.embedEmpty}>
+                  No HTML yet — switch to Code to write markup.
+                </p>
+              )}
+            </div>
           )}
-          <SafeEmbed
-            html={block.html}
-            scripts={block.scripts}
-            height={block.height}
-          />
         </div>
       ) : (
         <>

@@ -9,9 +9,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import {
+  ArrowUpDown,
   Bold,
   Code2,
   Compass,
+  CornerDownLeft,
   Italic,
   Keyboard,
   LayoutGrid,
@@ -22,8 +24,11 @@ import {
   Moon,
   PanelLeft,
   Redo2,
+  Slash,
+  Sparkles,
   Sun,
   Undo2,
+  X,
 } from "lucide-react";
 import type { Driver } from "driver.js";
 import Image from "next/image";
@@ -182,6 +187,7 @@ export function Canvas({
     side: DropSide;
   } | null>(null);
   const dragSource = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const [mediaInsert, setMediaInsert] = useState<{
     kind: MediaType;
     blockId: string | null;
@@ -393,7 +399,7 @@ export function Canvas({
         toast.success(lifecycleLabels[action].success);
       } else {
         if (action === "delete") playDeleteSound(readyAudio);
-        router.push("/posts");
+        router.push("/");
       }
     } catch (error) {
       void saver.refresh();
@@ -591,7 +597,7 @@ export function Canvas({
     anchor: HTMLElement | null,
   ) {
     if (readOnly) return;
-    if (anchor && isMediaType(kind))
+    if (anchor && isMediaType(kind) && kind !== "image")
       setMediaInsert({ kind, blockId, replace, anchor });
     else insert(blockId, [newBlock(kind)], replace);
   }
@@ -992,12 +998,12 @@ export function Canvas({
         <header className={styles.header}>
           <Link
             aria-label="Posts"
-            href="/posts"
+            href="/"
             onClick={(event) => {
               if (!saver.dirty) return;
               event.preventDefault();
               void saver.flush().then((saved) => {
-                if (saved) router.push("/posts");
+                if (saved) router.push("/");
                 else setDecision("leave");
               });
             }}
@@ -1364,7 +1370,7 @@ export function Canvas({
               } else if (decision === "keep") {
                 void saver.keepLocal();
               } else {
-                router.push("/posts");
+                router.push("/");
               }
               setDecision(null);
             }}
@@ -1462,11 +1468,13 @@ export function Canvas({
                   const target = draft.blocks[index + direction];
                   if (target) reorder(block.id, target.id);
                 }}
+                dragging={draggingId === block.id}
                 dropSide={
                   dropTarget?.id === block.id ? dropTarget.side : undefined
                 }
                 startDrag={() => {
                   dragSource.current = block.id;
+                  setDraggingId(block.id);
                   setDropTarget(null);
                 }}
                 markDrop={(side) => {
@@ -1481,7 +1489,10 @@ export function Canvas({
                   );
                 }}
                 clearDrop={(all) => {
-                  if (all) dragSource.current = null;
+                  if (all) {
+                    dragSource.current = null;
+                    setDraggingId(null);
+                  }
                   setDropTarget((current) =>
                     all || current?.id === block.id ? null : current,
                   );
@@ -1527,28 +1538,88 @@ export function Canvas({
         </button>
       </footer>
       <dialog
-        className={styles.dialog}
+        className={`${styles.dialog} ${styles.shortcutsDialog}`}
         ref={help}
         aria-labelledby="shortcuts-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) help.current?.close();
+        }}
       >
-        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-        <dl>
-          <dt>Add a box</dt>
-          <dd>Ctrl or Cmd + Enter</dd>
-          <dt>Block picker</dt>
-          <dd>/ in an empty Text block</dd>
-          <dt>Move a block</dt>
-          <dd>Alt + Up or Down</dd>
-          <dt>Undo / redo</dt>
-          <dd>Ctrl or Cmd + Z / Shift + Z</dd>
-          <dt>Bold / italic / underline / link</dt>
-          <dd>Ctrl or Cmd + B / I / U / E / K</dd>
-          <dt>Quick formatting</dt>
-          <dd>Shift + F10 on selected text</dd>
-        </dl>
-        <form method="dialog">
-          <button>Close</button>
-        </form>
+        <div className={styles.shortcutsHeader}>
+          <div className={styles.shortcutsTitleGroup}>
+            <span className={styles.shortcutsBadge} aria-hidden="true">
+              <Keyboard size={18} />
+            </span>
+            <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+          </div>
+          <form method="dialog">
+            <button
+              type="submit"
+              className={styles.shortcutsClose}
+              aria-label="Close"
+            >
+              <X size={16} />
+            </button>
+          </form>
+        </div>
+        <ul className={styles.shortcutsList}>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <CornerDownLeft size={15} aria-hidden="true" />
+              Add a block
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd>
+            </span>
+          </li>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <Slash size={15} aria-hidden="true" />
+              Block picker
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>/</kbd> in empty Text block
+            </span>
+          </li>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <ArrowUpDown size={15} aria-hidden="true" />
+              Move a block
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>
+            </span>
+          </li>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <Undo2 size={15} aria-hidden="true" />
+              Undo / redo
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Z</kbd> / <kbd>Shift</kbd>+
+              <kbd>Z</kbd>
+            </span>
+          </li>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <Bold size={15} aria-hidden="true" />
+              Bold / italic / underline / link
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>B</kbd> <kbd>I</kbd>{" "}
+              <kbd>U</kbd> <kbd>E</kbd> <kbd>K</kbd>
+            </span>
+          </li>
+          <li>
+            <span className={styles.shortcutLabel}>
+              <Sparkles size={15} aria-hidden="true" />
+              Quick formatting
+            </span>
+            <span className={styles.shortcutKeys}>
+              <kbd>Shift</kbd> + <kbd>F10</kbd> on selection
+            </span>
+          </li>
+        </ul>
       </dialog>
     </div>
   );

@@ -15,6 +15,7 @@ import {
 
 function shouldRenewSession(pathname: string): boolean {
   return (
+    pathname === "/" ||
     pathname === "/onboarding" ||
     pathname === "/posts" ||
     pathname.startsWith("/posts/") ||

@@ -439,6 +439,7 @@
 .rowMenu button {
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
   min-height: var(--zukx-size-button);
   padding: 0 var(--zukx-space-3);
@@ -454,6 +455,13 @@
 .rowMenu button:hover,
 .rowMenu button:focus-visible {
   background: var(--zukx-color-selected);
+}
+.rowMenu button[data-tone="warning"] {
+  color: var(--zukx-color-pending, #9a6700);
+}
+.rowMenu button[data-tone="warning"]:hover,
+.rowMenu button[data-tone="warning"]:focus-visible {
+  background: var(--zukx-color-pending-soft, #fff3d9);
 }
 .bannerAlert {
   margin: 0 var(--zukx-space-dashboard-table-inline) var(--zukx-space-4);

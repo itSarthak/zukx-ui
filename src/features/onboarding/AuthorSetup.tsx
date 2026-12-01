@@ -145,7 +145,7 @@ export function AuthorSetup({
       try {
         await saveProfile("onboarding/sample-complete", "POST");
         markProductTourPending(claimedHandle);
-        onComplete("/posts?tour=1");
+        onComplete("/?tour=1");
       } catch {
         setFinishingError(true);
         setSaving(false);

@@ -7,7 +7,7 @@ import type { AuthorProfile } from "@/features/onboarding/profile";
 export async function currentAuthor(): Promise<AuthorProfile | null> {
   const value = (await cookies()).get(sessionCookie)?.value;
   const authorId = value && readSessionValue(value);
-  if (!authorId) redirect("/");
+  if (!authorId) redirect("/login");
   const { data } = await quarkusRead<AuthorProfile>(
     "/api/v1/me",
     authorId,

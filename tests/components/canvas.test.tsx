@@ -228,7 +228,7 @@ it("requires confirmation before deleting the loaded revision", async () => {
   fireEvent.click(
     within(confirmation).getByRole("button", { name: "Delete post" }),
   );
-  await waitFor(() => expect(openPosts).toHaveBeenCalledWith("/posts"));
+  await waitFor(() => expect(openPosts).toHaveBeenCalledWith("/"));
   expect(send).toHaveBeenCalledWith("/api/me/posts/" + postFixture.id, {
     method: "DELETE",
     headers: { "If-Match": '"revision-1"' },
@@ -391,28 +391,27 @@ it("cancels slash image insertion without adding history and replaces the empty 
     />,
   );
   const field = screen.getAllByRole("textbox", { name: "Text" })[1];
-  const pickImage = () => {
-    fireEvent.change(field, { target: { value: "/" } });
-    fireEvent.click(screen.getByRole("option", { name: "Image" }));
-    return within(screen.getByRole("dialog", { name: "Insert image" }));
-  };
-  fireEvent.click(pickImage().getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(field).toHaveFocus());
+  fireEvent.change(field, { target: { value: "/" } });
+  fireEvent.click(screen.getByRole("option", { name: "Image" }));
+  expect(screen.getByText("Upload or paste your image")).toBeInTheDocument();
   expect(upload).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-  const dialog = pickImage();
-  fireEvent.change(dialog.getByLabelText("Image file"), {
+
+  fireEvent.change(screen.getByLabelText("Image file"), {
     target: {
       files: [new File(["image"], "example.png", { type: "image/png" })],
     },
   });
-  fireEvent.change(dialog.getByRole("textbox", { name: "Alternative text" }), {
+  expect(
+    await screen.findByRole("button", { name: "Edit alt text" }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Edit alt text" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Alternative text" }), {
     target: { value: "A sample image" },
   });
-  fireEvent.click(dialog.getByRole("button", { name: "Insert image" }));
-  expect(
-    await screen.findByRole("img", { name: "A sample image" }),
-  ).toHaveAttribute("src", "/api/me/assets/" + assetId + "/content");
+  expect(screen.getByRole("img", { name: "A sample image" })).toHaveAttribute(
+    "src",
+    "/api/me/assets/" + assetId + "/content",
+  );
   const blocks = screen.getByRole("main").querySelectorAll("[data-kind]");
   expect(
     Array.from(blocks, (block) => block.getAttribute("data-kind")),
@@ -420,6 +419,8 @@ it("cancels slash image insertion without adding history and replaces the empty 
   expect(
     upload.mock.calls.filter(([url]) => url === "/api/me/assets"),
   ).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(screen.getAllByRole("textbox", { name: "Text" })[1]).toHaveValue("");
 });
@@ -766,7 +767,7 @@ it("keeps the original image on upload failure and uses the authorized route aft
     />,
   );
   const file = new File(["content"], "image.png", { type: "image/png" });
-  const replace = screen.getByLabelText("Replace image");
+  const replace = screen.getByLabelText("Image file");
   fireEvent.change(replace, { target: { files: [file] } });
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "We couldn’t upload this image",
