@@ -326,6 +326,16 @@
   width: 100%;
   text-align: start;
 }
+.menuIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: var(--zukx-size-popover-menu-icon, 22px);
+  block-size: var(--zukx-size-popover-menu-icon, 22px);
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 4px;
+  color: var(--zukx-color-muted);
+}
 @media (max-width: var(--zukx-breakpoint-reader-mobile)) {
   .controls {
     gap: 0.25rem;

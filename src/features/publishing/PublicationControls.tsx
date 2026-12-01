@@ -249,7 +249,9 @@ export function PublicationControls({
             disabled={readOnly}
             onClick={() => void settings(closePublicationMenu())}
           >
-            <SlidersHorizontal size={15} aria-hidden="true" />
+            <span className={styles.menuIcon} aria-hidden="true">
+              <SlidersHorizontal size={14} />
+            </span>
             <span>Publishing settings</span>
           </button>
           <button
@@ -259,7 +261,9 @@ export function PublicationControls({
               setPreview("print");
             }}
           >
-            <Printer size={15} aria-hidden="true" />
+            <span className={styles.menuIcon} aria-hidden="true">
+              <Printer size={14} />
+            </span>
             <span>Print</span>
           </button>
           {published && (
@@ -269,7 +273,9 @@ export function PublicationControls({
                 void showLive(closePublicationMenu());
               }}
             >
-              <Globe size={15} aria-hidden="true" />
+              <span className={styles.menuIcon} aria-hidden="true">
+                <Globe size={14} />
+              </span>
               <span>Published snapshot</span>
             </button>
           )}

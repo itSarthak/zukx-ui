@@ -128,7 +128,9 @@ export function PostRow({
                       onAction("feature");
                     }}
                   >
-                    <Star size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <Star size={14} />
+                    </span>
                     {post.featuredPosition === null
                       ? "Feature on wall"
                       : "Change featured slot"}
@@ -142,7 +144,9 @@ export function PostRow({
                       onAction("unpublish");
                     }}
                   >
-                    <GlobeLock size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <GlobeLock size={14} />
+                    </span>
                     Unpublish
                   </button>
                   <button
@@ -154,7 +158,9 @@ export function PostRow({
                       onAction("archive");
                     }}
                   >
-                    <Archive size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <Archive size={14} />
+                    </span>
                     Archive
                   </button>
                 </>
@@ -169,7 +175,9 @@ export function PostRow({
                       onOpen("/posts/" + post.id + "?publish=1");
                     }}
                   >
-                    <Upload size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <Upload size={14} />
+                    </span>
                     Open in Canvas to publish
                   </button>
                   <button
@@ -181,7 +189,9 @@ export function PostRow({
                       onAction("archive");
                     }}
                   >
-                    <Archive size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <Archive size={14} />
+                    </span>
                     Archive
                   </button>
                 </>
@@ -196,7 +206,9 @@ export function PostRow({
                       onOpen("/posts/" + post.id);
                     }}
                   >
-                    <Eye size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <Eye size={14} />
+                    </span>
                     Open read-only
                   </button>
                   <button
@@ -207,7 +219,9 @@ export function PostRow({
                       onAction("restore");
                     }}
                   >
-                    <RotateCcw size={14} aria-hidden="true" />
+                    <span className={styles.menuIcon} aria-hidden="true">
+                      <RotateCcw size={14} />
+                    </span>
                     Restore to draft
                   </button>
                 </>

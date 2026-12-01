@@ -463,6 +463,20 @@
 .rowMenu button[data-tone="warning"]:focus-visible {
   background: var(--zukx-color-pending-soft, #fff3d9);
 }
+.menuIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: var(--zukx-size-popover-menu-icon, 22px);
+  block-size: var(--zukx-size-popover-menu-icon, 22px);
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 4px;
+  color: var(--zukx-color-muted);
+}
+.rowMenu button[data-tone="warning"] .menuIcon {
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
 .bannerAlert {
   margin: 0 var(--zukx-space-dashboard-table-inline) var(--zukx-space-4);
   padding: var(--zukx-space-2) var(--zukx-space-3);

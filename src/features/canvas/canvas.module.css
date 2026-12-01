@@ -444,15 +444,13 @@
   color: var(--zukx-color-error);
 }
 
-.menu button[data-tone="warning"],
-[role="menu"] button[data-tone="warning"] {
+.menu button[data-tone="warning"] {
   color: var(--zukx-color-pending, #9a6700);
 }
-.menu button[data-tone="warning"]:hover:not(:disabled),
-[role="menu"] button[data-tone="warning"]:hover:not(:disabled) {
+.menu button[data-tone="warning"]:hover:not(:disabled) {
   background: var(--zukx-color-pending-soft, #fff3d9);
 }
-[data-danger="true"]:hover:not(:disabled) {
+.menu button[data-danger="true"]:hover:not(:disabled) {
   background: var(--zukx-color-error-soft);
 }
 
@@ -961,8 +959,10 @@
   color: var(--zukx-color-muted);
 }
 
-.commandPanel [data-danger="true"] .menuIcon {
+.commandPanel [data-danger="true"] .menuIcon,
+.commandPanel [data-tone="warning"] .menuIcon {
   color: inherit;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
 }
 
 .blockPicker button:is(:hover, :focus-visible, [aria-selected="true"]) {
@@ -1182,6 +1182,13 @@
   button[data-danger="true"]:enabled:is(:hover, :focus-visible) {
   color: light-dark(#88252e, #ffd0d4);
   background: light-dark(#ffdadd, #662732);
+}
+.commandPanel button[data-tone="warning"] {
+  color: light-dark(#9a6700, #ffd480);
+}
+.commandPanel button[data-tone="warning"]:enabled:is(:hover, :focus-visible) {
+  color: light-dark(#795411, #ffe4ad);
+  background: light-dark(#fff3d9, #4f3a12);
 }
 .lifecycleBody {
   display: grid;
