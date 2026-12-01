@@ -1,20 +1,39 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Driver } from "driver.js";
 import { MotionConfig } from "framer-motion";
-import { Eye, FileText, Link2, Plus, Settings } from "lucide-react";
+import {
+  Compass,
+  FileText,
+  HelpCircle,
+  LayoutGrid,
+  Link2,
+  Plus,
+  Settings,
+} from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { toast } from "sonner";
 import type { AuthorProfile } from "@/features/onboarding/profile";
 import { wallPath } from "@/features/reader/reader-links";
 import { SettingsDialog } from "@/features/settings/SettingsDialog";
+import { FeaturesBentoModal } from "@/shared/ui/FeaturesBentoModal";
+import {
+  ensureProductTourPending,
+  isProductTourPending,
+  markProductTourCompleted,
+  startDashboardTour,
+} from "@/shared/ui/product-tour";
 import {
   setWorkspaceAppearance,
   useWorkspaceAppearance,
 } from "@/shared/workspace-appearance";
+import { playDeleteSound, prepareAudio } from "@/shared/sound";
 import { DeletePostDialog } from "./DeletePostDialog";
 import { FeaturedPositionDialog } from "./FeaturedPositionDialog";
 import { PostRow, type RowAction } from "./PostRow";
+import { SplitButton } from "./SplitButton";
 import { WallPreview } from "./WallPreview";
 import {
   changePostStatus,
@@ -55,12 +74,14 @@ export function PostsDashboard({
   handle,
   next,
   profile,
+  startTour = false,
   onOpen = (path) => window.location.assign(path),
 }: {
   posts: PostSummary[];
   handle: string;
   next?: string | null;
   profile?: AuthorProfile;
+  startTour?: boolean;
   onOpen?: (path: string) => void;
 }) {
   const [items, setItems] = useState(posts);
@@ -72,7 +93,9 @@ export function PostsDashboard({
     setNextCursor(next ?? null);
   }
 
-  const [dialog, setDialog] = useState<"settings" | "wall" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "wall" | "features" | null>(
+    null,
+  );
   const [featureTarget, setFeatureTarget] = useState<PostSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PostSummary | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -82,11 +105,69 @@ export function PostsDashboard({
   const { theme, palette } = useWorkspaceAppearance();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
   const [manualWallLink, setManualWallLink] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const pending = useRef<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const createButtonRef = useRef<HTMLButtonElement>(null);
+  const helpContainerRef = useRef<HTMLDivElement>(null);
+  const tourRef = useRef<Driver | null>(null);
+  const autoTourStarted = useRef(false);
+
+  const runProductTour = useCallback(() => {
+    tourRef.current?.destroy();
+    tourRef.current = startDashboardTour({
+      onComplete: () => {
+        markProductTourCompleted(handle, "dashboard");
+        tourRef.current = null;
+      },
+    });
+  }, [handle]);
+
+  useEffect(() => {
+    if (!helpOpen) return;
+    function onOutside(event: MouseEvent) {
+      if (!helpContainerRef.current?.contains(event.target as Node)) {
+        setHelpOpen(false);
+      }
+    }
+    function onEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setHelpOpen(false);
+    }
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEscape);
+    };
+  }, [helpOpen]);
+
+  useEffect(() => {
+    if (autoTourStarted.current) return;
+    if (!startTour && !isProductTourPending(handle, "dashboard")) return;
+    let disposed = false;
+    const frame = requestAnimationFrame(() => {
+      if (disposed || autoTourStarted.current) return;
+      autoTourStarted.current = true;
+      if (startTour) {
+        ensureProductTourPending(handle, "canvas");
+      }
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("tour")) {
+          url.searchParams.delete("tour");
+          window.history.replaceState(null, "", url.pathname + url.search);
+        }
+      }
+      runProductTour();
+    });
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      tourRef.current?.destroy();
+      tourRef.current = null;
+    };
+  }, [handle, runProductTour, startTour]);
 
   async function refreshFromServer() {
     try {
@@ -117,9 +198,10 @@ export function PostsDashboard({
     setManualWallLink(null);
     try {
       await navigator.clipboard.writeText(url);
-      setToast("Wall link copied.");
+      toast.success("Wall link copied.");
     } catch {
       setManualWallLink(url);
+      toast.warning("Clipboard unavailable. Copy the wall link below.");
     }
   }
 
@@ -141,12 +223,14 @@ export function PostsDashboard({
   }
 
   async function confirmDelete(target: PostSummary): Promise<boolean> {
+    const readyAudio = prepareAudio();
     setError("");
     setBusyId(target.id);
     try {
       await changePostStatus(target.id, target.revision, "delete");
       setDeleteTarget(null);
-      setToast("Post deleted.");
+      playDeleteSound(readyAudio);
+      toast.success("Post deleted.");
       const finishRemoval = () => {
         const index = items.findIndex((item) => item.id === target.id);
         const remaining = items.filter((item) => item.id !== target.id);
@@ -209,7 +293,7 @@ export function PostsDashboard({
               ),
             );
           });
-          setToast(
+          toast.success(
             action === "unpublish"
               ? "Post unpublished."
               : action === "archive"
@@ -247,11 +331,11 @@ export function PostsDashboard({
       );
     });
     setFeatureTarget(null);
-    setToast(
-      result.featuredPosition === null
-        ? "Removed from featured."
-        : `Featured at position ${result.featuredPosition}.`,
-    );
+    if (result.featuredPosition === null) {
+      toast.info("Removed from featured.");
+    } else {
+      toast.success(`Featured at position ${result.featuredPosition}.`);
+    }
   }
 
   return (
@@ -278,27 +362,82 @@ export function PostsDashboard({
                 />
               </Link>
               <span className={styles.divider} aria-hidden="true" />
-              <span>@{handle}</span>
+              <button
+                type="button"
+                className={styles.handleButton}
+                data-tour="dashboard-handle"
+                title="Copy wall link"
+                aria-label={`Copy wall link (@${handle})`}
+                onClick={() => void copyWallLink()}
+              >
+                <span>@{handle}</span>
+                <Link2 size={14} aria-hidden="true" />
+              </button>
             </div>
             <nav aria-label="Workspace actions" className={styles.actions}>
+              <SplitButton
+                primaryRef={createButtonRef}
+                creating={creating}
+                handle={handle}
+                theme={theme}
+                onCreate={() => void create()}
+                onCopyWallLink={() => void copyWallLink()}
+                onPreviewWall={() => setDialog("wall")}
+              />
               <button
-                ref={createButtonRef}
-                className={styles.primary}
                 type="button"
-                onClick={create}
-                disabled={creating}
+                className={styles.settingsButton}
+                data-tour="dashboard-settings"
+                aria-label="Settings"
+                title="Settings"
+                onClick={() => setDialog("settings")}
               >
-                <Plus size={17} /> {creating ? "Creating…" : "Create blog"}
+                <Settings size={17} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => void copyWallLink()}>
-                <Link2 size={17} /> Copy wall link
-              </button>
-              <button type="button" onClick={() => setDialog("wall")}>
-                <Eye size={17} /> Preview wall
-              </button>
-              <button type="button" onClick={() => setDialog("settings")}>
-                <Settings size={17} /> Settings
-              </button>
+              <div ref={helpContainerRef} className={styles.helpContainer}>
+                <button
+                  type="button"
+                  className={styles.settingsButton}
+                  data-tour="dashboard-help"
+                  aria-label="Help"
+                  title="Help"
+                  aria-haspopup="menu"
+                  aria-expanded={helpOpen}
+                  onClick={() => setHelpOpen((open) => !open)}
+                >
+                  <HelpCircle size={17} aria-hidden="true" />
+                </button>
+                {helpOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Help"
+                    className={styles.helpMenu}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHelpOpen(false);
+                        runProductTour();
+                      }}
+                    >
+                      <Compass size={15} aria-hidden="true" />
+                      <span>Product tour</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHelpOpen(false);
+                        setDialog("features");
+                      }}
+                    >
+                      <LayoutGrid size={15} aria-hidden="true" />
+                      <span>Features</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </nav>
           </div>
         </header>
@@ -370,6 +509,7 @@ export function PostsDashboard({
                 <button
                   type="button"
                   className={styles.primary}
+                  data-zukx-shimmer=""
                   aria-label="Create your first blog"
                   onClick={create}
                   disabled={creating}
@@ -387,22 +527,27 @@ export function PostsDashboard({
             )}
           </section>
         </main>
-        {toast && (
-          <div className={styles.toast} role="status" aria-atomic="true">
-            <span>{toast}</span>
-          </div>
-        )}
         {dialog === "settings" && (
           <SettingsDialog
             profile={account ?? { handle }}
             theme={theme}
+            palette={palette}
             onTheme={(value) => setWorkspaceAppearance("theme", value)}
+            onPalette={(value) => setWorkspaceAppearance("palette", value)}
             onChange={setAccount}
             onClose={() => setDialog(null)}
           />
         )}
         {dialog === "wall" && (
           <WallPreview theme={theme} onClose={() => setDialog(null)} />
+        )}
+        {dialog === "features" && (
+          <FeaturesBentoModal
+            theme={theme}
+            palette={palette}
+            onClose={() => setDialog(null)}
+            onStartTour={runProductTour}
+          />
         )}
         {featureTarget && (
           <FeaturedPositionDialog

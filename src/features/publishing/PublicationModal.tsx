@@ -12,6 +12,7 @@ export function PublicationModal({
   theme,
   wide,
   restoreFocusOnClose = true,
+  returnFocusTo,
   onClose,
   children,
   actions,
@@ -22,6 +23,7 @@ export function PublicationModal({
   theme?: string;
   wide?: boolean;
   restoreFocusOnClose?: boolean;
+  returnFocusTo?: HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
@@ -35,7 +37,7 @@ export function PublicationModal({
   }, [restoreFocusOnClose]);
   useEffect(() => {
     const element = dialog.current;
-    const trigger = document.activeElement;
+    const trigger = returnFocusTo ?? document.activeElement;
     if (element?.showModal) element.showModal();
     else element?.setAttribute("open", "");
     return () => {
@@ -47,7 +49,7 @@ export function PublicationModal({
       )
         trigger.focus();
     };
-  }, []);
+  }, [returnFocusTo]);
   return (
     <dialog
       ref={dialog}

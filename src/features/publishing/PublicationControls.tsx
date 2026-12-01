@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { toast } from "sonner";
 import type { Draft } from "@/features/canvas/canvas-store";
 import type { DraftSaver } from "@/features/canvas/persistence/draft-save";
 import { projectDraft, readerHasChanges } from "@/shared/reader/project-draft";
+import { playPublishSound, prepareAudio } from "@/shared/sound";
 import { PreviewButton, ReaderPreview } from "./ReaderPreview";
+import { PublicationModal } from "./PublicationModal";
 import { PublishingDialog, type PublishingSettings } from "./PublishingDialog";
 import {
   readPublication,
@@ -44,10 +47,9 @@ export function PublicationControls({
   );
   const [suggested, setSuggested] = useState<string | null>(null);
   const [live, setLive] = useState<LivePublication | null>(null);
-  const [message, setMessage] = useState("");
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [manual, setManual] = useState(false);
+  const [manualLink, setManualLink] = useState<string | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  const [dialogOpener, setDialogOpener] = useState<HTMLElement | null>(null);
   const published = status === "published";
   const statusRef = useRef<AbortController | null>(null);
 
@@ -86,30 +88,53 @@ export function PublicationControls({
   const pending =
     published && activeLive && readerHasChanges(draft, activeLive.document);
 
-  async function settings() {
-    if (menu.current) menu.current.open = false;
+  async function copyShareUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      setManualLink(url);
+      toast.warning("Clipboard unavailable. Copy the link from the dialog.");
+    }
+  }
+
+  function closePublicationMenu() {
+    const details = menu.current;
+    if (!details) return null;
+    details.open = false;
+    const trigger = details.querySelector("summary");
+    trigger?.focus();
+    return trigger;
+  }
+
+  async function settings(opener: HTMLElement | null = null) {
     try {
       const slug =
         (published ? live?.slug : null) ?? (await suggestSlug(id, draft.title));
+      setDialogOpener(opener);
       setSuggested(slug);
     } catch {
       if (published) {
-        setMessage("The published address could not be loaded. Try again.");
+        toast.error("The published address could not be loaded. Try again.");
       } else {
+        setDialogOpener(opener);
         setSuggested(slugFromTitle(draft.title));
       }
     }
   }
 
-  async function showLive() {
+  async function showLive(opener: HTMLElement | null = null) {
     try {
       const latest = await load();
       if (latest) {
         setLive(latest);
+        setDialogOpener(opener);
         setPreview("live");
-      } else setMessage("The published version is no longer available.");
+      } else {
+        toast.warning("The published version is no longer available.");
+      }
     } catch {
-      setMessage("The published version could not be loaded. Try again.");
+      toast.error("The published version could not be loaded. Try again.");
     }
   }
 
@@ -128,6 +153,7 @@ export function PublicationControls({
     }
     const move = published && slug !== suggested;
     if (publish || move) {
+      const readyAudio = prepareAudio();
       const snapshot = await writePublication(
         id,
         saver.state.revision,
@@ -137,25 +163,39 @@ export function PublicationControls({
       statusRef.current?.abort();
       saver.acknowledgePublication(snapshot.revision);
       setLive(snapshot);
-      setShareUrl(snapshot.publicUrl);
-      setMessage(
-        move
-          ? "Post address updated"
-          : published
-            ? "Published version updated"
-            : "Post published",
-      );
-      if (snapshot.privateAccount)
-        setMessage(
+      playPublishSound(readyAudio);
+      const publicUrl = snapshot.publicUrl;
+      const copyOptions = publicUrl
+        ? {
+            action: {
+              label: "Copy link",
+              onClick: () => {
+                void copyShareUrl(publicUrl);
+              },
+            },
+          }
+        : undefined;
+      if (snapshot.privateAccount) {
+        toast.warning(
           move
             ? "Post address updated. Your account is private."
             : "Published. Your account is private.",
+          copyOptions,
         );
+      } else {
+        toast.success(
+          move
+            ? "Post address updated"
+            : published
+              ? "Published version updated"
+              : "Post published",
+          copyOptions,
+        );
+      }
     } else {
-      setShareUrl(null);
-      setMessage("Publishing settings saved");
+      toast.success("Publishing settings saved");
     }
-    setManual(false);
+    setManualLink(null);
     setSuggested(null);
   }
 
@@ -175,11 +215,16 @@ export function PublicationControls({
         previewing={preview !== null}
         article={working}
         theme={theme}
-        onOpen={() => setPreview("working")}
+        onOpen={() => {
+          setDialogOpener(null);
+          setPreview("working");
+        }}
       />
       <button
         type="button"
         className={styles.primary}
+        data-tour="canvas-publish"
+        data-zukx-shimmer=""
         disabled={readOnly}
         onClick={() => void settings()}
       >
@@ -192,14 +237,14 @@ export function PublicationControls({
           <button
             type="button"
             disabled={readOnly}
-            onClick={() => void settings()}
+            onClick={() => void settings(closePublicationMenu())}
           >
             Publishing settings
           </button>
           <button
             type="button"
             onClick={() => {
-              if (menu.current) menu.current.open = false;
+              setDialogOpener(closePublicationMenu());
               setPreview("print");
             }}
           >
@@ -209,8 +254,7 @@ export function PublicationControls({
             <button
               type="button"
               onClick={() => {
-                if (menu.current) menu.current.open = false;
-                void showLive();
+                void showLive(closePublicationMenu());
               }}
             >
               Published snapshot
@@ -226,6 +270,7 @@ export function PublicationControls({
           live={preview === "live"}
           printOnOpen={preview === "print"}
           theme={theme}
+          returnFocusTo={dialogOpener}
           onClose={() => setPreview(null)}
         />
       )}
@@ -235,56 +280,32 @@ export function PublicationControls({
           suggestedSlug={suggested}
           theme={theme}
           published={published}
+          returnFocusTo={dialogOpener}
           onClose={() => setSuggested(null)}
           onPublish={(settings) => saveSettings(settings, true)}
           onSave={(settings) => saveSettings(settings, false)}
         />
       )}
-      {message && (
-        <div className={styles.toast}>
-          <span role="status">{message}</span>
-          {shareUrl && (
-            <button
-              className={styles.button}
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(shareUrl);
-                  setMessage("Link copied");
-                } catch {
-                  setManual(true);
-                }
-              }}
-            >
-              Copy link
-            </button>
-          )}
-          {manual && shareUrl && (
+      {manualLink && (
+        <PublicationModal
+          title="Copy link"
+          theme={theme}
+          onClose={() => setManualLink(null)}
+        >
+          <div className={styles.body}>
             <label className={styles.field}>
               Link
               <input
+                value={manualLink}
                 readOnly
-                value={shareUrl}
-                onFocus={(event) => event.target.select()}
+                onFocus={(event) => event.currentTarget.select()}
                 ref={(input) => {
                   input?.focus();
                 }}
               />
             </label>
-          )}
-          <button
-            className={styles.close}
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={() => {
-              setMessage("");
-              setShareUrl(null);
-              setManual(false);
-            }}
-          >
-            ×
-          </button>
-        </div>
+          </div>
+        </PublicationModal>
       )}
     </div>
   );

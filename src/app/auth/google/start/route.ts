@@ -12,6 +12,17 @@ export async function GET(request: Request) {
   failed.cookies.set(transactionCookie, "", cookieOptions(origin, 0));
 
   try {
+    if (process.env.ZUKX_WARM_BACKEND_ON_SIGN_IN === "true") {
+      const live = await quarkusFetch("/api/v1/health/live", {
+        signal: AbortSignal.timeout(90_000),
+      });
+      if (live.status !== 204) {
+        await live.body?.cancel();
+        safeError(502, live.headers.get("x-correlation-id"), "google_warmup");
+        return failed;
+      }
+    }
+
     const response = await quarkusFetch("/api/v1/internal/auth/google/start", {
       method: "POST",
       authenticateService: true,

@@ -17,20 +17,30 @@ async function read<T>(path: string): Promise<T | ReaderNotice> {
   return response.json();
 }
 
+export function decodeHandleParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export async function readWall(handle: string, tag?: string, cursor?: string) {
-  if (!handlePattern.test(handle)) return missing;
+  const normalized = decodeHandleParam(handle);
+  if (!handlePattern.test(normalized)) return missing;
   const query = new URLSearchParams();
   if (tag) query.set("tag", tag);
   if (cursor) query.set("cursor", cursor);
-  return read<Wall>(authorEndpoint(handle) + "?" + query);
+  return read<Wall>(authorEndpoint(normalized) + "?" + query);
 }
 
 export async function readArticle(handle: string, slug: string) {
+  const normalized = decodeHandleParam(handle);
   if (
-    !handlePattern.test(handle) ||
+    !handlePattern.test(normalized) ||
     !slugPattern.test(slug) ||
     slug.length > 120
   )
     return missing;
-  return read<PublicArticle>(authorEndpoint(handle) + "/posts/" + slug);
+  return read<PublicArticle>(authorEndpoint(normalized) + "/posts/" + slug);
 }

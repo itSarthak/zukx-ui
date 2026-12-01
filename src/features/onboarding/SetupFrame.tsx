@@ -4,6 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import {
+  revealTheme,
   setWorkspaceAppearance,
   useWorkspaceAppearance,
 } from "@/shared/workspace-appearance";
@@ -69,10 +70,12 @@ export function SetupFrame({
           aria-label={
             theme === "light" ? "Switch to dark theme" : "Switch to light theme"
           }
-          onClick={() =>
-            setWorkspaceAppearance(
-              "theme",
-              theme === "light" ? "dark" : "light",
+          onClick={(event) =>
+            revealTheme(event.currentTarget, () =>
+              setWorkspaceAppearance(
+                "theme",
+                theme === "light" ? "dark" : "light",
+              ),
             )
           }
         >

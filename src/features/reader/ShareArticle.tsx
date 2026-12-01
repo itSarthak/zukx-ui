@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Link2 } from "lucide-react";
+import { toast } from "sonner";
 import styles from "./reader.module.css";
 
 export function ShareArticle({ path }: { path: string }) {
-  const [message, setMessage] = useState("");
   const [fallback, setFallback] = useState("");
   return (
     <div>
@@ -16,15 +16,17 @@ export function ShareArticle({ path }: { path: string }) {
           const url = new URL(path, window.location.origin).href;
           try {
             await navigator.clipboard.writeText(url);
-            setMessage("Link copied");
+            toast.success("Link copied");
           } catch {
             setFallback(url);
+            toast.warning(
+              "Clipboard unavailable. Copy the article link below.",
+            );
           }
         }}
       >
         <Link2 size={15} /> Copy link
       </button>
-      {message && <span role="status">{message}</span>}
       {fallback && (
         <label className={styles.shareLink}>
           Article link

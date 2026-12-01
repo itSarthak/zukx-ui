@@ -115,6 +115,25 @@ export function safeError(
   );
 }
 
+export async function quarkusRead<T>(
+  path: string,
+  authorId: string,
+  operation: "current_author" | "posts_list" | "canvas_load",
+): Promise<{ status: number; data: T | null }> {
+  let backendId: string | null = null;
+  try {
+    const response = await quarkusFetch(path, { authorId });
+    backendId = response.headers.get("x-correlation-id");
+    if (response.ok)
+      return { status: response.status, data: (await response.json()) as T };
+    safeError(response.status, backendId, operation);
+    return { status: response.status, data: null };
+  } catch {
+    safeError(502, backendId, operation);
+    return { status: 502, data: null };
+  }
+}
+
 const responseHeaders = [
   "content-type",
   "content-length",

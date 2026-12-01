@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { SignInError } from "@/features/auth/SignInError";
 import { SetupFrame } from "@/features/onboarding/SetupFrame";
 import styles from "@/features/onboarding/setup.module.css";
+import { LandingHoneypot } from "@/features/security/LandingHoneypot";
 
 export default function Home() {
   return (
@@ -18,6 +19,7 @@ export default function Home() {
             Continue with Google
           </a>
         </div>
+        <LandingHoneypot />
       </main>
     </SetupFrame>
   );

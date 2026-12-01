@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,8 +11,10 @@ import {
 import {
   Bold,
   Code2,
+  Compass,
   Italic,
   Keyboard,
+  LayoutGrid,
   LayoutList,
   Link2,
   ListTree,
@@ -22,9 +25,11 @@ import {
   Sun,
   Undo2,
 } from "lucide-react";
+import type { Driver } from "driver.js";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useStore } from "zustand";
 import { PublicationControls } from "@/features/publishing/PublicationControls";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
@@ -37,8 +42,20 @@ import {
 } from "@/features/posts/post-client";
 import type { Post } from "@/features/posts/posts";
 import { wallPath } from "@/features/reader/reader-links";
-import { projectDraft } from "@/shared/reader/project-draft";
 import {
+  scrollToOutlineTarget,
+  stopActiveOutlineScroll,
+} from "@/shared/outline-scroll";
+import { projectDraft } from "@/shared/reader/project-draft";
+import { playDeleteSound, prepareAudio } from "@/shared/sound";
+import { FeaturesBentoModal } from "@/shared/ui/FeaturesBentoModal";
+import {
+  isProductTourPending,
+  markProductTourCompleted,
+  startCanvasTour,
+} from "@/shared/ui/product-tour";
+import {
+  revealTheme,
   setWorkspaceAppearance,
   useWorkspaceAppearance,
 } from "@/shared/workspace-appearance";
@@ -98,14 +115,23 @@ type PickerRequest = {
 type TextSelection = { id: string; text: string; start: number; end: number };
 type PositionedSelection = TextSelection & { x: number; y: number };
 
-const narrowOutlineQuery = "(max-width: 890px)";
+function narrowOutlineMedia() {
+  const breakpoint = getComputedStyle(document.documentElement)
+    .getPropertyValue("--zukx-breakpoint-canvas-hide-outline")
+    .trim();
+  return breakpoint
+    ? window.matchMedia?.(`(max-width: ${breakpoint})`)
+    : undefined;
+}
+
 function subscribeToNarrowOutline(update: () => void) {
-  const query = window.matchMedia?.(narrowOutlineQuery);
+  const query = narrowOutlineMedia();
   query?.addEventListener("change", update);
   return () => query?.removeEventListener("change", update);
 }
+
 function narrowOutlineSnapshot() {
-  return window.matchMedia?.(narrowOutlineQuery).matches ?? false;
+  return narrowOutlineMedia()?.matches ?? false;
 }
 
 const lifecycleLabels = {
@@ -138,17 +164,18 @@ export function Canvas({
   authorHandle,
   previewLive = false,
   openPublish = false,
+  startTour = false,
 }: {
   post: Post;
   authorHandle?: string | null;
   previewLive?: boolean;
   openPublish?: boolean;
+  startTour?: boolean;
 }) {
   const router = useRouter();
   const [store] = useState(() => createCanvasStore(documentOf(post)));
   const { draft, past, future, edit, undo, redo } = useStore(store);
   const [active, setActive] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
   const [picker, setPicker] = useState<PickerRequest | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     id: string;
@@ -186,9 +213,14 @@ export function Canvas({
   const pendingPost = useRef<Partial<Record<"new" | "copy", string>>>({});
   const [fileBusy, setFileBusy] = useState(false);
   const [lifecycle, setLifecycle] = useState<LifecycleAction | null>(null);
-  const [printPreview, setPrintPreview] = useState(false);
+  const [printPreview, setPrintPreview] = useState<{
+    opener: HTMLElement | null;
+  } | null>(null);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
   const [manualLink, setManualLink] = useState<string | null>(null);
   const help = useRef<HTMLDialogElement>(null);
+  const tourRef = useRef<Driver | null>(null);
+  const autoTourStarted = useRef(false);
   const title = useRef<HTMLTextAreaElement>(null);
   useTextareaHeight(title, draft.title);
   useEffect(() => {
@@ -199,7 +231,12 @@ export function Canvas({
       }
     };
     window.addEventListener("keydown", cancelDrop);
-    return () => window.removeEventListener("keydown", cancelDrop);
+    return () => {
+      window.removeEventListener("keydown", cancelDrop);
+      stopActiveOutlineScroll();
+      tourRef.current?.destroy();
+      tourRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -243,25 +280,76 @@ export function Canvas({
   } | null>(null);
   const { saver, state: saving } = useDraftSave(post, store);
   const recovery = saving.recovery;
-  const readOnly = saving.readOnly || !!recovery || fileBusy;
+  const [loadingNewer, setLoadingNewer] = useState(false);
+  const readOnly = saving.readOnly || !!recovery || fileBusy || loadingNewer;
   const [decision, setDecision] = useState<"load" | "keep" | "leave" | null>(
     null,
   );
 
+  const runProductTour = useCallback(() => {
+    tourRef.current?.destroy();
+    tourRef.current = startCanvasTour({
+      onComplete: () => {
+        if (authorHandle) markProductTourCompleted(authorHandle, "canvas");
+        tourRef.current = null;
+      },
+    });
+  }, [authorHandle]);
+
+  useEffect(() => {
+    if (autoTourStarted.current) return;
+    if (openPublish || previewLive || recovery) return;
+    if (
+      !startTour &&
+      !(authorHandle && isProductTourPending(authorHandle, "canvas"))
+    ) {
+      return;
+    }
+    let disposed = false;
+    const frame = requestAnimationFrame(() => {
+      if (disposed || autoTourStarted.current) return;
+      autoTourStarted.current = true;
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("tour")) {
+          url.searchParams.delete("tour");
+          window.history.replaceState(null, "", url.pathname + url.search);
+        }
+      }
+      runProductTour();
+    });
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      tourRef.current?.destroy();
+      tourRef.current = null;
+    };
+  }, [
+    authorHandle,
+    openPublish,
+    previewLive,
+    recovery,
+    runProductTour,
+    startTour,
+  ]);
+
   function closeMenu() {
-    (mobileCommands
+    const opener = mobileCommands
       ? mobileMenuButton.current
-      : menu && menuButtons.current[menu]
-    )?.focus();
+      : menu && menuButtons.current[menu];
+    opener?.focus();
     setMenu(null);
     setMobileCommands(false);
+    return opener ?? null;
   }
 
   async function createFromCanvas(action: "new" | "copy") {
     setFileBusy(true);
     try {
       if (saver.dirty && !(await saver.flush())) {
-        setNotice("Save your current edits before opening another article.");
+        toast.warning(
+          "Save your current edits before opening another article.",
+        );
         return;
       }
       const id = (pendingPost.current[action] ??= crypto.randomUUID());
@@ -274,7 +362,7 @@ export function Canvas({
       router.push("/posts/" + created.id);
       delete pendingPost.current[action];
     } catch {
-      setNotice(
+      toast.error(
         action === "new"
           ? "The new draft could not be created."
           : "The copy could not be created. Check that you have the latest draft and try again.",
@@ -285,11 +373,12 @@ export function Canvas({
   }
 
   async function confirmLifecycle(action: LifecycleAction) {
+    const readyAudio = action === "delete" ? prepareAudio() : null;
     setFileBusy(true);
     setLifecycle(null);
     try {
       if (!(await saver.flush())) {
-        setNotice(
+        toast.warning(
           "Save your current edits before changing this post’s status.",
         );
         return;
@@ -301,13 +390,14 @@ export function Canvas({
       );
       if (saved) {
         saver.acknowledgeLifecycle(saved);
-        setNotice(lifecycleLabels[action].success);
+        toast.success(lifecycleLabels[action].success);
       } else {
+        if (action === "delete") playDeleteSound(readyAudio);
         router.push("/posts");
       }
     } catch (error) {
       void saver.refresh();
-      setNotice(
+      toast.error(
         error instanceof Error
           ? error.message
           : "The post status could not be changed.",
@@ -324,24 +414,25 @@ export function Canvas({
           ? new URL(wallPath(authorHandle), window.location.origin).href
           : (await readPublication(post.id))?.publicUrl;
       if (!url) {
-        setNotice("This post has no shareable public link.");
+        toast.warning("This post has no shareable public link.");
         return;
       }
       try {
         await navigator.clipboard.writeText(url);
-        setNotice(
+        toast.success(
           action === "wall" ? "Wall link copied." : "Public link copied.",
         );
       } catch {
         setManualLink(url);
+        toast.warning("Clipboard unavailable. Copy the link from the dialog.");
       }
     } catch {
-      setNotice("The link could not be loaded. Try again.");
+      toast.error("The link could not be loaded. Try again.");
     }
   }
 
   function runFileAction(action: FileAction) {
-    closeMenu();
+    const opener = closeMenu();
     switch (action) {
       case "save":
         void saver.flush();
@@ -355,7 +446,7 @@ export function Canvas({
         void copyLink(action);
         break;
       case "pdf":
-        setPrintPreview(true);
+        setPrintPreview({ opener });
         break;
       case "markdown":
       case "txt":
@@ -400,7 +491,7 @@ export function Canvas({
     if (!target) return;
     if (width === "wide") setWideOutline(false);
     else if (narrow) setNarrowOutline(false);
-    target.scrollIntoView({ block: "start" });
+    scrollToOutlineTarget(target);
     focus(id, undefined, true);
   }
 
@@ -516,7 +607,9 @@ export function Canvas({
       blockId &&
       (!target || (replace && (target.type !== "text" || target.text)))
     ) {
-      setNotice("The insertion point changed. Choose a block and try again.");
+      toast.warning(
+        "The insertion point changed. Choose a block and try again.",
+      );
       return;
     }
     insert(blockId, [block], replace);
@@ -527,6 +620,7 @@ export function Canvas({
     const remaining = draft.blocks.filter((block) => block.id !== id);
     if (!remaining.length) remaining.push(newBlock());
     edit((value) => ({ ...value, blocks: remaining }));
+    playDeleteSound();
     focus(remaining[Math.min(index, remaining.length - 1)].id);
   }
 
@@ -637,7 +731,7 @@ export function Canvas({
       target.text !== block.text ||
       (tag !== "a" && target.start === target.end)
     ) {
-      setNotice("Select text in a block before formatting.");
+      toast.info("Select text in a block before formatting.");
       return;
     }
     setQuickSelection(null);
@@ -672,7 +766,7 @@ export function Canvas({
       .draft.blocks.find(({ id }) => id === selection.id);
     setLinkDialog(null);
     if (!block || selection.text !== block.text) {
-      setNotice("The block changed. Select the text and try again.");
+      toast.warning("The block changed. Select the text and try again.");
       return;
     }
     const { start, end } = existing ?? selection;
@@ -860,6 +954,16 @@ export function Canvas({
         icon: Keyboard,
         select: () => help.current?.showModal(),
       },
+      {
+        label: "Product tour",
+        icon: Compass,
+        select: runProductTour,
+      },
+      {
+        label: "Features",
+        icon: LayoutGrid,
+        select: () => setFeaturesOpen(true),
+      },
     ],
   };
 
@@ -1042,6 +1146,7 @@ export function Canvas({
           <CanvasAppearance {...appearance} />
           <button
             className={styles.outlineToggle}
+            data-tour="canvas-outline-toggle"
             data-width={width}
             aria-label="Toggle outline"
             aria-pressed={outlineVisible}
@@ -1053,10 +1158,12 @@ export function Canvas({
             aria-label={
               theme === "light" ? "Use dark theme" : "Use light theme"
             }
-            onClick={() =>
-              setWorkspaceAppearance(
-                "theme",
-                theme === "light" ? "dark" : "light",
+            onClick={(event) =>
+              revealTheme(event.currentTarget, () =>
+                setWorkspaceAppearance(
+                  "theme",
+                  theme === "light" ? "dark" : "light",
+                ),
               )
             }
           >
@@ -1180,7 +1287,16 @@ export function Canvas({
           article={projectDraft(draft)}
           theme={theme}
           printOnOpen
-          onClose={() => setPrintPreview(false)}
+          returnFocusTo={printPreview.opener}
+          onClose={() => setPrintPreview(null)}
+        />
+      )}
+      {featuresOpen && (
+        <FeaturesBentoModal
+          theme={theme}
+          palette={palette}
+          onClose={() => setFeaturesOpen(false)}
+          onStartTour={runProductTour}
         />
       )}
       {recovery && (
@@ -1230,27 +1346,34 @@ export function Canvas({
           </p>
           <button
             type="button"
-            onClick={() => {
-              if (decision === "load") saver.loadNewer();
-              else if (decision === "keep") void saver.keepLocal();
-              else router.push("/posts");
+            disabled={loadingNewer}
+            onClick={async () => {
+              if (decision === "load") {
+                setLoadingNewer(true);
+                const loaded = await saver.loadNewer();
+                setLoadingNewer(false);
+                if (!loaded) {
+                  toast.error("The newer draft couldn’t be loaded. Try again.");
+                  return;
+                }
+              } else if (decision === "keep") {
+                void saver.keepLocal();
+              } else {
+                router.push("/posts");
+              }
               setDecision(null);
             }}
           >
-            Confirm
+            {loadingNewer ? "Loading…" : "Confirm"}
           </button>
-          <button type="button" onClick={() => setDecision(null)}>
+          <button
+            type="button"
+            disabled={loadingNewer}
+            onClick={() => setDecision(null)}
+          >
             Cancel
           </button>
         </section>
-      )}
-      {notice && (
-        <p className={styles.notice} role="status">
-          {notice}{" "}
-          <button type="button" onClick={() => setNotice("")}>
-            Dismiss
-          </button>
-        </p>
       )}
       <div
         className={styles.workspace}
@@ -1284,7 +1407,7 @@ export function Canvas({
           </nav>
         </aside>
         <main className={styles.sheet} data-width={width}>
-          <div className={styles.writingColumn}>
+          <div className={styles.writingColumn} data-tour="canvas-writing">
             <textarea
               ref={title}
               rows={1}
@@ -1363,7 +1486,7 @@ export function Canvas({
                 rememberSelection={(field) => {
                   rememberedSelection.current = selectionOf(block.id, field);
                 }}
-                notice={setNotice}
+                notice={(message, intent = "info") => toast[intent](message)}
               />
             ))}
             <button

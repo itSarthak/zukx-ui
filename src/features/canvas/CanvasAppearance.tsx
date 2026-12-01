@@ -1,6 +1,10 @@
 import { Settings2 } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { setWorkspaceAppearance } from "@/shared/workspace-appearance";
+import {
+  revealTheme,
+  setWorkspaceAppearance,
+} from "@/shared/workspace-appearance";
+import { paletteSwatches } from "@/shared/styles/palette-swatches";
 import styles from "./canvas.module.css";
 
 const groups = [
@@ -57,12 +61,6 @@ const groups = [
     ],
   },
 ] as const;
-
-const swatches: Record<string, string[]> = {
-  green: ["#f2f5f3", "#aee5c3", "#215942", "#101715"],
-  mono: ["#f2f2f2", "#bababa", "#515151", "#141414"],
-  blue: ["#edf3fb", "#b1d0ff", "#254f92", "#111925"],
-};
 
 type Props = Record<(typeof groups)[number]["key"], string>;
 
@@ -127,7 +125,7 @@ export function CanvasAppearance(appearance: Props) {
                 } else if (key === "palette") {
                   sample = (
                     <span className={styles.paletteSwatches} aria-hidden="true">
-                      {swatches[value].map((color) => (
+                      {paletteSwatches(value).map((color) => (
                         <span key={color} style={{ backgroundColor: color }} />
                       ))}
                     </span>
@@ -140,7 +138,17 @@ export function CanvasAppearance(appearance: Props) {
                       name={id + key}
                       value={value}
                       checked={appearance[key] === value}
-                      onChange={() => setWorkspaceAppearance(key, value)}
+                      onChange={(event) => {
+                        if (key === "theme") {
+                          revealTheme(
+                            event.currentTarget.closest("label") ??
+                              event.currentTarget,
+                            () => setWorkspaceAppearance(key, value),
+                          );
+                        } else {
+                          setWorkspaceAppearance(key, value);
+                        }
+                      }}
                     />
                     {name}
                     {sample}

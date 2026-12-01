@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { Article } from "@/features/reader/Article";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
-import { readArticle } from "@/features/reader/reader-api";
+import { decodeHandleParam, readArticle } from "@/features/reader/reader-api";
 
 export const dynamic = "force-dynamic";
 const load = cache(readArticle);
@@ -10,7 +10,7 @@ type Props = { params: Promise<{ authorHandle: string; blogSlug: string }> };
 
 async function data({ params }: Props) {
   const { authorHandle, blogSlug } = await params;
-  return load(authorHandle, blogSlug);
+  return load(decodeHandleParam(authorHandle), blogSlug);
 }
 
 export async function generateMetadata(props: Props) {

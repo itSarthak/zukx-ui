@@ -10,6 +10,8 @@ import {
   type PointerEvent,
 } from "react";
 import Image from "next/image";
+import { paletteSwatches } from "@/shared/styles/palette-swatches";
+import { ArticleOutline } from "@/features/reader/ArticleOutline";
 import { ReaderBody } from "@/shared/reader/ReaderBody";
 import type { ReaderDocument } from "@/shared/reader/project-draft";
 import { PublicationModal } from "./PublicationModal";
@@ -20,21 +22,22 @@ export const readerPalettes = [
   {
     key: "green",
     name: "Green",
-    colors: ["#f2f5f3", "#aee5c3", "#215942", "#101715"],
+    colors: paletteSwatches("green"),
   },
   {
     key: "mono",
     name: "Monochrome",
-    colors: ["#f2f2f2", "#bababa", "#515151", "#141414"],
+    colors: paletteSwatches("mono"),
   },
   {
     key: "blue",
     name: "Blue",
-    colors: ["#edf3fb", "#b1d0ff", "#254f92", "#111925"],
+    colors: paletteSwatches("blue"),
   },
 ];
 
 function PreviewContent({ article }: { article: ReaderDocument }) {
+  const headings = article.blocks.filter((block) => block.type === "heading");
   return (
     <article className={styles.reader}>
       <h1>{article.title || "Untitled post"}</h1>
@@ -52,6 +55,7 @@ function PreviewContent({ article }: { article: ReaderDocument }) {
           alt=""
         />
       )}
+      <ArticleOutline headings={headings} />
       <ReaderBody blocks={article.blocks} owner />
       {article.tagLabels.length > 0 && (
         <div className={styles.tags}>
@@ -70,12 +74,14 @@ export function ReaderPreview({
   live = false,
   theme = "light",
   printOnOpen = false,
+  returnFocusTo,
 }: {
   article: ReaderDocument;
   onClose: () => void;
   live?: boolean;
   theme?: string;
   printOnOpen?: boolean;
+  returnFocusTo?: HTMLElement | null;
 }) {
   const palette = readerPalettes[article.readerThemeCode - 1]?.key ?? "mono";
   return (
@@ -83,6 +89,7 @@ export function ReaderPreview({
       title={live ? "Published snapshot" : "Reader preview"}
       className={styles.preview + " zukx-print-preview"}
       onClose={onClose}
+      returnFocusTo={returnFocusTo}
       palette={palette}
       wide={article.wide}
       theme={theme}
@@ -243,7 +250,7 @@ export function PreviewButton({
   }
 
   return (
-    <div className={styles.previewAnchor}>
+    <div className={styles.previewAnchor} data-tour="canvas-preview">
       <button
         ref={button}
         type="button"

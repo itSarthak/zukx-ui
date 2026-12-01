@@ -88,42 +88,50 @@ export function AuthorWall({
   return (
     <ReaderShell handle={profile.handle} name={profile.name}>
       <div className={styles.publicShell}>
-        {profile.wallCoverAssetId && (
-          <Image
-            unoptimized
-            className={styles.wallCover}
-            src={imagePath(profile.wallCoverAssetId, owner)}
-            alt=""
-            width={1060}
-            height={360}
-          />
-        )}
-        <section className={styles.authorMasthead}>
-          <div className={styles.authorAvatar} aria-hidden="true">
-            {profile.profileImageAssetId ? (
+        <section className={styles.profileHeader}>
+          <div className={styles.wallBanner}>
+            {profile.wallCoverAssetId && (
               <Image
                 unoptimized
-                src={imagePath(profile.profileImageAssetId, owner)}
-                width={102}
-                height={102}
+                className={styles.wallCover}
+                src={imagePath(profile.wallCoverAssetId, owner)}
                 alt=""
+                width={1060}
+                height={360}
               />
-            ) : (
-              profile.name
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => [...part][0])
-                .join("")
-                .toUpperCase()
             )}
           </div>
-          <div>
-            <h1>{profile.name}</h1>
-            {profile.bio && <p>{profile.bio}</p>}
-            <span className={styles.wallCount}>
-              {total} {total === 1 ? "article" : "articles"}
-            </span>
+          <div className={styles.authorMasthead}>
+            <div className={styles.authorAvatar} aria-hidden="true">
+              {profile.profileImageAssetId ? (
+                <Image
+                  unoptimized
+                  src={imagePath(profile.profileImageAssetId, owner)}
+                  width={108}
+                  height={108}
+                  alt=""
+                />
+              ) : (
+                profile.name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => [...part][0])
+                  .join("")
+                  .toUpperCase()
+              )}
+            </div>
+            <div className={styles.authorMeta}>
+              <h1>{profile.name}</h1>
+              <div className={styles.authorByline}>
+                <span>@{profile.handle}</span>
+                <span aria-hidden="true">·</span>
+                <span className={styles.wallCount}>
+                  {total} {total === 1 ? "article" : "articles"}
+                </span>
+              </div>
+              {profile.bio && <p>{profile.bio}</p>}
+            </div>
           </div>
         </section>
         {featured.length > 0 && (

@@ -12,6 +12,7 @@ const callbackPath = "/api/auth/callback/google";
 beforeEach(() => {
   vi.stubEnv("ZUKX_APP_ORIGIN", origin);
   vi.stubEnv("ZUKX_QUARKUS_URL", "http://localhost:8080");
+  vi.stubEnv("ZUKX_WARM_BACKEND_ON_SIGN_IN", "false");
   vi.stubEnv(
     "ZUKX_SERVICE_SIGNING_SECRET",
     "integration-only-service-signing-key",
@@ -79,6 +80,46 @@ it("clears a failed transaction without setting a session", async () => {
   expect(cookies).toHaveLength(1);
   expect(cookies[0]).toContain("Max-Age=0");
   expect(response.headers.get("location")).toBe(origin + "/?signin=failed");
+});
+
+it("signs the OAuth start request after a sleeping backend wakes", async () => {
+  vi.useFakeTimers();
+  vi.stubEnv("ZUKX_WARM_BACKEND_ON_SIGN_IN", "true");
+  const authorization = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  authorization.searchParams.set("redirect_uri", origin + callbackPath);
+  const send = vi
+    .fn()
+    .mockImplementationOnce(async () => {
+      vi.advanceTimersByTime(60_000);
+      return new Response(null, { status: 204 });
+    })
+    .mockResolvedValueOnce(
+      Response.json({
+        authorizationUrl: authorization.href,
+        transaction: "fixture-transaction",
+      }),
+    );
+  vi.stubGlobal("fetch", send);
+
+  const started = await start(new Request(origin + "/auth/google/start"));
+  expect(started.headers.get("location")).toBe(authorization.href);
+  expect(send.mock.calls[0][0].pathname).toBe("/api/v1/health/live");
+  expect(send.mock.calls[0][1].headers.has("authorization")).toBe(false);
+  const assertion = send.mock.calls[1][1].headers.get("authorization");
+  const claims = JSON.parse(
+    Buffer.from(assertion.split(".")[1], "base64url").toString("utf8"),
+  );
+  expect(claims.iat).toBe(Math.floor(Date.now() / 1000));
+});
+
+it("requires the backend liveness response before starting Google sign-in", async () => {
+  vi.stubEnv("ZUKX_WARM_BACKEND_ON_SIGN_IN", "true");
+  const send = vi.fn().mockResolvedValue(new Response("Starting service"));
+  vi.stubGlobal("fetch", send);
+
+  const response = await start(new Request(origin + "/auth/google/start"));
+  expect(response.headers.get("location")).toBe(origin + "/?signin=failed");
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("rolls an active browser's session and clears just its cookie on sign-out", async () => {

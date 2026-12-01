@@ -14,6 +14,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
 } from "react";
+import { playDeleteSound } from "@/shared/sound";
 import {
   blockLabel,
   newBlock,
@@ -28,7 +29,7 @@ import {
 } from "./clipboard";
 import { SafeEmbed, safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { useTextareaHeight } from "./use-textarea-height";
-import { richTextAfterEdit } from "./selection-format";
+import { richTextAfterEdit, splitRichText } from "./selection-format";
 import styles from "./canvas.module.css";
 
 export type DropSide = "before" | "after";
@@ -62,7 +63,10 @@ type Props = {
   drop: (source: string, side: DropSide) => void;
   select: () => void;
   rememberSelection: (field: HTMLTextAreaElement) => void;
-  notice: (message: string) => void;
+  notice: (
+    message: string,
+    intent?: "info" | "warning" | "error" | "success",
+  ) => void;
 };
 
 const typingShortcuts = new Map<string, BlockType>([
@@ -165,18 +169,30 @@ export function BlockEditor({
     );
     if (mode === "inline") {
       const [pasted] = content.blocks;
-      const prefix = field.value.slice(0, field.selectionStart);
-      const suffix = field.value.slice(field.selectionEnd);
-      const text = prefix + (pasted.text ?? "") + suffix;
-      const richText = pasted.richText
-        ? escapeText(prefix) + pasted.richText + escapeText(suffix)
-        : undefined;
-      change({ text, richText });
+      const { value, selectionStart, selectionEnd } = field;
+      const prefix = value.slice(0, selectionStart);
+      const suffix = value.slice(selectionEnd);
+      const inserted = pasted.text ?? "";
+      const text = prefix + inserted + suffix;
+      const [before, after] = splitRichText(
+        value,
+        block.richText,
+        selectionStart,
+        selectionEnd,
+      );
+      const markup =
+        (before ?? escapeText(prefix)) +
+        (pasted.richText ?? escapeText(inserted)) +
+        (after ?? escapeText(suffix));
+      change({
+        text,
+        richText: markup === escapeText(text) ? undefined : markup,
+      });
     } else if (content.blocks.length) {
       insert(content.blocks, mode === "replace");
     }
     if (content.omitted && !files.length)
-      notice("Some pasted content could not be added.");
+      notice("Some pasted content could not be added.", "warning");
     if (files.length) {
       void Promise.allSettled(files.map((file) => uploadImage(file))).then(
         (results) => {
@@ -187,7 +203,7 @@ export function BlockEditor({
           );
           if (images.length) insert(images);
           if (images.length < files.length)
-            notice("Some pasted images could not be uploaded.");
+            notice("Some pasted images could not be uploaded.", "error");
         },
       );
     }
@@ -418,7 +434,10 @@ export function BlockEditor({
               <button
                 type="button"
                 disabled={rows.length <= 1}
-                onClick={() => updateTable(rows.slice(0, -1))}
+                onClick={() => {
+                  updateTable(rows.slice(0, -1));
+                  playDeleteSound();
+                }}
               >
                 Remove row
               </button>
@@ -432,7 +451,10 @@ export function BlockEditor({
               <button
                 type="button"
                 disabled={rows[0].length <= 1}
-                onClick={() => updateTable(rows.map((row) => row.slice(0, -1)))}
+                onClick={() => {
+                  updateTable(rows.map((row) => row.slice(0, -1)));
+                  playDeleteSound();
+                }}
               >
                 Remove column
               </button>

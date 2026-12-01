@@ -75,7 +75,8 @@ it("adopts newer work while clean and accepts the load-newer decision", async ()
   await save.refresh();
   expect(save.state.status).toBe("conflict");
   expect(save.state.draft.title).toBe(edited.title);
-  save.loadNewer();
+  api.load.mockResolvedValueOnce({ ...latest, title: "Latest", revision: 3 });
+  await save.loadNewer();
   expect(save.state.draft.title).toBe("Latest");
   expect(api.save).not.toHaveBeenCalled();
   save.dispose();
@@ -95,6 +96,53 @@ it("keeps a failed edit for retry after a transient network interruption", async
   );
   expect(await save.flush()).toBe(true);
   expect(save.state.status).toBe("saved");
+  expect(backup).toHaveBeenLastCalledWith(null);
+  save.dispose();
+});
+
+it("keeps the latest debounce when an autosave was queued behind a slow save", async () => {
+  vi.useFakeTimers();
+  const api = transport();
+  const first = Promise.withResolvers<SavedDraft>();
+  api.save.mockReturnValueOnce(first.promise);
+  const save = new DraftSaver(initial, api);
+  save.edit(edited);
+  await vi.advanceTimersByTimeAsync(450);
+  save.edit({ ...edited, title: "Queued" });
+  await vi.advanceTimersByTimeAsync(450);
+  save.edit({ ...edited, title: "Most recent" });
+  first.resolve({ ...edited, revision: 2 });
+  await vi.advanceTimersByTimeAsync(449);
+  expect(api.save).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(api.save).toHaveBeenLastCalledWith(
+    2,
+    "PATCH",
+    expect.objectContaining({ metadata: { title: "Most recent" } }),
+  );
+  save.dispose();
+});
+
+it("retains local work if Load newer fails and fetches the current revision on retry", async () => {
+  const api = transport();
+  const backup = vi.fn();
+  const save = new DraftSaver(initial, api, backup);
+  save.edit(edited);
+  await save.refresh();
+  api.load.mockRejectedValueOnce(new Error("offline"));
+  expect(await save.loadNewer()).toBe(false);
+  expect(save.state.draft.title).toBe(edited.title);
+  expect(backup).toHaveBeenLastCalledWith(
+    expect.objectContaining({ draft: edited }),
+  );
+  api.load.mockResolvedValueOnce({
+    ...latest,
+    revision: 3,
+    title: "Third revision",
+  });
+  expect(await save.loadNewer()).toBe(true);
+  expect(save.state.draft.title).toBe("Third revision");
+  expect(save.state.revision).toBe(3);
   expect(backup).toHaveBeenLastCalledWith(null);
   save.dispose();
 });

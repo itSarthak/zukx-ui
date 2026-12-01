@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
+import { revealTheme } from "@/shared/workspace-appearance";
 import { wallPath } from "./reader-links";
 import styles from "./reader.module.css";
 
@@ -46,34 +47,40 @@ export function ReaderShell({
       </a>
       <header className={styles.publicHeader}>
         <div className={styles.publicBar}>
+          <div className={styles.publicIdentity}>
+            {handle && (
+              <>
+                <a
+                  className={styles.brand}
+                  href={wallPath(handle)}
+                  aria-label={name ? name + "’s wall" : "Author wall"}
+                >
+                  <Image
+                    unoptimized
+                    src="/prototype/images/zukx-inkpot.svg"
+                    width={29}
+                    height={29}
+                    alt=""
+                  />
+                </a>
+                <a className={styles.publicHandle} href={wallPath(handle)}>
+                  @{handle}
+                </a>
+              </>
+            )}
+          </div>
           <button
             type="button"
             className={styles.themeButton}
             aria-label={dark ? "Use light theme" : "Use dark theme"}
-            onClick={() => setDark(!dark)}
+            onClick={(event) =>
+              revealTheme(event.currentTarget, () =>
+                setDark((current) => !current),
+              )
+            }
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          {handle && (
-            <>
-              <a
-                className={styles.brand}
-                href={wallPath(handle)}
-                aria-label={name ? name + "’s wall" : "Author wall"}
-              >
-                <Image
-                  unoptimized
-                  src="/prototype/images/zukx-inkpot.svg"
-                  width={29}
-                  height={29}
-                  alt=""
-                />
-              </a>
-              <a className={styles.publicHandle} href={wallPath(handle)}>
-                @{handle}
-              </a>
-            </>
-          )}
         </div>
       </header>
       <main id="reader-main" tabIndex={-1}>

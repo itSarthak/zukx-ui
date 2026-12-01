@@ -150,8 +150,13 @@ it("copies the author wall link and falls back to a selectable URL when clipboar
 
   render(<PostsDashboard posts={samplePosts} handle="fixture" />);
 
-  const copyBtn = screen.getByRole("button", { name: "Copy wall link" });
-  fireEvent.click(copyBtn);
+  expect(
+    within(
+      screen.getByRole("navigation", { name: "Workspace actions" }),
+    ).queryByRole("button", { name: "Copy wall link" }),
+  ).toBeNull();
+  const handleBtn = screen.getByRole("button", { name: /@fixture/i });
+  fireEvent.click(handleBtn);
   await waitFor(() =>
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("/@fixture"),
@@ -159,9 +164,142 @@ it("copies the author wall link and falls back to a selectable URL when clipboar
   );
   expect(await screen.findByText(/Wall link copied/i)).toBeInTheDocument();
 
-  fireEvent.click(copyBtn);
+  fireEvent.click(handleBtn);
   const manual = await screen.findByDisplayValue(/@fixture/);
   expect(manual).toHaveAttribute("readonly");
+
+  // Split button secondary trigger opens dropdown menu with Preview wall, Copy link & Open public wall
+  const workspaceActions = screen.getByRole("navigation", {
+    name: "Workspace actions",
+  });
+  const settingsBtn = within(workspaceActions).getByRole("button", {
+    name: "Settings",
+  });
+  expect(settingsBtn.textContent?.trim()).toBe("");
+  expect(
+    within(workspaceActions).queryByRole("button", { name: "Preview wall" }),
+  ).toBeNull();
+  const splitTrigger = screen.getByRole("button", {
+    name: "More create actions",
+  });
+  expect(splitTrigger).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(splitTrigger);
+  expect(splitTrigger).toHaveAttribute("aria-expanded", "true");
+  expect(
+    screen.getByRole("menuitem", { name: "Preview wall" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("menuitem", { name: "Open public wall" }),
+  ).toHaveAttribute("href", "/@fixture");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
+  await waitFor(() =>
+    expect(writeText).toHaveBeenLastCalledWith(
+      expect.stringContaining("/@fixture"),
+    ),
+  );
+  expect(splitTrigger).toHaveAttribute("aria-expanded", "false");
+});
+
+it("shows a delayed hover popup with featured card details, stays open when crossing into it, and opens full preview on click", async () => {
+  vi.useFakeTimers();
+  const coverId = "11111111-1111-4111-8111-111111111111";
+  const fetchMock = vi.fn().mockImplementation(() =>
+    Promise.resolve(
+      Response.json({
+        profile: { name: "Alex", handle: "fixture" },
+        total: 1,
+        featured: [
+          {
+            title: "Featured essay",
+            slug: "featured-essay",
+            firstPublishedAt: "2026-11-20T00:00:00Z",
+            description: "A concise deck about systems.",
+            summary: "",
+            coverAssetId: coverId,
+            position: 1,
+            firstTag: "Systems",
+            ownerPostId: samplePosts[0].id,
+          },
+        ],
+        posts: [],
+        tags: [],
+      }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<PostsDashboard posts={samplePosts} handle="fixture" />);
+  fireEvent.click(screen.getByRole("button", { name: "More create actions" }));
+  const previewItem = screen.getByRole("menuitem", { name: "Preview wall" });
+
+  fireEvent(
+    previewItem,
+    Object.assign(new MouseEvent("pointerover", { bubbles: true }), {
+      pointerType: "mouse",
+    }),
+  );
+  act(() => {
+    vi.advanceTimersByTime(280);
+  });
+
+  const hoverRegion = screen.getByRole("region", { name: "Wall preview" });
+  expect(hoverRegion).toBeInTheDocument();
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/me/wall-preview",
+    expect.objectContaining({ cache: "no-store" }),
+  );
+  expect(hoverRegion).toHaveTextContent("Featured essay");
+  expect(hoverRegion).toHaveTextContent("A concise deck about systems.");
+  expect(hoverRegion).toHaveTextContent("Systems");
+  expect(hoverRegion).toHaveTextContent("Nov 20, 2026");
+  expect(hoverRegion.querySelector("img")).toHaveAttribute(
+    "src",
+    `/api/me/assets/${coverId}/content`,
+  );
+
+  // Moving pointer away briefly while crossing to the preview card keeps it open
+  fireEvent(
+    previewItem,
+    Object.assign(new MouseEvent("pointerout", { bubbles: true }), {
+      pointerType: "mouse",
+    }),
+  );
+  act(() => {
+    vi.advanceTimersByTime(220);
+  });
+  fireEvent(
+    hoverRegion,
+    Object.assign(new MouseEvent("pointerover", { bubbles: true }), {
+      pointerType: "mouse",
+    }),
+  );
+  act(() => {
+    vi.advanceTimersByTime(200);
+  });
+  expect(screen.getByRole("region", { name: "Wall preview" })).toHaveAttribute(
+    "data-open",
+    "true",
+  );
+
+  fireEvent.click(previewItem);
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toBeInTheDocument();
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(dialog).toHaveTextContent("Featured essay");
+  expect(dialog).toHaveTextContent("A concise deck about systems.");
+  expect(dialog).toHaveTextContent("Systems");
+  expect(dialog).toHaveTextContent("Nov 20, 2026");
+  expect(dialog.querySelector("img")).toHaveAttribute(
+    "src",
+    `/api/me/assets/${coverId}/content`,
+  );
 });
 
 it("confirms featured slot replacement when all three slots are full and updates the winning position", async () => {

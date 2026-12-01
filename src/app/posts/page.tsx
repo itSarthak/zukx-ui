@@ -3,28 +3,25 @@ import { redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
 import { PostsDashboard } from "@/features/posts/PostsDashboard";
 import type { PostPage } from "@/features/posts/posts";
-import { quarkusFetch } from "@/shared/server/quarkus";
+import { quarkusRead } from "@/shared/server/quarkus";
 
 async function readPosts(
   authorId: string,
   cursor?: string,
 ): Promise<PostPage | null> {
-  try {
-    const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
-    const response = await quarkusFetch("/api/v1/me/posts" + query, {
-      authorId,
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
+  const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+  const { data } = await quarkusRead<PostPage>(
+    "/api/v1/me/posts" + query,
+    authorId,
+    "posts_list",
+  );
+  return data;
 }
 
 export default async function PostsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cursor?: string }>;
+  searchParams: Promise<{ cursor?: string; tour?: string }>;
 }) {
   const profile = await currentAuthor();
   if (!profile)
@@ -35,7 +32,7 @@ export default async function PostsPage({
       </main>
     );
   if (!profile.sampleCompleted || !profile.handle) redirect("/onboarding");
-  const { cursor } = await searchParams;
+  const { cursor, tour } = await searchParams;
   const page = await readPosts(profile.id, cursor);
   if (!page)
     return (
@@ -50,6 +47,7 @@ export default async function PostsPage({
       next={page.cursor}
       handle={profile.handle}
       profile={profile}
+      startTour={tour === "1"}
     />
   );
 }

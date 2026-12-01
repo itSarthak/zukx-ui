@@ -1,9 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  Eye,
+  FileText,
+  Globe,
+  ImagePlus,
+  Palette,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
+import Image from "next/image";
 import type { Draft } from "@/features/canvas/canvas-store";
 import { uploadImage } from "@/features/canvas/BlockEditor";
+import { imagePath } from "@/features/reader/reader-links";
 import { projectDraft } from "@/shared/reader/project-draft";
+import { playDeleteSound } from "@/shared/sound";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { PublicationModal } from "./PublicationModal";
 import { readerPalettes } from "./ReaderPreview";
@@ -19,6 +32,22 @@ export type PublishingSettings = Pick<
   | "wide"
 > & { slug: string };
 
+type TabKey = "details" | "appearance" | "address";
+
+const tabs: { key: TabKey; label: string; icon: typeof FileText }[] = [
+  { key: "details", label: "Details", icon: FileText },
+  { key: "appearance", label: "Appearance", icon: Palette },
+  { key: "address", label: "Address & SEO", icon: Globe },
+];
+
+class TabValidationError extends Error {
+  readonly tab: TabKey;
+  constructor(message: string, tab: TabKey) {
+    super(message);
+    this.tab = tab;
+  }
+}
+
 export function PublishingDialog({
   draft,
   suggestedSlug,
@@ -27,6 +56,7 @@ export function PublishingDialog({
   onPublish,
   onSave,
   onClose,
+  returnFocusTo,
 }: {
   draft: Draft;
   suggestedSlug: string;
@@ -35,7 +65,9 @@ export function PublishingDialog({
   onPublish: (settings: PublishingSettings) => Promise<void>;
   onSave?: (settings: PublishingSettings) => Promise<void>;
   onClose: () => void;
+  returnFocusTo?: HTMLElement | null;
 }) {
+  const [activeTab, setActiveTab] = useState<TabKey>("details");
   const [slug, setSlug] = useState(suggestedSlug);
   const [description, setDescription] = useState(draft.description ?? "");
   const [thumbnailAssetId, setThumbnail] = useState(
@@ -50,8 +82,33 @@ export function PublishingDialog({
   const [confirmation, setConfirmation] = useState<PublishingSettings | null>(
     null,
   );
+  const [viewingThumb, setViewingThumb] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const baseId = useId();
+  const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
+  const thumbInputRef = useRef<HTMLInputElement>(null);
+  const viewerRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!viewingThumb) return;
+    const el = viewerRef.current;
+    if (el?.showModal) el.showModal();
+    else el?.setAttribute("open", "");
+    return () => {
+      if (el?.open) el.close?.();
+    };
+  }, [viewingThumb]);
+
+  function showFailure(failure: unknown, fallback: string) {
+    if (failure instanceof TabValidationError) {
+      setActiveTab(failure.tab);
+      setError(failure.message);
+      return;
+    }
+    setError(failure instanceof Error ? failure.message : fallback);
+  }
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -59,11 +116,7 @@ export function PublishingDialog({
     try {
       await action();
     } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "The settings could not be saved.",
-      );
+      showFailure(failure, "The settings could not be saved.");
     } finally {
       setBusy(false);
     }
@@ -77,9 +130,15 @@ export function PublishingDialog({
         unique.set(label.toLowerCase(), label);
     }
     const tagLabels = [...unique.values()];
-    if (tagLabels.length > 5) throw new Error("Use up to five tags.");
-    if (tagLabels.some((tag) => tag.length > 80))
-      throw new Error("Keep each tag under 81 characters.");
+    if (tagLabels.length > 5) {
+      throw new TabValidationError("Use up to five tags.", "details");
+    }
+    if (tagLabels.some((tag) => tag.length > 80)) {
+      throw new TabValidationError(
+        "Keep each tag under 81 characters.",
+        "details",
+      );
+    }
     const address = canonical.trim();
     const canonicalUrlOverride = address ? safeHttpUrl(address) : null;
     if (
@@ -88,11 +147,15 @@ export function PublishingDialog({
         !canonicalUrlOverride?.startsWith("https://") ||
         canonicalUrlOverride.length > 2048)
     ) {
-      throw new Error("Enter a complete HTTPS canonical URL.");
+      throw new TabValidationError(
+        "Enter a complete HTTPS canonical URL.",
+        "address",
+      );
     }
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) {
-      throw new Error(
+      throw new TabValidationError(
         "Use lowercase letters, numbers, and single hyphens for the address.",
+        "address",
       );
     }
     return {
@@ -112,15 +175,48 @@ export function PublishingDialog({
       const values = settings();
       if (!draft.title.trim())
         throw new Error("Add a title before publishing.");
-      if (!values.description)
-        throw new Error("Add a description before publishing.");
+      if (!values.description) {
+        throw new TabValidationError(
+          "Add a description before publishing.",
+          "details",
+        );
+      }
       if (!projectDraft(draft).blocks.length)
         throw new Error("Add reader content before publishing.");
       setConfirmation(values);
     } catch (failure) {
-      if (failure instanceof Error) setError(failure.message);
+      showFailure(failure, "The settings could not be saved.");
     }
   }
+
+  function selectTab(key: TabKey, focusTab = false) {
+    setActiveTab(key);
+    setError("");
+    if (focusTab) tabRefs.current[key]?.focus();
+  }
+
+  function handleTabKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      selectTab(tabs[nextIndex].key, true);
+    }
+  }
+
+  const tabId = (key: TabKey) => `${baseId}-tab-${key}`;
+  const selectedPalette = readerPalettes[readerThemeCode - 1]?.name ?? "Mono";
 
   return (
     <PublicationModal
@@ -131,167 +227,416 @@ export function PublishingDialog({
             : "Publish this post?"
           : "Publishing settings"
       }
+      className={confirmation ? undefined : styles.publishingModal}
       theme={theme}
       onClose={onClose}
+      returnFocusTo={returnFocusTo}
     >
-      <form
-        className={styles.body}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (confirmation) void run(() => onPublish(confirmation));
-          else review();
-        }}
-      >
-        {confirmation ? (
+      {confirmation ? (
+        <form
+          className={styles.body}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(() => onPublish(confirmation));
+          }}
+        >
           <p>
             {published
               ? "The working revision replaces the current published version."
               : "The current reader preview becomes the published version."}
           </p>
-        ) : (
-          <>
-            <label className={styles.field}>
-              Description
-              <textarea
-                rows={3}
-                maxLength={5000}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </label>
-            <label className={styles.field}>
-              Post address
-              <input
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-              {published && (
-                <small>
-                  Save settings to move the live post to this address.
-                </small>
-              )}
-            </label>
-            <label className={styles.field}>
-              Tags
-              <input
-                aria-label="Tags"
-                value={tags}
-                onChange={(event) => setTags(event.target.value)}
-                placeholder="Writing, field notes"
-              />
-              <small>Use commas to separate up to five tags.</small>
-            </label>
-            <label className={styles.field}>
-              Canonical URL
-              <input
-                aria-label="Canonical URL"
-                type="url"
-                value={canonical}
-                onChange={(event) => setCanonical(event.target.value)}
-                placeholder="https://example.com/original-post"
-              />
-              <small>The public post URL is the default.</small>
-            </label>
-            <fieldset className={styles.choices}>
-              <legend>Reader theme</legend>
-              <div className={styles.options}>
-                {readerPalettes.map(({ key, name, colors }, index) => (
-                  <label key={key}>
-                    <input
-                      type="radio"
-                      name="reader-theme"
-                      checked={readerThemeCode === index + 1}
-                      onChange={() => setReaderTheme(index + 1)}
-                    />
-                    {name}
-                    <span className={styles.swatches} aria-hidden="true">
-                      {colors.map((color) => (
-                        <i key={color} style={{ background: color }} />
-                      ))}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className={styles.choices}>
-              <legend>Reader width</legend>
-              <div className={styles.options}>
-                {[false, true].map((full) => (
-                  <label key={String(full)}>
-                    <input
-                      type="radio"
-                      name="reader-width"
-                      checked={wide === full}
-                      onChange={() => setWide(full)}
-                    />
-                    {full ? "Full width" : "Standard width"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label className={styles.field}>
-              Thumbnail photo
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                disabled={busy}
-                onChange={(event) => {
-                  const photo = event.target.files?.[0];
-                  if (photo)
-                    void run(async () =>
-                      setThumbnail(await uploadImage(photo)),
-                    );
-                }}
-              />
-            </label>
-            {thumbnailAssetId && (
-              <button
-                type="button"
-                className={styles.button}
-                disabled={busy}
-                onClick={() => setThumbnail(null)}
-              >
-                Remove thumbnail
-              </button>
+          <dl className={styles.confirmFacts}>
+            <dt>Address</dt>
+            <dd>/{confirmation.slug}</dd>
+            <dt>Appearance</dt>
+            <dd>
+              {selectedPalette} ·{" "}
+              {confirmation.wide ? "Full width" : "Standard width"}
+            </dd>
+            {confirmation.tagLabels && confirmation.tagLabels.length > 0 && (
+              <>
+                <dt>Tags</dt>
+                <dd>{confirmation.tagLabels.join(", ")}</dd>
+              </>
             )}
-          </>
-        )}
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.button}
-            disabled={busy}
-            onClick={confirmation ? () => setConfirmation(null) : onClose}
-          >
-            {confirmation ? "Back" : "Cancel"}
-          </button>
-          {!confirmation && onSave && (
+          </dl>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+          <div className={styles.actions}>
             <button
               type="button"
               className={styles.button}
               disabled={busy}
-              onClick={() => void run(() => onSave(settings()))}
+              onClick={() => setConfirmation(null)}
             >
-              Save settings
+              Back
             </button>
-          )}
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {confirmation
-              ? published
-                ? "Confirm promotion"
-                : "Confirm publish"
-              : "Review publication"}
-          </button>
-        </div>
-      </form>
+            <button
+              type="submit"
+              className={styles.primary}
+              data-zukx-shimmer=""
+              disabled={busy}
+            >
+              {published ? "Confirm promotion" : "Confirm publish"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form
+          className={styles.splitForm}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            review();
+          }}
+        >
+          <div className={styles.splitLayout}>
+            <div
+              className={styles.rail}
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label="Publishing sections"
+            >
+              {tabs.map(({ key, label, icon: Icon }, index) => {
+                const selected = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    ref={(el) => {
+                      tabRefs.current[key] = el;
+                    }}
+                    id={tabId(key)}
+                    type="button"
+                    role="tab"
+                    className={styles.tab}
+                    aria-selected={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => selectTab(key)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.splitContent}>
+              <div
+                role="tabpanel"
+                aria-labelledby={tabId("details")}
+                hidden={activeTab !== "details"}
+              >
+                <div className={styles.panelBody}>
+                  <div className={styles.panelHeader}>
+                    <h3>Details</h3>
+                    <p>
+                      Set the summary, tags, and cover thumbnail shown on your
+                      wall and in previews.
+                    </p>
+                  </div>
+
+                  <label className={styles.field}>
+                    Description
+                    <textarea
+                      rows={3}
+                      maxLength={5000}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      placeholder="Write a concise summary for readers…"
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    Tags
+                    <input
+                      aria-label="Tags"
+                      value={tags}
+                      onChange={(event) => setTags(event.target.value)}
+                      placeholder="Writing, field notes"
+                    />
+                    <small>Use commas to separate up to five tags.</small>
+                  </label>
+
+                  <div className={styles.group}>
+                    <span className={styles.groupLabel}>Thumbnail photo</span>
+                    <div
+                      className={styles.thumbCard}
+                      data-empty={!thumbnailAssetId || undefined}
+                    >
+                      <input
+                        ref={thumbInputRef}
+                        className={styles.srFileInput}
+                        type="file"
+                        aria-label="Thumbnail photo"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        disabled={busy}
+                        onChange={(event) => {
+                          const photo = event.target.files?.[0];
+                          if (photo) {
+                            void run(async () =>
+                              setThumbnail(await uploadImage(photo)),
+                            );
+                          }
+                          event.target.value = "";
+                        }}
+                      />
+                      {thumbnailAssetId ? (
+                        <>
+                          <Image
+                            unoptimized
+                            className={styles.thumbImg}
+                            src={imagePath(thumbnailAssetId, true)}
+                            alt="Post thumbnail preview"
+                            width={600}
+                            height={320}
+                          />
+                          <div className={styles.thumbOverlay}>
+                            <button
+                              type="button"
+                              className={styles.iconPill}
+                              aria-label="Edit thumbnail"
+                              title="Edit thumbnail"
+                              disabled={busy}
+                              onClick={() => thumbInputRef.current?.click()}
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconPill}
+                              aria-label="View thumbnail"
+                              title="View thumbnail"
+                              onClick={() => setViewingThumb(true)}
+                            >
+                              <Eye size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconPill}
+                              aria-label="Remove thumbnail"
+                              title="Remove thumbnail"
+                              disabled={busy}
+                              onClick={() => {
+                                setThumbnail(null);
+                                playDeleteSound();
+                              }}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.thumbEmptyButton}
+                          disabled={busy}
+                          onClick={() => thumbInputRef.current?.click()}
+                        >
+                          <ImagePlus size={18} aria-hidden="true" />
+                          <span>Upload cover thumbnail</span>
+                          <small>PNG, JPEG, WebP, or GIF</small>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby={tabId("appearance")}
+                hidden={activeTab !== "appearance"}
+              >
+                <div className={styles.panelBody}>
+                  <div className={styles.panelHeader}>
+                    <h3>Appearance</h3>
+                    <p>
+                      Choose the color palette and column width for this article
+                      in the reader.
+                    </p>
+                  </div>
+
+                  <fieldset className={styles.group}>
+                    <legend>Reader theme</legend>
+                    <div className={styles.choiceGrid}>
+                      {readerPalettes.map(({ key, name, colors }, index) => (
+                        <label key={key} className={styles.choiceCard}>
+                          <input
+                            type="radio"
+                            name="reader-theme"
+                            checked={readerThemeCode === index + 1}
+                            onChange={() => setReaderTheme(index + 1)}
+                          />
+                          <span>{name}</span>
+                          <span className={styles.swatches} aria-hidden="true">
+                            {colors.map((color) => (
+                              <i key={color} style={{ background: color }} />
+                            ))}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className={styles.group}>
+                    <legend>Reader width</legend>
+                    <div className={styles.choiceGrid}>
+                      {[false, true].map((full) => (
+                        <label key={String(full)} className={styles.choiceCard}>
+                          <input
+                            type="radio"
+                            name="reader-width"
+                            checked={wide === full}
+                            onChange={() => setWide(full)}
+                          />
+                          <span className={styles.choiceStack}>
+                            <span>
+                              {full ? "Full width" : "Standard width"}
+                            </span>
+                            <small>
+                              {full
+                                ? "Edge-to-edge layout"
+                                : "Focused reading column"}
+                            </small>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby={tabId("address")}
+                hidden={activeTab !== "address"}
+              >
+                <div className={styles.panelBody}>
+                  <div className={styles.panelHeader}>
+                    <h3>Address & SEO</h3>
+                    <p>
+                      Configure the public post address and canonical URL for
+                      search engines.
+                    </p>
+                  </div>
+
+                  <label className={styles.field}>
+                    Post address
+                    <input
+                      value={slug}
+                      onChange={(event) => setSlug(event.target.value)}
+                      autoCapitalize="off"
+                      spellCheck={false}
+                    />
+                    {published ? (
+                      <small>
+                        Save settings to move the live post to this address.
+                      </small>
+                    ) : (
+                      <small>
+                        Use lowercase letters, numbers, and hyphens.
+                      </small>
+                    )}
+                  </label>
+
+                  <label className={styles.field}>
+                    Canonical URL
+                    <input
+                      aria-label="Canonical URL"
+                      type="url"
+                      value={canonical}
+                      onChange={(event) => setCanonical(event.target.value)}
+                      placeholder="https://example.com/original-post"
+                    />
+                    <small>The public post URL is the default.</small>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.splitFooter}>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              {onSave && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => {
+                    try {
+                      const values = settings();
+                      void run(() => onSave(values));
+                    } catch (failure) {
+                      showFailure(failure, "The settings could not be saved.");
+                    }
+                  }}
+                >
+                  Save settings
+                </button>
+              )}
+              <button
+                type="submit"
+                className={styles.primary}
+                data-zukx-shimmer=""
+                disabled={busy}
+              >
+                Review publication
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {viewingThumb && thumbnailAssetId && (
+        <dialog
+          ref={viewerRef}
+          className={styles.viewerDialog}
+          aria-labelledby={`${baseId}-thumb-viewer-title`}
+          onClose={() => setViewingThumb(false)}
+          onCancel={(event) => {
+            event.preventDefault();
+            setViewingThumb(false);
+          }}
+        >
+          <div className={styles.viewerHeader}>
+            <h2 id={`${baseId}-thumb-viewer-title`}>Thumbnail photo</h2>
+            <button
+              type="button"
+              className={styles.close}
+              aria-label="Close image preview"
+              onClick={() => setViewingThumb(false)}
+            >
+              <X size={17} />
+            </button>
+          </div>
+          <Image
+            unoptimized
+            className={styles.viewerImg}
+            src={imagePath(thumbnailAssetId, true)}
+            alt="Post thumbnail"
+            width={900}
+            height={500}
+          />
+        </dialog>
+      )}
     </PublicationModal>
   );
 }

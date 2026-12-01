@@ -1,6 +1,7 @@
 "use client";
 
 import type { Block } from "@/features/canvas/blocks/block-registry";
+import { scrollToOutlineTarget } from "@/shared/outline-scroll";
 import styles from "./reader.module.css";
 
 export function ArticleOutline({ headings }: { headings: Block[] }) {
@@ -26,12 +27,7 @@ export function ArticleOutline({ headings }: { headings: Block[] }) {
                 event.preventDefault();
                 target.tabIndex = -1;
                 target.focus({ preventScroll: true });
-                target.scrollIntoView({
-                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                    .matches
-                    ? "instant"
-                    : "smooth",
-                });
+                scrollToOutlineTarget(target);
               }}
             >
               {heading.text}

@@ -172,7 +172,7 @@
   gap: var(--zukx-space-2);
 }
 
-.handle > span {
+.handlePrefix {
   min-width: var(--zukx-size-onboarding-field-prefix);
   text-align: center;
 }
@@ -307,25 +307,177 @@
   grid-column: 3;
 }
 .handle {
+  position: relative;
   gap: 0;
   border: 1px solid var(--zukx-color-input-border);
   border-radius: 8px;
-  overflow: hidden;
+  background: var(--zukx-color-surface);
 }
-.handle > span {
+.handlePrefix {
   align-self: stretch;
   display: grid;
   place-items: center;
   background: var(--zukx-color-subtle);
   border-right: 1px solid var(--zukx-color-border);
+  border-radius: 7px 0 0 7px;
 }
 .fields .handle input {
+  flex: 1 1 auto;
   border: 0;
   min-width: 0;
+  background: transparent;
+}
+.fields .handle input:focus-visible {
+  outline: none;
 }
 .handle:focus-within {
   outline: 2px solid var(--zukx-color-focus);
   outline-offset: 2px;
+}
+.handle[data-invalid="true"] {
+  border-color: #c62828;
+}
+.frame[data-theme="dark"] .handle[data-invalid="true"] {
+  border-color: #f87171;
+}
+
+.handleStatus {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding-inline: 10px;
+}
+.handleStatusBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.handleStatus[data-state="checking"] .handleStatusBtn {
+  color: var(--zukx-color-muted);
+}
+.handleStatus[data-state="available"] .handleStatusBtn {
+  color: #15803d;
+}
+.frame[data-theme="dark"]
+  .handleStatus[data-state="available"]
+  .handleStatusBtn {
+  color: #4ade80;
+}
+.handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+  .handleStatusBtn {
+  color: #dc2626;
+}
+.frame[data-theme="dark"]
+  .handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+  .handleStatusBtn {
+  color: #f87171;
+}
+
+.handleStatusTip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: min(260px, 75vw);
+  padding: 6px 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 8px;
+  background: var(--zukx-color-surface);
+  color: var(--zukx-color-foreground);
+  box-shadow: var(--zukx-shadow-overlay);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+.handleStatus:hover .handleStatusTip,
+.handleStatus:focus-within .handleStatusTip {
+  opacity: 1;
+  transform: translateY(0);
+}
+.handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+  .handleStatusTip {
+  border-color: #f1aeb5;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.frame[data-theme="dark"]
+  .handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+  .handleStatusTip {
+  border-color: #7f2930;
+  background: #2f1417;
+  color: #fecaca;
+}
+.handleStatus[data-state="available"] .handleStatusTip {
+  border-color: #9fd4b6;
+  background: #eefaf2;
+  color: #14532d;
+}
+.frame[data-theme="dark"]
+  .handleStatus[data-state="available"]
+  .handleStatusTip {
+  border-color: #26593a;
+  background: #13281b;
+  color: #bbf7d0;
+}
+
+.permanentCallout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid #e7c076;
+  border-radius: 10px;
+  background: #fff8eb;
+  color: #5c3305;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.permanentCallout > svg {
+  flex: none;
+  color: #b45309;
+}
+.permanentCallout strong {
+  font-weight: 650;
+}
+.frame[data-theme="dark"] .permanentCallout {
+  border-color: #71511e;
+  background: #2b2111;
+  color: #fde6b8;
+}
+.frame[data-theme="dark"] .permanentCallout > svg {
+  color: #fbbf24;
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+  .handleStatusTip {
+    transition: none;
+  }
 }
 
 .intros {
@@ -336,4 +488,18 @@
 }
 .intros > div[inert] {
   visibility: hidden;
+}
+
+.honeypot {
+  position: fixed;
+  inset-inline-start: -9999px;
+  inset-block-start: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
 }

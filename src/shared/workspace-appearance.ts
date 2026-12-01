@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 const defaults = {
   theme: "light",
@@ -75,4 +76,50 @@ export function setWorkspaceAppearance(key: keyof Appearance, value: string) {
 
 export function useWorkspaceAppearance() {
   return useSyncExternalStore(subscribe, snapshot, () => defaults);
+}
+
+export function revealTheme(
+  trigger: HTMLElement | null | undefined,
+  apply: () => void,
+) {
+  if (typeof document === "undefined" || typeof window === "undefined") {
+    apply();
+    return;
+  }
+  const doc = document as Document & {
+    startViewTransition?: (update: () => void) => { ready: Promise<void> };
+  };
+  const reduced =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  if (!doc.startViewTransition || reduced || !trigger) {
+    apply();
+    return;
+  }
+  const { x, y, width, height } = trigger.getBoundingClientRect();
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const radius = Math.hypot(
+    Math.max(cx, window.innerWidth - cx),
+    Math.max(cy, window.innerHeight - cy),
+  );
+  const view = doc.startViewTransition(() => {
+    flushSync(apply);
+  });
+  view.ready
+    .then(() => {
+      document.documentElement.animate?.(
+        {
+          clipPath: [
+            `circle(0px at ${cx}px ${cy}px)`,
+            `circle(${radius}px at ${cx}px ${cy}px)`,
+          ],
+        },
+        {
+          duration: 290,
+          easing: "ease-out",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    })
+    .catch(() => {});
 }

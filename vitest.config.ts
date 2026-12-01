@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Let jsdom provide browser storage without Node's experimental global.
+    poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
   },

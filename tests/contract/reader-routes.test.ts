@@ -87,3 +87,121 @@ it("rechecks previously visited public routes before rendering private metadata 
     send.mockRestore();
   }
 });
+
+it("accepts percent-encoded @ handles passed by Next.js dynamic route params", async () => {
+  const fetcher = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) => {
+      const path = url instanceof URL ? url.pathname : String(url);
+      if (path.endsWith("/posts/sample-post")) {
+        return Response.json({
+          state: "public",
+          handle: "fieldnotes",
+          authorName: "Field Notes",
+          slug: "sample-post",
+          title: "Sample post",
+          description: "Summary",
+          firstPublishedAt: "2026-11-30T00:00:00Z",
+          coverAssetId: null,
+          canonicalUrl: "http://localhost:3000/@fieldnotes/sample-post",
+          readerThemeCode: 2,
+          wide: false,
+          tags: [],
+          blocks: [{ id: "b1", type: "text", text: "Hello" }],
+        });
+      }
+      return Response.json({
+        state: "public",
+        profile: {
+          handle: "fieldnotes",
+          name: "Field Notes",
+          bio: "",
+          profileImageAssetId: null,
+          wallCoverAssetId: null,
+        },
+        total: 1,
+        featured: [],
+        posts: [],
+        tags: [],
+        cursor: null,
+      });
+    });
+  try {
+    const wall = await WallPage({
+      params: Promise.resolve({ authorHandle: "%40fieldnotes" }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(wall.type).not.toBe(ReaderMessage);
+
+    const article = await ArticlePage({
+      params: Promise.resolve({
+        authorHandle: "%40fieldnotes",
+        blogSlug: "sample-post",
+      }),
+    });
+    expect(article.type).not.toBe(ReaderMessage);
+
+    expect(await readWall("%2540fieldnotes")).toEqual({ state: "missing" });
+  } finally {
+    fetcher.mockRestore();
+  }
+});
+
+it("accepts percent-encoded @ handles passed by Next.js dynamic route params", async () => {
+  const fetcher = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) => {
+      const path = url instanceof URL ? url.pathname : String(url);
+      if (path.endsWith("/posts/sample-post")) {
+        return Response.json({
+          state: "public",
+          handle: "fieldnotes",
+          authorName: "Field Notes",
+          slug: "sample-post",
+          title: "Sample post",
+          description: "Summary",
+          firstPublishedAt: "2026-11-30T00:00:00Z",
+          coverAssetId: null,
+          canonicalUrl: "http://localhost:3000/@fieldnotes/sample-post",
+          readerThemeCode: 2,
+          wide: false,
+          tags: [],
+          blocks: [{ id: "b1", type: "text", text: "Hello" }],
+        });
+      }
+      return Response.json({
+        state: "public",
+        profile: {
+          handle: "fieldnotes",
+          name: "Field Notes",
+          bio: "",
+          profileImageAssetId: null,
+          wallCoverAssetId: null,
+        },
+        total: 1,
+        featured: [],
+        posts: [],
+        tags: [],
+        cursor: null,
+      });
+    });
+  try {
+    const wall = await WallPage({
+      params: Promise.resolve({ authorHandle: "%40fieldnotes" }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(wall.type).not.toBe(ReaderMessage);
+
+    const article = await ArticlePage({
+      params: Promise.resolve({
+        authorHandle: "%40fieldnotes",
+        blogSlug: "sample-post",
+      }),
+    });
+    expect(article.type).not.toBe(ReaderMessage);
+
+    expect(await readWall("%2540fieldnotes")).toEqual({ state: "missing" });
+  } finally {
+    fetcher.mockRestore();
+  }
+});

@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
 import { Canvas } from "@/features/canvas/Canvas";
-import { quarkusFetch } from "@/shared/server/quarkus";
+import type { Post } from "@/features/posts/posts";
+import { quarkusRead } from "@/shared/server/quarkus";
 import { uuid } from "@/shared/server/signed-token";
 
 export default async function CanvasPage({
@@ -9,25 +10,28 @@ export default async function CanvasPage({
   searchParams,
 }: {
   params: Promise<{ postId: string }>;
-  searchParams: Promise<{ preview?: string; publish?: string }>;
+  searchParams: Promise<{ preview?: string; publish?: string; tour?: string }>;
 }) {
   const { postId } = await params;
   if (!uuid.test(postId)) notFound();
   const profile = await currentAuthor();
   if (!profile?.sampleCompleted) redirect("/onboarding");
-  const response = await quarkusFetch("/api/v1/me/posts/" + postId, {
-    authorId: profile.id,
-  });
-  if (response.status === 404) notFound();
-  if (!response.ok) throw new Error("Could not load draft");
+  const { status, data } = await quarkusRead<Post>(
+    "/api/v1/me/posts/" + postId,
+    profile.id,
+    "canvas_load",
+  );
+  if (status === 404) notFound();
+  if (!data) throw new Error("Could not load draft");
   const resolved = await searchParams;
   return (
     <Canvas
       key={postId}
-      post={await response.json()}
+      post={data}
       authorHandle={profile.handle}
       previewLive={resolved.preview === "live"}
       openPublish={resolved.publish === "1"}
+      startTour={resolved.tour === "1"}
     />
   );
 }

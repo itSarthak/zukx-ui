@@ -121,3 +121,46 @@ it("maps remote errors safely and drops client identity headers", async () => {
     false,
   );
 });
+
+it("logs server-rendered read failures using only safe diagnostic fields", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const correlationId = "14e15aff-1772-4e16-8488-cc0eb340dd8a";
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json(
+        { details: { token: "raw token" } },
+        {
+          status: 403,
+          headers: { "x-correlation-id": correlationId },
+        },
+      ),
+    )
+    .mockRejectedValueOnce(new Error("raw credential"));
+  vi.stubGlobal("fetch", send);
+  try {
+    const { quarkusRead } = await import("@/shared/server/quarkus");
+    await expect(
+      quarkusRead("/api/v1/me", authorId, "current_author"),
+    ).resolves.toEqual({ status: 403, data: null });
+    await expect(
+      quarkusRead("/api/v1/me/posts", authorId, "posts_list"),
+    ).resolves.toEqual({ status: 502, data: null });
+    expect(warn.mock.calls).toEqual([
+      [
+        "application_request_failed",
+        { operation: "current_author", code: "FORBIDDEN", correlationId },
+      ],
+      [
+        "application_request_failed",
+        {
+          operation: "posts_list",
+          code: "BACKEND_UNAVAILABLE",
+          correlationId: expect.stringMatching(/^[\da-f-]{36}$/),
+        },
+      ],
+    ]);
+  } finally {
+    warn.mockRestore();
+  }
+});

@@ -40,6 +40,7 @@ it("uses the public wall links and keeps the authored description separate from 
   expect(
     screen.getByRole("heading", { name: "Alex Morgan" }),
   ).toBeInTheDocument();
+  expect(screen.getAllByText("@fieldnotes").length).toBeGreaterThanOrEqual(1);
   expect(screen.getAllByText("Author description")).toHaveLength(2);
   expect(screen.getByText("Derived excerpt")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Writing" })).toHaveAttribute(
@@ -49,7 +50,7 @@ it("uses the public wall links and keeps the authored description separate from 
 });
 
 it("shows an outline with three headings, a fallback subtitle and scoped tag links", () => {
-  render(
+  const { container } = render(
     <Article
       article={{
         ...post,
@@ -78,4 +79,7 @@ it("shows an outline with three headings, a fallback subtitle and scoped tag lin
     "href",
     "/@fieldnotes?tag=writing",
   );
+  const header = container.querySelector("header");
+  const lastHeaderButton = header?.querySelector("button:last-child");
+  expect(lastHeaderButton).toHaveAttribute("aria-label", "Use dark theme");
 });

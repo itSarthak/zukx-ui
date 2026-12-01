@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { AuthorWall } from "@/features/reader/AuthorWall";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
-import { readWall } from "@/features/reader/reader-api";
+import { decodeHandleParam, readWall } from "@/features/reader/reader-api";
 import { wallPath } from "@/features/reader/reader-links";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,10 @@ async function data({ params, searchParams }: Props) {
   const [{ authorHandle }, query] = await Promise.all([params, searchParams]);
   const tag = typeof query.tag === "string" ? query.tag : undefined;
   const cursor = typeof query.cursor === "string" ? query.cursor : undefined;
-  return { wall: await load(authorHandle, tag, cursor), tag };
+  return {
+    wall: await load(decodeHandleParam(authorHandle), tag, cursor),
+    tag,
+  };
 }
 
 export async function generateMetadata(props: Props) {

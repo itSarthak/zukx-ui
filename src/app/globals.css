@@ -1,2 +1,232 @@
 @import "tailwindcss";
+@import "driver.js/dist/driver.css";
 @import "../shared/styles/designTokens.css";
+@import "../shared/styles/shimmer-button.css";
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Slide top-right Sonner notifications in from the right and out to the right */
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"] {
+  --x: translateX(calc(100% + 24px));
+  --y: translateY(0);
+  transform: var(--x) var(--y);
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-mounted="true"] {
+  --x: translateX(0);
+  --y: translateY(0);
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-mounted="true"][data-expanded="true"] {
+  --x: translateX(0);
+  --y: translateY(calc(var(--lift) * var(--offset)));
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-expanded="false"][data-front="false"] {
+  --x: translateX(0);
+  --y: translateY(calc(var(--lift-amount) * var(--toasts-before)))
+    scale(calc(-1 * var(--scale)));
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+  --x: translateX(calc(100% + 24px));
+  --y: translateY(0);
+  opacity: 0;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="true"] {
+  --x: translateX(calc(100% + 24px));
+  --y: translateY(calc(var(--lift) * var(--offset)));
+  opacity: 0;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="false"] {
+  --x: translateX(calc(100% + 24px));
+  opacity: 0;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="top"][data-x-position="right"][data-swiping="true"] {
+  transform: var(--x) var(--y) translateY(var(--swipe-amount-y, 0px))
+    translateX(var(--swipe-amount-x, 0px));
+}
+
+[data-outline-arrived="true"] {
+  animation: zukx-outline-arrive 950ms var(--zukx-ease-standard, ease-out);
+  border-radius: var(--zukx-radius-control, 6px);
+}
+
+@keyframes zukx-outline-arrive {
+  0% {
+    background-color: color-mix(
+      in srgb,
+      var(--zukx-color-primary, #215942) 18%,
+      transparent
+    );
+    box-shadow: -3px 0 0 var(--zukx-color-primary, #215942);
+  }
+  35% {
+    background-color: color-mix(
+      in srgb,
+      var(--zukx-color-primary, #215942) 12%,
+      transparent
+    );
+    box-shadow: -3px 0 0 var(--zukx-color-primary, #215942);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-outline-arrived="true"] {
+    animation: none !important;
+  }
+}
+
+/* Spotlight Product Tour (driver.js) ZUKX theme */
+.driver-popover.zukx-driver-popover {
+  min-width: 280px;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 16px 18px;
+  border: 1px solid var(--zukx-color-border, #d7e2db);
+  border-radius: var(--zukx-radius-popover, 12px);
+  background: var(--zukx-color-surface, #ffffff);
+  color: var(--zukx-color-foreground, #182520);
+  box-shadow: var(--zukx-shadow-overlay, 0 18px 44px rgb(0 0 0 / 0.22));
+  font-family: inherit;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-title {
+  padding-right: 26px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--zukx-color-foreground, #182520);
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-description {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--zukx-color-muted, #516159);
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-close-btn {
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--zukx-color-muted, #516159);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-close-btn:hover,
+.driver-popover.zukx-driver-popover .driver-popover-close-btn:focus-visible {
+  background: var(--zukx-color-selected, #e7efe9);
+  color: var(--zukx-color-foreground, #182520);
+  outline: 2px solid var(--zukx-color-focus, #215942);
+  outline-offset: 1px;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-footer {
+  margin-top: 16px;
+  gap: 10px;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-progress-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--zukx-color-muted, #516159);
+  white-space: nowrap;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-navigation-btns {
+  gap: 6px;
+}
+
+.driver-popover.zukx-driver-popover
+  .driver-popover-navigation-btns
+  button
+  + button {
+  margin-inline-start: 0;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-footer-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--zukx-color-border, #d7e2db);
+  border-radius: var(--zukx-radius-control, 6px);
+  background: var(--zukx-color-surface, #ffffff);
+  color: var(--zukx-color-foreground, #182520);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-footer-btn:hover,
+.driver-popover.zukx-driver-popover .driver-popover-footer-btn:focus-visible {
+  background: var(--zukx-color-selected, #e7efe9);
+  outline: 2px solid var(--zukx-color-focus, #215942);
+  outline-offset: 1px;
+}
+
+.driver-popover.zukx-driver-popover .zukx-driver-skip-btn {
+  border-color: transparent;
+  color: var(--zukx-color-muted, #516159);
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-next-btn {
+  border-color: transparent;
+  background: var(--zukx-color-primary, #215942);
+  color: var(--zukx-color-on-primary, #ffffff);
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-next-btn:hover,
+.driver-popover.zukx-driver-popover .driver-popover-next-btn:focus-visible {
+  background: color-mix(in srgb, var(--zukx-color-primary, #215942) 88%, #000);
+  color: var(--zukx-color-on-primary, #ffffff);
+}
+
+.driver-popover.zukx-driver-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--zukx-color-surface, #ffffff);
+}
+.driver-popover.zukx-driver-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--zukx-color-surface, #ffffff);
+}
+.driver-popover.zukx-driver-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--zukx-color-surface, #ffffff);
+}
+.driver-popover.zukx-driver-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--zukx-color-surface, #ffffff);
+}

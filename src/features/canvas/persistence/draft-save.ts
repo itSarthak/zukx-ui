@@ -139,6 +139,7 @@ function patch(previous: Draft, next: Draft): DraftPatch {
 export class DraftSaver {
   private base: SavedDraft;
   private latest: SavedDraft | null = null;
+  private loadingNewer = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private inFlight: Promise<boolean> | null = null;
   private listeners = new Set<() => void>();
@@ -196,7 +197,10 @@ export class DraftSaver {
   private schedule() {
     clearTimeout(this.timer);
     this.timer = setTimeout(
-      () => void this.flush(),
+      () => {
+        // The acknowledged write schedules any edits that arrived while it ran.
+        if (!this.inFlight) void this.flush();
+      },
       Math.max(0, this.dueAt - Date.now()),
     );
   }
@@ -272,11 +276,12 @@ export class DraftSaver {
   }
 
   async refresh() {
-    if (this.inFlight || this.state.recovery) return;
+    if (this.inFlight || this.loadingNewer || this.state.recovery) return;
     try {
       const latest = await this.transport.load();
       if (
         this.inFlight ||
+        this.loadingNewer ||
         this.state.recovery ||
         latest.revision <= this.base.revision
       )
@@ -303,12 +308,28 @@ export class DraftSaver {
     return this.start(this.base.revision, "PATCH");
   }
 
-  loadNewer() {
-    if (this.latest && !this.inFlight) this.accept(this.latest);
+  async loadNewer(): Promise<boolean> {
+    if (!this.latest || this.inFlight || this.loadingNewer) return false;
+    this.loadingNewer = true;
+    try {
+      const saved = await this.transport.load();
+      if (!this.latest || saved.revision < this.latest.revision) return false;
+      this.accept(saved);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.loadingNewer = false;
+    }
   }
 
   keepLocal(): Promise<boolean> {
-    if (!this.latest || this.inFlight || this.state.readOnly)
+    if (
+      !this.latest ||
+      this.inFlight ||
+      this.loadingNewer ||
+      this.state.readOnly
+    )
       return Promise.resolve(false);
     return this.start(this.latest.revision, "PUT");
   }

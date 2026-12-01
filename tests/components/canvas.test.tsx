@@ -126,7 +126,7 @@ it("pairs every Edit, Format, Tools and Help command with an icon", () => {
     ["Edit", ["Undo edit", "Redo edit"]],
     ["Format", ["Bold", "Italic", "Inline code", "Link"]],
     ["Tools", ["Post outline"]],
-    ["Help", ["Show shortcuts"]],
+    ["Help", ["Show shortcuts", "Product tour", "Features"]],
   ] as const) {
     const trigger = screen.getByRole("button", { name: menu });
     fireEvent.click(trigger);
@@ -739,7 +739,7 @@ it("tracks standard and wide outline visibility separately and jumps to indented
   const scroll = vi.fn();
   Object.defineProperty(target, "scrollIntoView", { value: scroll });
   fireEvent.click(jump);
-  expect(scroll).toHaveBeenCalledWith({ block: "start" });
+  expect(scroll).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
   expect(outline()).toBeNull();
   await waitFor(() => expect(field).toHaveFocus());
   fireEvent.click(screen.getByLabelText("Appearance"));
@@ -1087,4 +1087,58 @@ it("creates the first body block from the title and lets textareas insert native
   const code = screen.getByRole("textbox", { name: "Code block" });
   expect(fireEvent.keyDown(code, { key: "Enter" })).toBe(true);
   expect(screen.getAllByRole("textbox")).toHaveLength(2);
+});
+
+it.each([
+  ["", "plain", "plain"],
+  ["<p><u>marked</u></p>", "marked", "<u>marked</u>"],
+])(
+  "retains surrounding inline marks during paste (%s)",
+  (html, plain, markup) => {
+    render(
+      <Canvas
+        post={{
+          ...postFixture,
+          blocks: [
+            {
+              id: "formatted",
+              type: "text",
+              text: "Left middle right",
+              richText: "<strong>Left</strong> middle <em>right</em>",
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.focus(screen.getByText("Left"));
+    const field = screen.getByRole("textbox", {
+      name: "Text",
+    }) as HTMLTextAreaElement;
+    field.setSelectionRange(5, 11);
+    fireEvent.paste(field, {
+      clipboardData: {
+        files: [],
+        getData: (type: string) => (type === "text/html" ? html : plain),
+      },
+    });
+    expect(field).toHaveValue("Left " + plain + " right");
+    fireEvent.blur(field);
+    expect(screen.getByText("Left").parentElement?.innerHTML).toBe(
+      "<strong>Left</strong> " + markup + " <em>right</em>",
+    );
+  },
+);
+
+it("returns focus to the File trigger after closing the PDF print preview", async () => {
+  vi.spyOn(window, "print").mockImplementation(() => {});
+  render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
+  const opener = screen.getByRole("button", { name: "File" });
+  fireEvent.click(opener);
+  fireEvent.mouseEnter(screen.getByRole("button", { name: "Download" }));
+  const pdf = screen.getByRole("button", { name: "PDF" });
+  pdf.focus();
+  fireEvent.click(pdf);
+  const dialog = await screen.findByRole("dialog", { name: "Reader preview" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  expect(opener).toHaveFocus();
 });

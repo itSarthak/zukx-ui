@@ -13,7 +13,7 @@ const routes: Record<string, readonly string[]> = {
   "": ["GET"],
   onboarding: ["PATCH"],
   "onboarding/sample-complete": ["POST"],
-  handle: ["POST"],
+  handle: ["GET", "POST"],
   profile: ["PATCH"],
   visibility: ["PATCH"],
   posts: ["GET", "POST"],

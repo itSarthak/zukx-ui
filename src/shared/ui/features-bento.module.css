@@ -1,0 +1,683 @@
+.bentoDialog {
+  width: min(1040px, calc(100vw - 24px));
+  max-height: min(92dvh, 840px);
+}
+
+.bentoDialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bentoDialog[open] > :first-child {
+  flex-shrink: 0;
+}
+
+.scrollViewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  background: var(--zukx-color-background);
+}
+
+.content {
+  position: relative;
+  padding: 20px;
+  background:
+    radial-gradient(
+      circle at 12% 14%,
+      color-mix(in srgb, var(--zukx-color-primary) 12%, transparent),
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 86% 18%,
+      color-mix(in srgb, #7c9cf5 18%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 82% 88%,
+      color-mix(in srgb, #f5b97c 16%, transparent),
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 18% 85%,
+      color-mix(in srgb, #a992f7 13%, transparent),
+      transparent 42%
+    ),
+    var(--zukx-color-background);
+}
+
+.bentoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(84px, auto));
+  gap: 14px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  contain: layout style paint;
+  padding: 18px;
+  border: 1px solid
+    color-mix(in srgb, var(--zukx-color-border) 72%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--zukx-color-surface) 96%, transparent);
+  color: var(--zukx-color-foreground);
+  box-shadow: 0 6px 18px color-mix(in srgb, #000 5%, transparent);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(
+    in srgb,
+    var(--zukx-color-primary) 34%,
+    var(--zukx-color-border)
+  );
+}
+
+/* Exact 4x6 Asymmetric Modular Bento Grid */
+.wireframeCard {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+
+.recoveryCard {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.metricCard {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.gaugeCard {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+}
+
+.heroCard {
+  grid-column: 2 / span 2;
+  grid-row: 3 / span 2;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 26px;
+}
+
+.snapshotCard {
+  grid-column: 4;
+  grid-row: 3 / span 2;
+}
+
+.canvasCard {
+  grid-column: 1;
+  grid-row: 4 / span 3;
+}
+
+.paletteHubCard {
+  grid-column: 2;
+  grid-row: 5 / span 2;
+  align-items: center;
+  justify-content: center;
+}
+
+.blocksWideCard {
+  grid-column: 3 / span 2;
+  grid-row: 5 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.cardCopy {
+  display: grid;
+  gap: 5px;
+}
+
+.cardCopy h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cardCopy p {
+  margin: 0;
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* Mini Wireframe Browser (Write / Preview / Skip) */
+.wireframeStage {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 12px;
+  background: var(--zukx-color-subtle);
+}
+
+.wireframeChrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.trafficDots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.trafficDots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: block;
+}
+
+.flowTabs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 999px;
+  background: var(--zukx-color-surface);
+  gap: 2px;
+}
+
+.flowTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zukx-color-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.flowTab[aria-selected="true"] {
+  background: var(--zukx-color-primary);
+  color: var(--zukx-color-on-primary);
+}
+
+.flowTab:focus-visible,
+.tourCta:focus-visible,
+.interactivePill:focus-visible,
+.hubNode:focus-visible {
+  outline: 2px solid var(--zukx-color-focus);
+  outline-offset: 2px;
+}
+
+.wireframeCanvas {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 9px;
+  background: var(--zukx-color-surface);
+  border: 1px solid
+    color-mix(in srgb, var(--zukx-color-border) 70%, transparent);
+}
+
+.wireframeSkeletonRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.wireframeTile {
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-subtle);
+  position: relative;
+  overflow: hidden;
+}
+
+.wireframeTile::after {
+  content: "";
+  position: absolute;
+  inset: auto 4px 4px;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zukx-color-primary) 35%, transparent);
+}
+
+.wireframeSplit {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.wireframeThumb {
+  width: 44px;
+  height: 38px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--zukx-color-border);
+}
+
+.wireframeThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wireframeLines {
+  display: grid;
+  gap: 5px;
+}
+
+.wireframeLines i {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zukx-color-border) 85%, transparent);
+}
+
+.wireframeLines i:first-child {
+  width: 82%;
+  background: color-mix(in srgb, var(--zukx-color-primary) 26%, transparent);
+}
+
+.wireframeLines i:last-child {
+  width: 58%;
+}
+
+/* Soft Corner Icon Art */
+.iconEmblemTopRight {
+  display: flex;
+  justify-content: flex-end;
+  color: color-mix(in srgb, var(--zukx-color-primary) 52%, transparent);
+}
+
+.card:hover .iconEmblemTopRight {
+  color: var(--zukx-color-primary);
+}
+
+/* Metric + Circular Avatar Strip */
+.metricTop {
+  display: grid;
+  gap: 4px;
+}
+
+.metricTitle {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--zukx-color-muted);
+}
+
+.metricValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.metricNumber {
+  font-size: 2.35rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: color-mix(
+    in srgb,
+    var(--zukx-color-foreground) 40%,
+    var(--zukx-color-muted)
+  );
+}
+
+.metricDelta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--zukx-color-success);
+}
+
+.avatarStack {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.avatarCircle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid var(--zukx-color-surface);
+  box-shadow: 0 2px 6px color-mix(in srgb, #000 12%, transparent);
+  margin-inline-start: -8px;
+  transition: transform 180ms ease;
+}
+
+.avatarCircle:first-child {
+  margin-inline-start: 0;
+}
+
+.card:hover .avatarCircle {
+  transform: translateY(-1px);
+}
+
+.avatarCircle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Gauge Card */
+.gaugeWrap {
+  display: grid;
+  place-items: center;
+  padding-top: 2px;
+}
+
+.gaugeSvg {
+  width: 128px;
+  height: 70px;
+  overflow: visible;
+}
+
+.gaugeNeedle {
+  transform-origin: 64px 62px;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gaugeCard:hover .gaugeNeedle,
+.gaugeCard[data-boosted="true"] .gaugeNeedle {
+  transform: rotate(38deg);
+}
+
+/* Center Hero Card */
+.heroArcs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.heroInner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--zukx-color-muted);
+}
+
+.heroInner h3 {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 780;
+}
+
+.heroInner p {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--zukx-color-muted);
+  font-size: 0.84rem;
+  line-height: 1.48;
+}
+
+.tourCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--zukx-color-primary);
+  color: var(--zukx-color-on-primary);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tourCta:hover {
+  filter: brightness(1.06);
+}
+
+/* Snapshot Toggle Card */
+.interactivePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--zukx-color-border);
+  border-radius: 999px;
+  background: var(--zukx-color-subtle);
+  color: var(--zukx-color-foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.interactivePill[data-active="true"] {
+  border-color: transparent;
+  background: var(--zukx-color-selected);
+  color: var(--zukx-color-primary);
+}
+
+/* Orbital Canvas Card */
+.orbitalStage {
+  display: grid;
+  place-items: center;
+  height: 122px;
+}
+
+.orbitalSvg {
+  width: 146px;
+  height: 112px;
+  color: color-mix(in srgb, var(--zukx-color-primary) 36%, transparent);
+  transition: transform 500ms ease;
+}
+
+.canvasCard:hover .orbitalSvg {
+  transform: rotate(12deg) scale(1.03);
+}
+
+/* Palette Hub Radial Ring */
+.hubRing {
+  position: relative;
+  width: 162px;
+  height: 146px;
+  display: grid;
+  place-items: center;
+}
+
+.hubCenter {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--zukx-color-primary);
+  color: var(--zukx-color-on-primary);
+  box-shadow: 0 6px 16px
+    color-mix(in srgb, var(--zukx-color-primary) 34%, transparent);
+  z-index: 2;
+}
+
+.hubNode {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid var(--zukx-color-surface);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 8px color-mix(in srgb, #000 14%, transparent);
+  transition: transform 160ms ease;
+}
+
+.hubNode:hover,
+.hubNode[aria-pressed="true"] {
+  transform: scale(1.14);
+}
+
+.hubCaption {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--zukx-color-muted);
+  text-align: center;
+}
+
+/* Bottom Wide Floating Cards */
+.floatingDeck {
+  position: relative;
+  height: 132px;
+  display: grid;
+  place-items: center;
+}
+
+.miniBlockCard {
+  position: absolute;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--zukx-color-border);
+  background: var(--zukx-color-surface);
+  box-shadow: 0 6px 18px color-mix(in srgb, #000 8%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.miniBlockA {
+  top: 10px;
+  left: 8px;
+  transform: rotate(-7deg);
+}
+
+.miniBlockB {
+  top: 46px;
+  left: 54px;
+  transform: rotate(4deg);
+  color: var(--zukx-color-primary);
+}
+
+.miniBlockC {
+  bottom: 10px;
+  right: 12px;
+  transform: rotate(-4deg);
+}
+
+.miniBlockD {
+  top: 14px;
+  right: 18px;
+  transform: rotate(8deg);
+}
+
+.blocksWideCard:hover .miniBlockA {
+  transform: rotate(-10deg) translate(-4px, -2px);
+}
+.blocksWideCard:hover .miniBlockB {
+  transform: rotate(2deg) translateY(-3px);
+}
+.blocksWideCard:hover .miniBlockC {
+  transform: rotate(-2deg) translate(3px, 2px);
+}
+.blocksWideCard:hover .miniBlockD {
+  transform: rotate(11deg) translate(4px, -2px);
+}
+
+@media (max-width: 920px) {
+  .bentoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .wireframeCard,
+  .recoveryCard,
+  .metricCard,
+  .gaugeCard,
+  .snapshotCard,
+  .canvasCard,
+  .paletteHubCard {
+    grid-column: span 1;
+    grid-row: auto;
+  }
+  .heroCard,
+  .blocksWideCard {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .bentoDialog {
+    width: calc(100vw - 12px);
+    max-height: 94dvh;
+  }
+  .content {
+    padding: 12px;
+  }
+  .bentoGrid {
+    grid-template-columns: 1fr;
+  }
+  .wireframeCard,
+  .recoveryCard,
+  .metricCard,
+  .gaugeCard,
+  .heroCard,
+  .snapshotCard,
+  .canvasCard,
+  .paletteHubCard,
+  .blocksWideCard {
+    grid-column: span 1;
+  }
+  .blocksWideCard {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .gaugeNeedle,
+  .orbitalSvg,
+  .hubNode,
+  .miniBlockCard,
+  .avatarCircle {
+    transition: none;
+  }
+  .card:hover,
+  .blocksWideCard:hover .miniBlockCard,
+  .canvasCard:hover .orbitalSvg {
+    transform: none;
+  }
+}

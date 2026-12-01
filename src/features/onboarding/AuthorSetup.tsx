@@ -1,11 +1,43 @@
 "use client";
 
-import { Link2, Lock } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FirstPostDemo } from "./FirstPostDemo";
-import { saveProfile, type AuthorProfile } from "./profile";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Link2,
+  Loader2,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { markProductTourPending } from "@/shared/ui/product-tour";
+import {
+  checkHandleAvailability,
+  saveProfile,
+  type AuthorProfile,
+} from "./profile";
 import { SetupFrame } from "./SetupFrame";
 import styles from "./setup.module.css";
+
+const HANDLE_PATTERN = /^[a-z][a-z0-9-]{2,29}$/;
+const HANDLE_CHECK_DEBOUNCE_MS = 350;
+
+type HandleCheckState =
+  | { status: null; handle: string }
+  | { status: "available"; handle: string }
+  | { status: "unavailable"; handle: string }
+  | { status: "invalid"; handle: string; message: string };
+
+function handleFormatError(value: string): string {
+  if (!/^[a-z]/.test(value)) {
+    return "Start your handle with a letter.";
+  }
+  return "Use 3–30 letters, numbers, or hyphens, starting with a letter.";
+}
 
 const steps = [
   [
@@ -39,23 +71,114 @@ const uses = [
 export function AuthorSetup({
   profile,
   wallOrigin,
+  onComplete = (path) => window.location.assign(path),
 }: {
   profile: AuthorProfile;
   wallOrigin: string;
+  onComplete?: (path: string) => void;
 }) {
   const [step, setStep] = useState(profile.setupStep);
   const [firstName, setFirstName] = useState(profile.firstName ?? "");
   const [lastName, setLastName] = useState(profile.lastName ?? "");
   const [referralSource, setReferral] = useState(profile.referralSource ?? "");
   const [selected, setSelected] = useState(profile.intendedUseCodes);
-  const [handle, setHandle] = useState("");
+  const [handle, setHandle] = useState(profile.handle ?? "");
+  const [handleCheck, setHandleCheck] = useState<HandleCheckState | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [finishingError, setFinishingError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const handleField = useRef<HTMLInputElement>(null);
+  const autoCompleting = useRef(false);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const availabilityAbort = useRef<AbortController | null>(null);
   const normalizedHandle = handle.trim().toLowerCase();
 
   useEffect(() => heading.current?.focus(), [step]);
+
+  useEffect(() => {
+    clearTimeout(debounceTimer.current);
+    availabilityAbort.current?.abort();
+
+    if (step !== 3 || !normalizedHandle || saving) return;
+
+    const candidate = normalizedHandle;
+    debounceTimer.current = setTimeout(() => {
+      if (!HANDLE_PATTERN.test(candidate)) {
+        setHandleCheck({
+          status: "invalid",
+          handle: candidate,
+          message: handleFormatError(candidate),
+        });
+        return;
+      }
+
+      const controller = new AbortController();
+      availabilityAbort.current = controller;
+      void checkHandleAvailability(candidate, controller.signal)
+        .then((available) => {
+          if (controller.signal.aborted) return;
+          setHandleCheck({
+            status: available ? "available" : "unavailable",
+            handle: candidate,
+          });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setHandleCheck({ status: null, handle: candidate });
+          }
+        });
+    }, HANDLE_CHECK_DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(debounceTimer.current);
+      availabilityAbort.current?.abort();
+    };
+  }, [normalizedHandle, saving, step]);
+
+  const finishSetup = useCallback(
+    async (claimedHandle?: string | null) => {
+      setSaving(true);
+      setFinishingError(false);
+      try {
+        await saveProfile("onboarding/sample-complete", "POST");
+        markProductTourPending(claimedHandle);
+        onComplete("/posts?tour=1");
+      } catch {
+        setFinishingError(true);
+        setSaving(false);
+      }
+    },
+    [onComplete],
+  );
+
+  useEffect(() => {
+    if (step < 4 || autoCompleting.current) return;
+    autoCompleting.current = true;
+    void finishSetup(profile.handle ?? normalizedHandle);
+  }, [finishSetup, normalizedHandle, profile.handle, step]);
+
+  const handleStatusState =
+    step === 3 && normalizedHandle && !saving && !error
+      ? handleCheck?.handle === normalizedHandle
+        ? handleCheck.status
+        : "checking"
+      : null;
+  const handleStatusText =
+    handleStatusState === "checking"
+      ? "Checking availability…"
+      : handleStatusState === "available"
+        ? `@${normalizedHandle} is available.`
+        : handleStatusState === "unavailable"
+          ? `@${normalizedHandle} is unavailable.`
+          : handleStatusState === "invalid" && handleCheck?.status === "invalid"
+            ? handleCheck.message
+            : "";
+
+  const handleUnavailableForInput = handleStatusState === "unavailable";
+  const handleInvalidForInput = handleStatusState === "invalid";
 
   async function advance(skip = false) {
     setError("");
@@ -63,13 +186,20 @@ export function AuthorSetup({
       setError("Enter your first name and how you heard about ZUKX.");
       return;
     }
-    if (step === 3 && !/^[a-z][a-z0-9-]{2,29}$/.test(normalizedHandle)) {
+    if (step === 3 && !HANDLE_PATTERN.test(normalizedHandle)) {
       setError(
         "Enter 3–30 letters, numbers, or hyphens, starting with a letter.",
       );
       handleField.current?.focus();
       return;
     }
+    if (step === 3 && handleUnavailableForInput) {
+      handleField.current?.focus();
+      return;
+    }
+    clearTimeout(debounceTimer.current);
+    availabilityAbort.current?.abort();
+    setHandleCheck(null);
     setSaving(true);
     try {
       if (step === 1) {
@@ -79,14 +209,18 @@ export function AuthorSetup({
           lastName,
           referralSource,
         });
+        setStep(step + 1);
       } else if (step === 2) {
         const intendedUseCodes = skip ? [] : selected;
         await saveProfile("onboarding", "PATCH", { step, intendedUseCodes });
         setSelected(intendedUseCodes);
+        setStep(step + 1);
       } else {
         await saveProfile("handle", "POST", { handle: normalizedHandle });
+        autoCompleting.current = true;
+        setStep(4);
+        await finishSetup(normalizedHandle);
       }
-      setStep(step + 1);
     } catch (status) {
       setError(
         status === 409 && step === 3
@@ -104,10 +238,45 @@ export function AuthorSetup({
     void advance();
   }
 
-  if (step >= 4)
+  if (step >= 4) {
     return (
-      <FirstPostDemo onComplete={(path) => window.location.assign(path)} />
+      <SetupFrame>
+        <main className={styles.shell}>
+          <div className={styles.intros}>
+            <h1 id="setup-heading" ref={heading} tabIndex={-1}>
+              {finishingError
+                ? "Finish setting up your workspace"
+                : "Preparing your workspace…"}
+            </h1>
+            <p>
+              {finishingError
+                ? "Your handle is saved. Retry to open your dashboard and start the guided tour."
+                : "Taking you to your dashboard for a quick guided tour."}
+            </p>
+          </div>
+          {finishingError && (
+            <div className={styles.card}>
+              <p className={styles.error} role="alert">
+                We couldn’t finish workspace setup. Try again.
+              </p>
+              <footer className={styles.actions}>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  disabled={saving}
+                  onClick={() =>
+                    void finishSetup(profile.handle ?? normalizedHandle)
+                  }
+                >
+                  Try again
+                </button>
+              </footer>
+            </div>
+          )}
+        </main>
+      </SetupFrame>
     );
+  }
 
   return (
     <SetupFrame>
@@ -215,8 +384,19 @@ export function AuthorSetup({
             {step === 3 && (
               <>
                 <label htmlFor="setup-handle">Handle</label>
-                <div className={styles.handle}>
-                  <span aria-hidden="true">@</span>
+                <div
+                  className={styles.handle}
+                  data-invalid={
+                    Boolean(
+                      error ||
+                        handleUnavailableForInput ||
+                        handleInvalidForInput,
+                    ) || undefined
+                  }
+                >
+                  <span className={styles.handlePrefix} aria-hidden="true">
+                    @
+                  </span>
                   <input
                     id="setup-handle"
                     ref={handleField}
@@ -226,13 +406,84 @@ export function AuthorSetup({
                     autoCapitalize="none"
                     autoComplete="off"
                     spellCheck={false}
-                    aria-describedby="handle-hint handle-note"
-                    aria-invalid={!!error}
+                    aria-describedby={
+                      handleStatusState
+                        ? "handle-hint handle-status-tip handle-note"
+                        : "handle-hint handle-note"
+                    }
+                    aria-invalid={
+                      Boolean(
+                        error ||
+                          handleUnavailableForInput ||
+                          handleInvalidForInput,
+                      ) || undefined
+                    }
                     onChange={(event) => {
-                      setHandle(event.target.value);
+                      const field = event.currentTarget;
+                      const lowercase = field.value.replace(
+                        /[A-Z]/g,
+                        (letter) => letter.toLowerCase(),
+                      );
+                      if (field.value !== lowercase) {
+                        const {
+                          selectionStart,
+                          selectionEnd,
+                          selectionDirection,
+                        } = field;
+                        field.value = lowercase;
+                        field.setSelectionRange(
+                          selectionStart,
+                          selectionEnd,
+                          selectionDirection ?? undefined,
+                        );
+                      }
+                      if (lowercase.trim() !== normalizedHandle) {
+                        setHandleCheck(null);
+                      }
+                      setHandle(lowercase);
                       setError("");
                     }}
                   />
+                  {handleStatusState && (
+                    <span
+                      className={styles.handleStatus}
+                      data-state={handleStatusState}
+                    >
+                      <button
+                        type="button"
+                        className={styles.handleStatusBtn}
+                        aria-label={handleStatusText}
+                        title={handleStatusText}
+                      >
+                        {handleStatusState === "checking" && (
+                          <Loader2
+                            size={16}
+                            className={styles.spinner}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {handleStatusState === "available" && (
+                          <CheckCircle2 size={16} aria-hidden="true" />
+                        )}
+                        {(handleStatusState === "unavailable" ||
+                          handleStatusState === "invalid") && (
+                          <AlertCircle size={16} aria-hidden="true" />
+                        )}
+                      </button>
+                      <span
+                        id="handle-status-tip"
+                        className={styles.handleStatusTip}
+                        role={
+                          handleStatusState === "unavailable" ||
+                          handleStatusState === "invalid"
+                            ? "alert"
+                            : "status"
+                        }
+                      >
+                        {handleStatusText}
+                      </span>
+                    </span>
+                  )}
                 </div>
                 <p className={styles.hint} id="handle-hint">
                   Use 3–30 letters, numbers, or hyphens. Start with a letter.
@@ -248,10 +499,10 @@ export function AuthorSetup({
                     </span>
                   </div>
                 </div>
-                <p className={styles.hint} id="handle-note">
-                  <Lock size={14} aria-hidden="true" />
-                  Your handle is permanent once you claim it.
-                </p>
+                <div className={styles.permanentCallout} id="handle-note">
+                  <AlertTriangle size={17} aria-hidden="true" />
+                  <strong>Your handle is permanent once you claim it.</strong>
+                </div>
               </>
             )}
             {error && (
@@ -267,6 +518,7 @@ export function AuthorSetup({
                 disabled={saving}
                 onClick={() => {
                   setError("");
+                  setHandleCheck(null);
                   setStep(step - 1);
                 }}
               >
@@ -282,7 +534,11 @@ export function AuthorSetup({
                 Skip
               </button>
             )}
-            <button type="submit" className={styles.primary} disabled={saving}>
+            <button
+              type="submit"
+              className={styles.primary}
+              disabled={saving || (step === 3 && handleUnavailableForInput)}
+            >
               {step === 3 ? "Claim handle" : "Next"}
             </button>
           </footer>

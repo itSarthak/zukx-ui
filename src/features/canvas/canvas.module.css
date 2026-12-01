@@ -611,7 +611,7 @@
   margin-right: 6px;
 }
 .documentTitle {
-  inline-size: 220px;
+  inline-size: var(--zukx-size-canvas-header-title);
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -907,12 +907,12 @@
   max-height: calc(100dvh - var(--canvas-chrome-height, 140px) - 68px);
   overflow: auto;
   justify-self: end;
-  width: min(100%, 192px);
+  width: min(100%, var(--zukx-size-canvas-outline));
   font-size: 0.875rem;
   color: var(--zukx-color-muted);
   transition:
-    transform var(--zukx-duration-outline-move) ease,
-    opacity var(--zukx-duration-outline-fade) ease;
+    transform var(--zukx-duration-outline-move) var(--zukx-ease-standard),
+    opacity var(--zukx-duration-outline-fade) var(--zukx-ease-standard);
 }
 .workspace[data-outline="false"] .rail {
   transform: var(--zukx-transform-canvas-outline-hidden);
@@ -971,11 +971,12 @@
   gap: 6px;
   margin-left: auto;
 }
-@media (min-width: 891px) and (max-width: 1130px) {
+@media (min-width: calc(var(--zukx-breakpoint-canvas-hide-outline) + 1px)) and (max-width: var(--zukx-breakpoint-canvas-compact-outline)) {
   .workspace {
-    --outline-track: clamp(135px, 17vw, 192px);
+    --outline-track: var(--zukx-size-canvas-outline-fluid);
     grid-template-columns: var(--outline-track) minmax(0, 1fr);
-    transition: grid-template-columns var(--zukx-duration-outline-move) ease;
+    transition: grid-template-columns var(--zukx-duration-outline-move)
+      var(--zukx-ease-standard);
   }
   .workspace[data-outline="false"] {
     grid-template-columns: 0px minmax(0, 1fr);
@@ -985,7 +986,7 @@
     justify-self: start;
   }
 }
-@media (max-width: 890px) {
+@media (max-width: var(--zukx-breakpoint-canvas-hide-outline)) {
   .workspace {
     display: block;
   }
@@ -993,7 +994,7 @@
     display: none;
   }
 }
-@media (max-width: 639px) {
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
   .header,
   .menus,
   .formatRow,
@@ -1045,7 +1046,7 @@
   font-size: 1.125rem;
   line-height: 1.75rem;
 }
-@media (max-width: 639px) {
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
   .block > .blockActions {
     opacity: 1;
     pointer-events: auto;
@@ -1108,7 +1109,7 @@
     margin: 0;
   }
 }
-@media (max-width: 639px) {
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
   .header > .saveIndicator {
     display: inline-flex;
     position: absolute;

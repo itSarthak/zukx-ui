@@ -95,7 +95,12 @@ export function CanvasToolbar({
   const alignment = block?.alignment ?? "left";
   const Alignment = alignmentIcons[alignment];
   return (
-    <div className={styles.formatRow} role="group" aria-label="Canvas controls">
+    <div
+      className={styles.formatRow}
+      data-tour="canvas-toolbar"
+      role="group"
+      aria-label="Canvas controls"
+    >
       <div
         className={styles.toolbar}
         onMouseDown={(event) => {

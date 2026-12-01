@@ -14,6 +14,19 @@ export type AuthorProfile = {
   wallCoverAssetId?: string | null;
 };
 
+export async function checkHandleAvailability(
+  handle: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const response = await fetch(
+    "/api/me/handle?" + new URLSearchParams({ handle }),
+    { cache: "no-store", signal },
+  );
+  if (!response.ok) throw response.status;
+  const data = (await response.json()) as { available: boolean };
+  return data.available;
+}
+
 export async function saveProfile(path: string, method: string, body?: object) {
   const response = await fetch("/api/me/" + path, {
     method,
