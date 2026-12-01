@@ -2,9 +2,10 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
-    name: "zukx-frontend",
+    name: "zukx-ui",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-01",
+    compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -12,6 +13,13 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      ZUKX_APP_ORIGIN: bindings.text(
+        "https://zukx-ui.sarthakt3006.workers.dev",
+      ),
+      ZUKX_QUARKUS_URL: bindings.text("https://zukx.onrender.com"),
+      ZUKX_WARM_BACKEND_ON_SIGN_IN: bindings.text("true"),
+      ZUKX_SESSION_SECRET: bindings.secret(),
+      ZUKX_SERVICE_SIGNING_SECRET: bindings.secret(),
     },
   }),
 });
