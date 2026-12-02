@@ -262,13 +262,42 @@ function markdownLines(plain: string): Block[] {
   return blocks;
 }
 
+function mergeColonTextBlocks(blocks: Block[]): Block[] {
+  if (
+    blocks.length > 1 &&
+    blocks.every((block) => block.type === "text") &&
+    blocks.some((block) => (block.text ?? "").includes(":"))
+  ) {
+    const text = blocks.map((block) => block.text ?? "").join("\n");
+    const hasRich = blocks.some((block) => Boolean(block.richText));
+    const rich = hasRich
+      ? blocks
+          .map((block) => block.richText ?? escapeText(block.text ?? ""))
+          .join("<br>")
+      : undefined;
+    return [textBlock("text", text, rich)];
+  }
+  return blocks;
+}
+
 export function clipboardBlocks(html: string, plain: string) {
   if (html) {
     const result = fromHtml(html);
-    if (result.blocks.length || !plain.trim()) return result;
-    return { blocks: markdownLines(plain), omitted: result.omitted };
+    if (result.blocks.length || !plain.trim()) {
+      return {
+        blocks: mergeColonTextBlocks(result.blocks),
+        omitted: result.omitted,
+      };
+    }
+    return {
+      blocks: mergeColonTextBlocks(markdownLines(plain)),
+      omitted: result.omitted,
+    };
   }
-  return { blocks: markdownLines(plain), omitted: false };
+  return {
+    blocks: mergeColonTextBlocks(markdownLines(plain)),
+    omitted: false,
+  };
 }
 
 export function pastePosition(

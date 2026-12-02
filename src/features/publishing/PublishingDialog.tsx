@@ -195,6 +195,18 @@ export function PublishingDialog({
       }
       if (!projectDraft(draft).blocks.length)
         throw new Error("Add reader content before publishing.");
+      const missingAltIndex = draft.blocks.findIndex(
+        (block) =>
+          block.type === "image" &&
+          block.assetId &&
+          !block.decorative &&
+          !block.alt?.trim(),
+      );
+      if (missingAltIndex !== -1) {
+        throw new Error(
+          `Image block #${missingAltIndex + 1} is missing alternative text. Add alt text or mark it as decorative before publishing.`,
+        );
+      }
       setConfirmation(values);
     } catch (failure) {
       showFailure(failure, "The settings could not be saved.");

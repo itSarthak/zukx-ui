@@ -330,6 +330,7 @@
   z-index: 1;
   background: transparent;
   color: transparent;
+  -webkit-text-fill-color: transparent;
   caret-color: var(--zukx-color-foreground);
 }
 
@@ -346,6 +347,7 @@
       transparent
     );
     color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 }
 

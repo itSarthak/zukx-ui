@@ -19,6 +19,7 @@ import {
 import Image from "next/image";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -89,6 +90,8 @@ const typingShortcuts = new Map<string, BlockType>([
   [">", "block-quote"],
 ]);
 
+const pastedImageAssets = new Set<string>();
+
 export async function uploadImage(
   file: File,
   signal?: AbortSignal,
@@ -145,7 +148,17 @@ export function BlockEditor({
   const [uploadError, setUploadError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [altOpen, setAltOpen] = useState(false);
+  const [altOpen, setAltOpen] = useState(() => {
+    if (
+      block.type === "image" &&
+      block.assetId &&
+      pastedImageAssets.has(block.assetId)
+    ) {
+      pastedImageAssets.delete(block.assetId);
+      return true;
+    }
+    return false;
+  });
   const [htmlTab, setHtmlTab] = useState<"preview" | "code">(() =>
     (block.html ?? "").trim() ? "preview" : "code",
   );
@@ -157,24 +170,34 @@ export function BlockEditor({
   const richPreview = useRef<HTMLDivElement>(null);
   const richMirror = useRef<HTMLDivElement>(null);
   const outstandingUpload = useRef(false);
+  const syncedRichHtml = useMemo(() => {
+    if (!block.richText || block.type === "code") return "";
+    if (typeof document === "undefined") return "";
+    const html = sanitizedRichText(block.richText);
+    const probe = document.createElement("div");
+    probe.innerHTML = html;
+    for (const br of probe.querySelectorAll("br")) br.replaceWith("\n");
+    return probe.textContent === (block.text ?? "") ? html : "";
+  }, [block.richText, block.text, block.type]);
+  const hasRich = Boolean(syncedRichHtml);
   useTextareaHeight(
     textarea,
     block.text ?? "",
-    block.richText && !editing ? "preview" : block.type,
+    hasRich && !editing ? "preview" : block.type,
   );
   useEffect(() => {
-    const html = sanitizedRichText(block.richText ?? "");
-    if (richPreview.current) richPreview.current.innerHTML = html;
-    if (richMirror.current) richMirror.current.innerHTML = html;
-  }, [block.richText, editing]);
+    if (richPreview.current) richPreview.current.innerHTML = syncedRichHtml;
+    if (richMirror.current) richMirror.current.innerHTML = syncedRichHtml;
+  }, [syncedRichHtml, editing]);
 
-  async function setImage(file: File) {
+  async function setImage(file: File, openAlt = false) {
     if (outstandingUpload.current) return;
     outstandingUpload.current = true;
     setUploading(true);
     setUploadError(false);
     try {
       change({ assetId: await uploadImage(file) });
+      if (openAlt && !block.alt?.trim() && !block.decorative) setAltOpen(true);
     } catch (failure) {
       setUploadError(true);
       const message =
@@ -235,11 +258,11 @@ export function BlockEditor({
     if (files.length) {
       void Promise.allSettled(files.map((file) => uploadImage(file))).then(
         (results) => {
-          const images = results.flatMap((result) =>
-            result.status === "fulfilled"
-              ? [{ ...newBlock("image"), assetId: result.value }]
-              : [],
-          );
+          const images = results.flatMap((result) => {
+            if (result.status !== "fulfilled") return [];
+            pastedImageAssets.add(result.value);
+            return [{ ...newBlock("image"), assetId: result.value }];
+          });
           if (images.length) insert(images);
           if (images.length < files.length)
             notice("Some pasted images could not be uploaded.", "error");
@@ -521,7 +544,7 @@ export function BlockEditor({
             );
             if (!files.length) return;
             event.preventDefault();
-            void setImage(files[0]);
+            void setImage(files[0], true);
           }}
         >
           {!readOnly && (
@@ -829,7 +852,7 @@ export function BlockEditor({
         </div>
       ) : (
         <>
-          {block.richText && !editing ? (
+          {hasRich && !editing ? (
             <div
               data-block-field
               ref={richPreview}
@@ -847,7 +870,7 @@ export function BlockEditor({
             />
           ) : (
             <div className={styles.proseStack}>
-              {block.richText && block.type !== "code" && (
+              {hasRich && (
                 <div
                   ref={richMirror}
                   aria-hidden="true"
@@ -859,9 +882,7 @@ export function BlockEditor({
               <textarea
                 data-block-field
                 data-prose-field
-                data-rich={
-                  block.richText && block.type !== "code" ? "true" : undefined
-                }
+                data-rich={hasRich ? "true" : undefined}
                 className={styles.proseField}
                 ref={textarea}
                 aria-label={label}

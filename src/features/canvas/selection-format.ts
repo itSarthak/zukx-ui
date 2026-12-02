@@ -13,9 +13,7 @@ export type Format =
 function richRoot(text: string, markup?: string) {
   const root = document.createElement("div");
   root.innerHTML = markup ? sanitizedRichText(markup) : escapeText(text);
-  if (root.textContent !== text) {
-    for (const br of root.querySelectorAll("br")) br.replaceWith("\n");
-  }
+  for (const br of root.querySelectorAll("br")) br.replaceWith("\n");
   if (root.textContent !== text) root.textContent = text;
   return root;
 }
@@ -106,10 +104,20 @@ export function richTextAfterEdit(
     newEnd--;
   }
   const [before, after] = splitRichText(previous, markup, start, oldEnd);
+  if (
+    (start > 0 && before === undefined) ||
+    (oldEnd < previous.length && after === undefined)
+  ) {
+    return undefined;
+  }
   const plain = escapeText(next);
   const richText =
     (before ?? "") + escapeText(next.slice(start, newEnd)) + (after ?? "");
-  return richText === plain ? undefined : richText;
+  if (richText === plain) return undefined;
+  const verify = document.createElement("div");
+  verify.innerHTML = richText;
+  for (const br of verify.querySelectorAll("br")) br.replaceWith("\n");
+  return verify.textContent === next ? richText : undefined;
 }
 
 export function insertLink(

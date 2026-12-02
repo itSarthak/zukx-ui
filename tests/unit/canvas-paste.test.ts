@@ -29,3 +29,20 @@ it("parses Markdown and standalone links and inserts multi-block paste below int
   ]);
   expect(pastePosition("existing text", 5, result.blocks)).toBe("after");
 });
+
+it("does not split text blocks on paste when colons appear in the text", () => {
+  const plainResult = clipboardBlocks(
+    "",
+    "Key insight:\n\nHand-coding vs AI agents: a quick note.",
+  );
+  expect(plainResult.blocks).toHaveLength(1);
+  expect(plainResult.blocks[0].type).toBe("text");
+  expect(pastePosition("existing ", 9, plainResult.blocks)).toBe("inline");
+
+  const htmlResult = clipboardBlocks(
+    "<div>Note:</div><div>Details follow here.</div>",
+    "",
+  );
+  expect(htmlResult.blocks).toHaveLength(1);
+  expect(htmlResult.blocks[0].type).toBe("text");
+});
