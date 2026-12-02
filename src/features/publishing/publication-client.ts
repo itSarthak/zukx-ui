@@ -1,3 +1,4 @@
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import type { ReaderDocument } from "@/shared/reader/project-draft";
 
 type Snapshot = Omit<ReaderDocument, "tagLabels"> & {
@@ -12,7 +13,7 @@ type Snapshot = Omit<ReaderDocument, "tagLabels"> & {
 export type LivePublication = Snapshot & { document: ReaderDocument };
 
 export async function suggestSlug(id: string, title: string) {
-  const response = await fetch(
+  const response = await fetchWithRetryToast(
     endpoint(id) + "?suggestFor=" + encodeURIComponent(title),
     { cache: "no-store" },
   );
@@ -38,7 +39,10 @@ function endpoint(id: string) {
 }
 
 export async function readPublication(id: string, signal?: AbortSignal) {
-  const response = await fetch(endpoint(id), { cache: "no-store", signal });
+  const response = await fetchWithRetryToast(endpoint(id), {
+    cache: "no-store",
+    signal,
+  });
   if (response.status === 404) return null;
   return snapshot(response);
 }
@@ -53,7 +57,7 @@ export async function writePublication(
     ? "/api/me/posts/" + encodeURIComponent(id) + "/slug"
     : endpoint(id);
   return snapshot(
-    await fetch(path, {
+    await fetchWithRetryToast(path, {
       method: move ? "PATCH" : "PUT",
       headers: {
         "Content-Type": "application/json",

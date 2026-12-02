@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import {
   BusyButtonContent,
   ColdStartHint,
@@ -85,5 +87,34 @@ describe("loading primitives", () => {
     );
     const busyRegions = container.querySelectorAll('[aria-busy="true"]');
     expect(busyRegions.length).toBe(5);
+  });
+
+  it("shows a 'Something went wrong' toast and retries automatically on gateway timeout", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "id");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
+
+    const pending = fetchWithRetryToast(
+      "/api/me/posts",
+      {},
+      { baseDelayMs: 500 },
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    const response = await pending;
+
+    expect(response.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("Something went wrong"),
+      expect.any(Object),
+    );
+
+    fetchSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 });

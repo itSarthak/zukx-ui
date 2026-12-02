@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import { WallSkeleton } from "@/shared/ui/loading/PageSkeletons";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { imagePath } from "@/features/reader/reader-links";
@@ -78,7 +79,7 @@ export function WallPreviewBody() {
   useEffect(() => {
     const controller = new AbortController();
     const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
-    fetch("/api/me/wall-preview" + query, {
+    fetchWithRetryToast("/api/me/wall-preview" + query, {
       cache: "no-store",
       signal: controller.signal,
     })

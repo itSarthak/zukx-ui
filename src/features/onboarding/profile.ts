@@ -1,3 +1,5 @@
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
+
 export type AuthorProfile = {
   id: string;
   email: string;
@@ -18,7 +20,7 @@ export async function checkHandleAvailability(
   handle: string,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  const response = await fetch(
+  const response = await fetchWithRetryToast(
     "/api/me/handle?" + new URLSearchParams({ handle }),
     { cache: "no-store", signal },
   );
@@ -28,7 +30,7 @@ export async function checkHandleAvailability(
 }
 
 export async function saveProfile(path: string, method: string, body?: object) {
-  const response = await fetch("/api/me/" + path, {
+  const response = await fetchWithRetryToast("/api/me/" + path, {
     method,
     ...(body && {
       headers: { "content-type": "application/json" },

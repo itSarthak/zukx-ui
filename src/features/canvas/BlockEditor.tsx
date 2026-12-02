@@ -30,6 +30,7 @@ import {
 } from "react";
 import { playDeleteSound } from "@/shared/sound";
 import { UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import {
   blockLabel,
   newBlock,
@@ -323,11 +324,15 @@ export async function uploadImage(
 ): Promise<string> {
   const body = new FormData();
   body.set("file", file);
-  const response = await fetch("/api/me/assets", {
-    method: "POST",
-    body,
-    ...(signal && { signal }),
-  });
+  const response = await fetchWithRetryToast(
+    "/api/me/assets",
+    {
+      method: "POST",
+      body,
+      ...(signal && { signal }),
+    },
+    { timeoutMs: 25_000 },
+  );
   if (!response.ok) {
     let message = "Upload failed";
     try {

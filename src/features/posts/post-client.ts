@@ -1,8 +1,9 @@
+import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import type { Post, PostPage } from "./posts";
 
 export async function listPosts(cursor?: string): Promise<PostPage> {
   const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
-  const response = await fetch("/api/me/posts" + query, {
+  const response = await fetchWithRetryToast("/api/me/posts" + query, {
     cache: "no-store",
   });
   if (!response.ok) throw new Error("Could not load posts.");
@@ -13,7 +14,7 @@ export async function createPost(
   id: string,
   source?: { id: string; revision: number },
 ): Promise<Post> {
-  const response = await fetch("/api/me/posts", {
+  const response = await fetchWithRetryToast("/api/me/posts", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -36,10 +37,13 @@ export async function changePostStatus(
 ): Promise<Post | null> {
   const target = "/api/me/posts/" + encodeURIComponent(id);
   const suffix = action === "unpublish" ? "/publication" : "/" + action;
-  const response = await fetch(target + (action === "delete" ? "" : suffix), {
-    method: action === "unpublish" || action === "delete" ? "DELETE" : "POST",
-    headers: { "If-Match": '"revision-' + revision + '"' },
-  });
+  const response = await fetchWithRetryToast(
+    target + (action === "delete" ? "" : suffix),
+    {
+      method: action === "unpublish" || action === "delete" ? "DELETE" : "POST",
+      headers: { "If-Match": '"revision-' + revision + '"' },
+    },
+  );
   if (!response.ok) {
     throw new Error(
       response.status === 412
@@ -68,7 +72,7 @@ export async function setFeaturedPosition(
   position: number | null,
   expectedOccupantId?: string | null,
 ): Promise<FeaturedPositionResult> {
-  const response = await fetch(
+  const response = await fetchWithRetryToast(
     "/api/me/posts/" + encodeURIComponent(id) + "/featured-position",
     {
       method: "PUT",
