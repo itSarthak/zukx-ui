@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import type { Post } from "@/features/posts/posts";
 import type { createCanvasStore } from "../canvas-store";
 import { DraftSaver, draftTransport } from "./draft-save";
@@ -46,8 +47,7 @@ export function useDraftSave(
     });
     const refresh = () => {
       if (document.visibilityState === "visible") {
-        if (saver.state.status === "failed") void saver.flush();
-        else void saver.refresh();
+        if (saver.state.status !== "failed") void saver.refresh();
       }
     };
     const online = () => {
@@ -61,6 +61,35 @@ export function useDraftSave(
         event.returnValue = "";
       }
     };
+    let lastNotifiedAttempt = 0;
+    let lastNotifiedExhausted = false;
+    const notifyFailure = saver.subscribe(() => {
+      const { status, retryAttempt = 0, retryExhausted = false } = saver.state;
+      if (status === "saved") {
+        lastNotifiedAttempt = 0;
+        lastNotifiedExhausted = false;
+        toast.dismiss("draft-save-error");
+        return;
+      }
+      if (status === "failed") {
+        if (retryExhausted && !lastNotifiedExhausted) {
+          lastNotifiedExhausted = true;
+          toast.error(
+            "Something went wrong saving your draft after 4 attempts. Click Retry to try again.",
+            { id: "draft-save-error" },
+          );
+        } else if (
+          !retryExhausted &&
+          retryAttempt === 1 &&
+          lastNotifiedAttempt === 0
+        ) {
+          lastNotifiedAttempt = 1;
+          toast.error("Something went wrong saving your draft. Retrying…", {
+            id: "draft-save-error",
+          });
+        }
+      }
+    });
     const interval = setInterval(refresh, 15_000);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", online);
@@ -70,6 +99,7 @@ export function useDraftSave(
       clearInterval(interval);
       unsubscribe();
       sync();
+      notifyFailure();
       saver.dispose();
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", online);

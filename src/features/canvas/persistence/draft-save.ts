@@ -1,5 +1,9 @@
+import { fetchWithTimeout } from "@/shared/ui/loading/retry-action";
 import type { Block } from "../blocks/block-registry";
 import type { Draft } from "../canvas-store";
+
+export const MAX_SAVE_ATTEMPTS = 4;
+const RETRY_BACKOFF_MS = [1_000, 2_000, 4_000] as const;
 
 export type SavedDraft = Draft & { revision: number; status?: string };
 export type SaveStatus =
@@ -41,6 +45,8 @@ export type SaveState = {
   readOnly: boolean;
   postStatus?: string;
   recovery: RecoveryCopy | null;
+  retryAttempt?: number;
+  retryExhausted?: boolean;
 };
 
 export function documentOf(value: Draft): Draft {
@@ -141,6 +147,8 @@ export class DraftSaver {
   private latest: SavedDraft | null = null;
   private loadingNewer = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private attempts = 0;
   private inFlight: Promise<boolean> | null = null;
   private listeners = new Set<() => void>();
   private dueAt = 0;
@@ -159,6 +167,8 @@ export class DraftSaver {
       readOnly: initial.status === "archived",
       postStatus: initial.status,
       recovery: null,
+      retryAttempt: 0,
+      retryExhausted: false,
     };
   }
 
@@ -207,7 +217,14 @@ export class DraftSaver {
 
   edit(draft: Draft) {
     if (this.state.readOnly || equal(draft, this.state.draft)) return;
-    this.update({ draft, status: this.latest ? "conflict" : "pending" });
+    clearTimeout(this.retryTimer);
+    this.attempts = 0;
+    this.update({
+      draft,
+      status: this.latest ? "conflict" : "pending",
+      retryAttempt: 0,
+      retryExhausted: false,
+    });
     this.backup();
     this.dueAt = Date.now() + 450;
     if (!this.latest) this.schedule();
@@ -241,6 +258,8 @@ export class DraftSaver {
   private accept(saved: SavedDraft, submitted?: Draft) {
     const unchanged =
       !submitted || equal(documentOf(submitted), documentOf(this.state.draft));
+    clearTimeout(this.retryTimer);
+    this.attempts = 0;
     this.base = saved;
     this.latest = null;
     this.update({
@@ -249,6 +268,8 @@ export class DraftSaver {
       status: unchanged ? "saved" : "pending",
       readOnly: saved.status === "archived",
       postStatus: saved.status,
+      retryAttempt: 0,
+      retryExhausted: false,
     });
     this.backup();
     if (!unchanged && !this.state.readOnly) this.schedule();
@@ -256,10 +277,14 @@ export class DraftSaver {
 
   private conflict(latest: SavedDraft) {
     clearTimeout(this.timer);
+    clearTimeout(this.retryTimer);
+    this.attempts = 0;
     this.latest = latest;
     this.update({
       status: "conflict",
       readOnly: latest.status === "archived",
+      retryAttempt: 0,
+      retryExhausted: false,
     });
     this.backup();
   }
@@ -293,15 +318,20 @@ export class DraftSaver {
     }
   }
 
-  async flush(): Promise<boolean> {
+  async flush(isAutoRetry = false): Promise<boolean> {
     clearTimeout(this.timer);
+    clearTimeout(this.retryTimer);
+    if (!isAutoRetry) {
+      this.attempts = 0;
+    }
     if (this.state.recovery || this.latest) return false;
     if (this.inFlight) {
       const success = await this.inFlight;
-      return success && (!this.dirty || this.flush());
+      return success && (!this.dirty || this.flush(isAutoRetry));
     }
     if (!this.dirty) {
-      this.update({ status: "saved" });
+      this.attempts = 0;
+      this.update({ status: "saved", retryAttempt: 0, retryExhausted: false });
       return true;
     }
     if (this.state.readOnly) return false;
@@ -363,14 +393,34 @@ export class DraftSaver {
       } catch {
         // Preserve the last acknowledged version and local edits for retry.
       }
-      this.update({ status: this.latest ? "conflict" : "failed" });
+      this.attempts += 1;
+      const canAutoRetry =
+        !this.latest &&
+        !this.state.readOnly &&
+        !this.state.recovery &&
+        this.attempts < MAX_SAVE_ATTEMPTS;
+
+      this.update({
+        status: this.latest ? "conflict" : "failed",
+        retryAttempt: this.attempts,
+        retryExhausted: !this.latest && this.attempts >= MAX_SAVE_ATTEMPTS,
+      });
       this.backup();
+
+      if (canAutoRetry) {
+        const delay = RETRY_BACKOFF_MS[this.attempts - 1] ?? 4_000;
+        clearTimeout(this.retryTimer);
+        this.retryTimer = setTimeout(() => {
+          if (!this.inFlight && this.dirty) void this.flush(true);
+        }, delay);
+      }
       return false;
     }
   }
 
   dispose() {
     clearTimeout(this.timer);
+    clearTimeout(this.retryTimer);
   }
 }
 
@@ -381,10 +431,10 @@ export function draftTransport(id: string): DraftTransport {
     return (await response.json()) as SavedDraft;
   }
   return {
-    load: async () => read(await fetch(path, { cache: "no-store" })),
+    load: async () => read(await fetchWithTimeout(path, { cache: "no-store" })),
     save: async (revision, method, body) =>
       read(
-        await fetch(path + "/draft", {
+        await fetchWithTimeout(path + "/draft", {
           method,
           headers: {
             "content-type": "application/json",

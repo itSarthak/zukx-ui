@@ -146,3 +146,45 @@ it("retains local work if Load newer fails and fetches the current revision on r
   expect(backup).toHaveBeenLastCalledWith(null);
   save.dispose();
 });
+
+it("retries failed saves with exponential backoff up to 4 total attempts and then stops", async () => {
+  vi.useFakeTimers();
+  const api = transport();
+  api.save.mockRejectedValue(new TypeError("offline"));
+  api.load.mockRejectedValue(new TypeError("offline"));
+  const save = new DraftSaver(initial, api);
+
+  save.edit(edited);
+  await vi.advanceTimersByTimeAsync(450); // Attempt 1
+  expect(api.save).toHaveBeenCalledTimes(1);
+  expect(save.state.status).toBe("failed");
+  expect(save.state.retryAttempt).toBe(1);
+  expect(save.state.retryExhausted).toBe(false);
+
+  await vi.advanceTimersByTimeAsync(1_000); // Attempt 2 (1s backoff)
+  expect(api.save).toHaveBeenCalledTimes(2);
+  expect(save.state.retryAttempt).toBe(2);
+  expect(save.state.retryExhausted).toBe(false);
+
+  await vi.advanceTimersByTimeAsync(2_000); // Attempt 3 (2s backoff)
+  expect(api.save).toHaveBeenCalledTimes(3);
+  expect(save.state.retryAttempt).toBe(3);
+  expect(save.state.retryExhausted).toBe(false);
+
+  await vi.advanceTimersByTimeAsync(4_000); // Attempt 4 (4s backoff)
+  expect(api.save).toHaveBeenCalledTimes(4);
+  expect(save.state.retryAttempt).toBe(4);
+  expect(save.state.retryExhausted).toBe(true);
+
+  // Must NOT keep retrying after 4 attempts
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(api.save).toHaveBeenCalledTimes(4);
+
+  // Manual retry resets attempts and succeeds
+  api.save.mockResolvedValueOnce({ ...edited, revision: 2 });
+  expect(await save.flush()).toBe(true);
+  expect(save.state.status).toBe("saved");
+  expect(save.state.retryAttempt).toBe(0);
+  expect(save.state.retryExhausted).toBe(false);
+  save.dispose();
+});

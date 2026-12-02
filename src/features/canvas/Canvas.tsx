@@ -1072,7 +1072,12 @@ export function Canvas({
               </button>
             </>
           )}
-          <SaveStatus status={saving.status} retry={() => void saver.flush()} />
+          <SaveStatus
+            status={saving.status}
+            retryAttempt={saving.retryAttempt}
+            retryExhausted={saving.retryExhausted}
+            retry={() => void saver.flush()}
+          />
           <PublicationControls
             id={post.id}
             previewLive={previewLive}

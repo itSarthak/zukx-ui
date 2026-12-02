@@ -14,16 +14,29 @@ const label: Record<Status, string> = {
 export function SaveStatus({
   status,
   retry,
+  retryAttempt = 0,
+  retryExhausted = false,
 }: {
   status: Status;
   retry: () => void;
+  retryAttempt?: number;
+  retryExhausted?: boolean;
 }) {
+  const statusText =
+    status === "failed"
+      ? retryExhausted
+        ? "Save failed (4 attempts)"
+        : retryAttempt > 0
+          ? `Retrying (${retryAttempt}/4)…`
+          : label[status]
+      : label[status];
+
   return (
     <span className={styles.saveIndicator} data-save={status}>
       {status === "saving" && (
         <span className={loadingStyles.pulseDot} aria-hidden="true" />
       )}
-      <span role="status">{label[status]}</span>
+      <span role="status">{statusText}</span>
       {status === "failed" && (
         <button type="button" onClick={retry}>
           Retry
