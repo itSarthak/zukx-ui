@@ -19,7 +19,6 @@ import {
 import Image from "next/image";
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -170,25 +169,38 @@ export function BlockEditor({
   const richPreview = useRef<HTMLDivElement>(null);
   const richMirror = useRef<HTMLDivElement>(null);
   const outstandingUpload = useRef(false);
-  const syncedRichHtml = useMemo(() => {
-    if (!block.richText || block.type === "code") return "";
-    if (typeof document === "undefined") return "";
-    const html = sanitizedRichText(block.richText);
-    const probe = document.createElement("div");
-    probe.innerHTML = html;
-    for (const br of probe.querySelectorAll("br")) br.replaceWith("\n");
-    return probe.textContent === (block.text ?? "") ? html : "";
-  }, [block.richText, block.text, block.type]);
-  const hasRich = Boolean(syncedRichHtml);
+  const hasRich = Boolean(block.richText && block.type !== "code");
   useTextareaHeight(
     textarea,
     block.text ?? "",
     hasRich && !editing ? "preview" : block.type,
   );
   useEffect(() => {
-    if (richPreview.current) richPreview.current.innerHTML = syncedRichHtml;
-    if (richMirror.current) richMirror.current.innerHTML = syncedRichHtml;
-  }, [syncedRichHtml, editing]);
+    if (!hasRich) {
+      if (richPreview.current) richPreview.current.innerHTML = "";
+      if (richMirror.current) richMirror.current.innerHTML = "";
+      if (textarea.current) textarea.current.style.minHeight = "";
+      return;
+    }
+    const html = sanitizedRichText(block.richText ?? "");
+    const probe = document.createElement("div");
+    probe.innerHTML = html;
+    for (const br of probe.querySelectorAll("br")) br.replaceWith("\n");
+    if (probe.textContent !== (block.text ?? "")) {
+      if (richPreview.current) richPreview.current.innerHTML = "";
+      if (richMirror.current) richMirror.current.innerHTML = "";
+      change({ richText: undefined });
+      return;
+    }
+    if (richPreview.current) richPreview.current.innerHTML = html;
+    if (richMirror.current) {
+      richMirror.current.innerHTML = html;
+      if (textarea.current) {
+        textarea.current.style.minHeight =
+          richMirror.current.scrollHeight + "px";
+      }
+    }
+  }, [hasRich, block.richText, block.text, editing, change]);
 
   async function setImage(file: File, openAlt = false) {
     if (outstandingUpload.current) return;
