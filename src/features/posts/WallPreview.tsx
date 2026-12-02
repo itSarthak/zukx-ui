@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
+import { WallSkeleton } from "@/shared/ui/loading/PageSkeletons";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { imagePath } from "@/features/reader/reader-links";
 import { PublishedDate } from "@/features/reader/WallPostList";
@@ -72,6 +74,7 @@ export function WallPreviewBody() {
   const [wall, setWall] = useState<Wall | null>(null);
   const [error, setError] = useState(false);
   const [cursor, setCursor] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
@@ -82,10 +85,16 @@ export function WallPreviewBody() {
       .then(async (response) => {
         if (!response.ok) throw new Error("Unable to load preview");
         const next: Wall = await response.json();
-        if (!controller.signal.aborted) setWall(next);
+        if (!controller.signal.aborted) {
+          setWall(next);
+          setLoadingMore(false);
+        }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (!controller.signal.aborted) {
+          setError(true);
+          setLoadingMore(false);
+        }
       });
     return () => controller.abort();
   }, [cursor]);
@@ -210,17 +219,26 @@ export function WallPreviewBody() {
               <button
                 type="button"
                 className={styles.wallMoreButton}
-                onClick={() => setCursor(wall.cursor ?? "")}
+                disabled={loadingMore}
+                aria-busy={loadingMore || undefined}
+                onClick={() => {
+                  setLoadingMore(true);
+                  setCursor(wall.cursor ?? "");
+                }}
               >
-                More articles
+                {loadingMore ? (
+                  <>
+                    <Spinner size={13} /> Loading…
+                  </>
+                ) : (
+                  "More articles"
+                )}
               </button>
             )}
           </section>
         </>
       ) : (
-        <p role="status" className={styles.wallMutedText}>
-          Loading wall…
-        </p>
+        <WallSkeleton compact />
       )}
     </article>
   );

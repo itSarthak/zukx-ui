@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import {
   setFeaturedPosition,
@@ -120,9 +121,16 @@ export function FeaturedPositionDialog({
             <button
               type="button"
               disabled={busy}
+              aria-busy={busy || undefined}
               onClick={() => void submit(null)}
             >
-              Remove from featured
+              {busy ? (
+                <>
+                  <Spinner size={13} /> Removing…
+                </>
+              ) : (
+                "Remove from featured"
+              )}
             </button>
           )}
           <button type="button" disabled={busy} onClick={onClose}>
@@ -132,11 +140,18 @@ export function FeaturedPositionDialog({
             type="button"
             className={styles.primary}
             disabled={busy || selected === post.featuredPosition}
+            aria-busy={busy || undefined}
             onClick={() => void submit(selected)}
           >
-            {replacing
-              ? `Replace position ${selected}`
-              : `Feature at position ${selected}`}
+            {busy ? (
+              <>
+                <Spinner size={13} /> Saving…
+              </>
+            ) : replacing ? (
+              `Replace position ${selected}`
+            ) : (
+              `Feature at position ${selected}`
+            )}
           </button>
         </div>
       </div>

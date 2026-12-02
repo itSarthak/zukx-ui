@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Eye, ExternalLink, Link2, Plus, X } from "lucide-react";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import {
   useCallback,
   useEffect,
@@ -382,8 +383,13 @@ export function SplitButton({
           data-tour="dashboard-create"
           onClick={onCreate}
           disabled={creating}
+          aria-busy={creating || undefined}
         >
-          <Plus size={17} aria-hidden="true" />
+          {creating ? (
+            <Spinner size={15} />
+          ) : (
+            <Plus size={17} aria-hidden="true" />
+          )}
           <span>{creating ? "Creating…" : "Create blog"}</span>
         </button>
         <span className={styles.splitDivider} aria-hidden="true" />

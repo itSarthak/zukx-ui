@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import type { Draft } from "@/features/canvas/canvas-store";
 import type { DraftSaver } from "@/features/canvas/persistence/draft-save";
 import { projectDraft, readerHasChanges } from "@/shared/reader/project-draft";
@@ -55,6 +56,8 @@ export function PublicationControls({
   const [suggested, setSuggested] = useState<string | null>(null);
   const [live, setLive] = useState<LivePublication | null>(null);
   const [manualLink, setManualLink] = useState<string | null>(null);
+  const [openingSettings, setOpeningSettings] = useState(false);
+  const [openingLive, setOpeningLive] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   const [dialogOpener, setDialogOpener] = useState<HTMLElement | null>(null);
   const published = status === "published";
@@ -115,6 +118,8 @@ export function PublicationControls({
   }
 
   async function settings(opener: HTMLElement | null = null) {
+    if (openingSettings) return;
+    setOpeningSettings(true);
     try {
       const slug =
         (published ? live?.slug : null) ?? (await suggestSlug(id, draft.title));
@@ -127,10 +132,14 @@ export function PublicationControls({
         setDialogOpener(opener);
         setSuggested(slugFromTitle(draft.title));
       }
+    } finally {
+      setOpeningSettings(false);
     }
   }
 
   async function showLive(opener: HTMLElement | null = null) {
+    if (openingLive) return;
+    setOpeningLive(true);
     try {
       const latest = await load();
       if (latest) {
@@ -142,6 +151,8 @@ export function PublicationControls({
       }
     } catch {
       toast.error("The published version could not be loaded. Try again.");
+    } finally {
+      setOpeningLive(false);
     }
   }
 
@@ -212,10 +223,16 @@ export function PublicationControls({
         <button
           type="button"
           className={styles.pending}
+          disabled={openingLive}
+          aria-busy={openingLive || undefined}
           onClick={() => void showLive()}
           title="View published snapshot"
         >
-          <Clock size={14} aria-hidden="true" />
+          {openingLive ? (
+            <Spinner size={13} />
+          ) : (
+            <Clock size={14} aria-hidden="true" />
+          )}
           <span>Unpublished changes</span>
         </button>
       )}
@@ -233,10 +250,11 @@ export function PublicationControls({
         className={styles.primary}
         data-tour="canvas-publish"
         data-zukx-shimmer=""
-        disabled={readOnly}
+        disabled={readOnly || openingSettings}
+        aria-busy={openingSettings || undefined}
         onClick={() => void settings()}
       >
-        <Upload size={16} />
+        {openingSettings ? <Spinner size={15} /> : <Upload size={16} />}
         <span>{published ? "Promote draft" : "Publish"}</span>
       </button>
       <details className={styles.menu} ref={menu}>

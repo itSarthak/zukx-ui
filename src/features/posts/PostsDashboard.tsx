@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { toast } from "sonner";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import type { AuthorProfile } from "@/features/onboarding/profile";
 import { wallPath } from "@/features/reader/reader-links";
 import { SettingsDialog } from "@/features/settings/SettingsDialog";
@@ -513,8 +514,17 @@ export function PostsDashboard({
                   aria-label="Create your first blog"
                   onClick={create}
                   disabled={creating}
+                  aria-busy={creating || undefined}
                 >
-                  <Plus size={17} /> Create blog
+                  {creating ? (
+                    <>
+                      <Spinner size={15} /> Creating…
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={17} /> Create blog
+                    </>
+                  )}
                 </button>
               </section>
             )}

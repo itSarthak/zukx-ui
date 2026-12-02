@@ -13,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import type { PostSummary } from "./posts";
 import styles from "./posts.module.css";
 import "./posts-motion.css";
@@ -80,6 +81,7 @@ export function PostRow({
       className={styles.row}
       data-zukx-post-row=""
       data-post-id={post.id}
+      data-busy={busy ? "true" : undefined}
       data-deleting={deleting ? "true" : undefined}
       title={updatedLabel}
     >
@@ -108,9 +110,10 @@ export function PostRow({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             disabled={busy || deleting}
+            aria-busy={busy || undefined}
             onClick={onToggleMenu}
           >
-            <Ellipsis size={16} />
+            {busy ? <Spinner size={15} /> : <Ellipsis size={16} />}
           </button>
           {menuOpen && (
             <div

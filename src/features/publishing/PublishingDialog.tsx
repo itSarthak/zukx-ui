@@ -15,6 +15,7 @@ import {
 import Image from "next/image";
 import type { Draft } from "@/features/canvas/canvas-store";
 import { uploadImage } from "@/features/canvas/BlockEditor";
+import { Spinner, UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
 import { imagePath } from "@/features/reader/reader-links";
 import { projectDraft } from "@/shared/reader/project-draft";
 import { playDeleteSound } from "@/shared/sound";
@@ -86,6 +87,7 @@ export function PublishingDialog({
   const [viewingThumb, setViewingThumb] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
 
   const baseId = useId();
   const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
@@ -304,8 +306,18 @@ export function PublishingDialog({
               className={styles.primary}
               data-zukx-shimmer=""
               disabled={busy}
+              aria-busy={busy || undefined}
             >
-              {published ? "Confirm promotion" : "Confirm publish"}
+              {busy ? (
+                <>
+                  <Spinner size={14} />{" "}
+                  {published ? "Promoting…" : "Publishing…"}
+                </>
+              ) : published ? (
+                "Confirm promotion"
+              ) : (
+                "Confirm publish"
+              )}
             </button>
           </div>
         </form>
@@ -402,15 +414,19 @@ export function PublishingDialog({
                         onChange={(event) => {
                           const photo = event.target.files?.[0];
                           if (photo) {
-                            void run(
-                              async () =>
-                                setThumbnail(await uploadImage(photo)),
-                              "The thumbnail couldn’t be uploaded. Choose a PNG, JPEG, or GIF up to 8 MB.",
-                            );
+                            setUploadingThumb(true);
+                            void run(async () => {
+                              try {
+                                setThumbnail(await uploadImage(photo));
+                              } finally {
+                                setUploadingThumb(false);
+                              }
+                            }, "The thumbnail couldn’t be uploaded. Choose a PNG, JPEG, or GIF up to 8 MB.");
                           }
                           event.target.value = "";
                         }}
                       />
+                      {uploadingThumb && <UploadOverlay label="Uploading…" />}
                       {thumbnailAssetId ? (
                         <>
                           <Image
@@ -606,6 +622,7 @@ export function PublishingDialog({
                   type="button"
                   className={styles.button}
                   disabled={busy}
+                  aria-busy={busy && !uploadingThumb ? true : undefined}
                   onClick={() => {
                     try {
                       const values = settings();
@@ -615,7 +632,13 @@ export function PublishingDialog({
                     }
                   }}
                 >
-                  Save settings
+                  {busy && !uploadingThumb ? (
+                    <>
+                      <Spinner size={13} /> Saving…
+                    </>
+                  ) : (
+                    "Save settings"
+                  )}
                 </button>
               )}
               <button

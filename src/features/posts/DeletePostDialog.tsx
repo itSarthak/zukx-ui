@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import type { PostSummary } from "./posts";
 import styles from "./posts.module.css";
@@ -62,9 +63,10 @@ export function DeletePostDialog({
             type="button"
             className={styles.dangerButton}
             disabled={busy}
+            aria-busy={busy || undefined}
             onClick={() => void confirm()}
           >
-            <Trash2 size={15} />
+            {busy ? <Spinner size={15} /> : <Trash2 size={15} />}
             {busy ? "Deleting…" : "Confirm"}
           </button>
         </div>
