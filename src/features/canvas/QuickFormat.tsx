@@ -8,11 +8,13 @@ export function QuickFormat({
   y,
   format,
   close,
+  activeFormats,
 }: {
   x: number;
   y: number;
   format: (format: Format) => void;
   close: (restoreFocus: boolean) => void;
+  activeFormats?: ReadonlySet<Format>;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const closePanel = useRef(close);
@@ -59,7 +61,7 @@ export function QuickFormat({
         close(true);
       }}
     >
-      <InlineFormatButtons format={format} />
+      <InlineFormatButtons format={format} activeFormats={activeFormats} />
       <select
         aria-label="Text size"
         defaultValue=""

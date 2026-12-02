@@ -30,9 +30,11 @@ const marks = [
 export function InlineFormatButtons({
   format,
   disabled,
+  activeFormats,
 }: {
   format: (tag: Format) => void;
   disabled?: boolean;
+  activeFormats?: ReadonlySet<Format>;
 }) {
   return marks.map(([tag, label, Icon]) => (
     <button
@@ -40,6 +42,7 @@ export function InlineFormatButtons({
       type="button"
       aria-label={label}
       title={label}
+      aria-pressed={activeFormats?.has(tag) ?? false}
       disabled={disabled}
       onClick={() => format(tag)}
     >
@@ -74,6 +77,7 @@ export function CanvasToolbar({
   addOpen,
   align,
   toggleList,
+  activeFormats,
 }: {
   add: (anchor: HTMLButtonElement) => void;
   undo: () => void;
@@ -88,6 +92,7 @@ export function CanvasToolbar({
   addOpen: boolean;
   align: (value: NonNullable<Block["alignment"]>) => void;
   toggleList: (type: ListType) => void;
+  activeFormats?: ReadonlySet<Format>;
 }) {
   const canStyle = edit && !!block && isTextStyle(block.type);
   const canInline = canStyle && block.type !== "code";
@@ -157,7 +162,11 @@ export function CanvasToolbar({
           role="group"
           aria-label="Inline formatting"
         >
-          <InlineFormatButtons format={format} disabled={!canInline} />
+          <InlineFormatButtons
+            format={format}
+            disabled={!canInline}
+            activeFormats={activeFormats}
+          />
         </div>
         <div
           className={styles.toolbarGroup}

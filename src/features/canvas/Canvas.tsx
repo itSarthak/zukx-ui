@@ -90,6 +90,7 @@ import { CanvasInsertMenu } from "./CanvasInsertMenu";
 import { CanvasMenuItems, type MenuItem } from "./CanvasMenuItems";
 import { downloadArticle } from "./article-export";
 import {
+  activeFormatsAtSelection,
   formatSelection,
   insertLink,
   linkAtSelection,
@@ -278,6 +279,9 @@ export function Canvas({
     };
   }, []);
   const rememberedSelection = useRef<TextSelection | null>(null);
+  const [selectionState, setSelectionState] = useState<TextSelection | null>(
+    null,
+  );
   const [quickSelection, setQuickSelection] =
     useState<PositionedSelection | null>(null);
   const [linkDialog, setLinkDialog] = useState<{
@@ -888,6 +892,17 @@ export function Canvas({
   }
 
   const activeBlock = draft.blocks.find((block) => block.id === active);
+  const activeFormats =
+    activeBlock &&
+    selectionState?.id === activeBlock.id &&
+    selectionState.text === (activeBlock.text ?? "")
+      ? activeFormatsAtSelection(
+          activeBlock.text ?? "",
+          activeBlock.richText,
+          selectionState.start,
+          selectionState.end,
+        )
+      : undefined;
   const headings = draft.blocks.filter(
     (block) =>
       ["heading", "subheading"].includes(block.type) && block.text?.trim(),
@@ -1206,6 +1221,7 @@ export function Canvas({
             if (activeBlock)
               type(activeBlock.id, activeBlock.type === kind ? "text" : kind);
           }}
+          activeFormats={activeFormats}
         />
       </div>
       {picker && !readOnly && (
@@ -1237,6 +1253,16 @@ export function Canvas({
           x={quickSelection.x}
           y={quickSelection.y}
           format={(tag) => format(tag, quickSelection)}
+          activeFormats={
+            activeBlock && activeBlock.id === quickSelection.id
+              ? activeFormatsAtSelection(
+                  activeBlock.text ?? "",
+                  activeBlock.richText,
+                  quickSelection.start,
+                  quickSelection.end,
+                )
+              : undefined
+          }
           close={(restore) => {
             setQuickSelection(null);
             if (restore) restoreSelection(quickSelection);
@@ -1500,7 +1526,9 @@ export function Canvas({
                 drop={(source, side) => reorder(source, block.id, side)}
                 select={() => setActive(block.id)}
                 rememberSelection={(field) => {
-                  rememberedSelection.current = selectionOf(block.id, field);
+                  const next = selectionOf(block.id, field);
+                  rememberedSelection.current = next;
+                  setSelectionState(next);
                 }}
                 notice={(message, intent = "info") => toast[intent](message)}
               />

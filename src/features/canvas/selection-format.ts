@@ -4,6 +4,7 @@ export type Format =
   | "strong"
   | "em"
   | "u"
+  | "s"
   | "code"
   | "a"
   | "small"
@@ -139,6 +140,92 @@ export function insertLink(
       "</a>" +
       (after ?? escapeText(text.slice(caret))),
   };
+}
+
+const tagToFormat: Record<string, Format> = {
+  STRONG: "strong",
+  B: "strong",
+  EM: "em",
+  I: "em",
+  U: "u",
+  S: "s",
+  CODE: "code",
+  A: "a",
+};
+
+export function activeFormatsAtSelection(
+  text: string,
+  markup: string | undefined,
+  start: number,
+  end: number,
+): Set<Format> {
+  const active = new Set<Format>();
+  if (!markup || typeof document === "undefined") return active;
+  const root = richRoot(text, markup);
+  const probe = start === end ? Math.max(0, start - 1) : start;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  let target: Node | null = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent?.length ?? 0;
+    if (length > 0 && offset + length > probe) {
+      target = node;
+      break;
+    }
+    offset += length;
+  }
+  if (!target) return active;
+  for (
+    let el: Node | null = target.parentNode;
+    el instanceof Element && el !== root;
+    el = el.parentElement
+  ) {
+    const fmt = tagToFormat[el.tagName];
+    if (fmt) active.add(fmt);
+  }
+  return active;
+}
+
+const inlineShortcutPatterns: {
+  pattern: RegExp;
+  tag: "strong" | "em" | "s" | "code";
+}[] = [
+  {
+    pattern: /(^|[\s([{"'])\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*$/,
+    tag: "strong",
+  },
+  { pattern: /(^|[\s([{"'])\*([^\s*](?:[^*\n]*[^\s*])?)\*$/, tag: "strong" },
+  { pattern: /(^|[\s([{"'])_([^\s_](?:[^_\n]*[^\s_])?)_$/, tag: "em" },
+  { pattern: /(^|[\s([{"'])~([^\s~](?:[^~\n]*[^\s~])?)~$/, tag: "s" },
+  { pattern: /(^|[\s([{"'])`([^\s`](?:[^`\n]*[^\s`])?)`$/, tag: "code" },
+];
+
+export function applyInlineShortcut(
+  text: string,
+  markup: string | undefined,
+  caret: number,
+): { text: string; richText: string; caret: number } | null {
+  const beforeCaret = text.slice(0, caret);
+  for (const { pattern, tag } of inlineShortcutPatterns) {
+    const match = pattern.exec(beforeCaret);
+    if (!match) continue;
+    const lead = match[1];
+    const inner = match[2];
+    const tokenStart = match.index + lead.length;
+    const afterCaret = text.slice(caret);
+    const nextText = text.slice(0, tokenStart) + inner + afterCaret;
+    const [before, after] = splitRichText(text, markup, tokenStart, caret);
+    const richText =
+      (before ?? escapeText(text.slice(0, tokenStart))) +
+      `<${tag}>${escapeText(inner)}</${tag}>` +
+      (after ?? escapeText(afterCaret));
+    return {
+      text: nextText,
+      richText,
+      caret: tokenStart + inner.length,
+    };
+  }
+  return null;
 }
 
 export function formatSelection(

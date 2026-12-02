@@ -1207,3 +1207,54 @@ it("does not leak richPreview DOM nodes into proseStack across blur and refocus"
     ),
   ).toEqual(["DIV", "TEXTAREA"]);
 });
+
+it("marks toolbar and QuickFormat buttons pressed for active formatting and converts WhatsApp inline shortcuts", () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [
+          {
+            id: "wa-1",
+            type: "text",
+            text: "Hello world",
+            richText: "Hello <strong>world</strong>",
+          },
+        ],
+      }}
+    />,
+  );
+  const blockEl = document.getElementById("block-wa-1")!;
+  fireEvent.focus(blockEl.querySelector("[data-block-field]")!);
+  const field = within(blockEl).getByRole("textbox", {
+    name: "Text",
+  }) as HTMLTextAreaElement;
+  field.setSelectionRange(6, 11);
+  fireEvent.select(field);
+
+  const toolbar = screen.getByRole("group", { name: "Canvas controls" });
+  expect(within(toolbar).getByRole("button", { name: "Bold" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(
+    within(toolbar).getByRole("button", { name: "Italic" }),
+  ).toHaveAttribute("aria-pressed", "false");
+
+  fireEvent.contextMenu(field, { clientX: 120, clientY: 120 });
+  const quick = screen.getByRole("group", { name: "Quick formatting" });
+  expect(within(quick).getByRole("button", { name: "Bold" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  fireEvent.focus(blockEl.querySelector("[data-block-field]")!);
+  const field2 = within(blockEl).getByRole("textbox", {
+    name: "Text",
+  }) as HTMLTextAreaElement;
+  fireEvent.change(field2, {
+    target: { value: "Hello world *wow*" },
+  });
+  expect(blockEl.querySelectorAll("strong")[1]?.textContent).toBe("wow");
+  expect(field2.value).toBe("Hello world wow");
+});

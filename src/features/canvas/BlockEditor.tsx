@@ -43,7 +43,11 @@ import {
 } from "./clipboard";
 import { SafeEmbed, safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { useTextareaHeight } from "./use-textarea-height";
-import { richTextAfterEdit, splitRichText } from "./selection-format";
+import {
+  applyInlineShortcut,
+  richTextAfterEdit,
+  splitRichText,
+} from "./selection-format";
 import styles from "./canvas.module.css";
 
 export type DropSide = "before" | "after";
@@ -1068,17 +1072,47 @@ export function BlockEditor({
                       true,
                     );
                   } else {
-                    change(
-                      {
-                        text,
-                        richText: richTextAfterEdit(
-                          block.text ?? "",
-                          block.richText,
-                          text,
-                        ),
-                      },
-                      true,
+                    const caret =
+                      event.currentTarget.selectionStart ?? text.length;
+                    const updatedMarkup = richTextAfterEdit(
+                      block.text ?? "",
+                      block.richText,
+                      text,
                     );
+                    const inlineMatch =
+                      block.type !== "code" &&
+                      !input.isComposing &&
+                      (!input.inputType || input.inputType === "insertText") &&
+                      applyInlineShortcut(text, updatedMarkup, caret);
+                    if (inlineMatch) {
+                      const field = event.currentTarget;
+                      change(
+                        {
+                          text: inlineMatch.text,
+                          richText: inlineMatch.richText,
+                        },
+                        true,
+                      );
+                      requestAnimationFrame(() => {
+                        field.setSelectionRange(
+                          inlineMatch.caret,
+                          inlineMatch.caret,
+                        );
+                        rememberSelection(field);
+                      });
+                    } else {
+                      change(
+                        {
+                          text,
+                          richText: richTextAfterEdit(
+                            block.text ?? "",
+                            block.richText,
+                            text,
+                          ),
+                        },
+                        true,
+                      );
+                    }
                   }
                 }}
                 onPaste={readOnly ? undefined : handlePaste}
