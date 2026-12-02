@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { GoogleSignInLink } from "@/features/auth/GoogleSignInLink";
 import { SignInError } from "@/features/auth/SignInError";
 import { SetupFrame } from "@/features/onboarding/SetupFrame";
 import styles from "@/features/onboarding/setup.module.css";
@@ -14,10 +15,7 @@ export default function LoginPage() {
           <SignInError />
         </Suspense>
         <div className={styles.entry}>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth requires a document navigation to the route handler. */}
-          <a className={styles.primary} href="/auth/google/start">
-            Continue with Google
-          </a>
+          <GoogleSignInLink className={styles.primary} />
         </div>
         <LandingHoneypot />
       </main>

@@ -16,6 +16,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { uploadImage } from "@/features/canvas/BlockEditor";
+import { Spinner, UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
 import { saveProfile, type AuthorProfile } from "@/features/onboarding/profile";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import modal from "@/features/publishing/publishing.module.css";
@@ -117,6 +118,8 @@ export function SettingsDialog({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadingField, setUploadingField] = useState<ImageField | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   const baseId = useId();
   const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
@@ -154,9 +157,14 @@ export function SettingsDialog({
   }
 
   function uploadReadyFile(field: ImageField, file: File) {
+    setUploadingField(field);
     void perform(async () => {
-      const next = await uploadImage(file);
-      setImages((current) => ({ ...current, [field]: next }));
+      try {
+        const next = await uploadImage(file);
+        setImages((current) => ({ ...current, [field]: next }));
+      } finally {
+        setUploadingField(null);
+      }
     }, "The image couldn’t be uploaded. Choose a supported image and try again.");
   }
 
@@ -362,6 +370,9 @@ export function SettingsDialog({
               >
                 <div className={styles.profileCard}>
                   <div className={styles.banner}>
+                    {uploadingField === "wallCoverAssetId" && (
+                      <UploadOverlay label="Uploading…" />
+                    )}
                     {images.wallCoverAssetId ? (
                       <Image
                         unoptimized
@@ -440,6 +451,9 @@ export function SettingsDialog({
 
                   <div className={styles.identityBand}>
                     <div className={styles.avatarWrap}>
+                      {uploadingField === "profileImageAssetId" && (
+                        <UploadOverlay label="" />
+                      )}
                       {images.profileImageAssetId ? (
                         <Image
                           unoptimized
@@ -613,8 +627,15 @@ export function SettingsDialog({
                     type="submit"
                     className={modal.primary}
                     disabled={busy}
+                    aria-busy={busy && !uploadingField ? true : undefined}
                   >
-                    Save profile
+                    {busy && !uploadingField ? (
+                      <>
+                        <Spinner size={13} /> Saving…
+                      </>
+                    ) : (
+                      "Save profile"
+                    )}
                   </button>
                 </div>
               </form>
@@ -690,9 +711,24 @@ export function SettingsDialog({
                 </div>
               </div>
 
-              <form action="/auth/sign-out" method="post">
-                <button className={modal.button} type="submit">
-                  Sign out
+              <form
+                action="/auth/sign-out"
+                method="post"
+                onSubmit={() => setSigningOut(true)}
+              >
+                <button
+                  className={modal.button}
+                  type="submit"
+                  disabled={signingOut}
+                  aria-busy={signingOut || undefined}
+                >
+                  {signingOut ? (
+                    <>
+                      <Spinner size={13} /> Signing out…
+                    </>
+                  ) : (
+                    "Sign out"
+                  )}
                 </button>
               </form>
             </div>

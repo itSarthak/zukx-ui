@@ -15,6 +15,7 @@ import {
   type FormEvent,
 } from "react";
 import { markProductTourPending } from "@/shared/ui/product-tour";
+import { ColdStartHint, Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import {
   checkHandleAvailability,
   saveProfile,
@@ -253,6 +254,17 @@ export function AuthorSetup({
                 ? "Your handle is saved. Retry to open your dashboard and start the guided tour."
                 : "Taking you to your dashboard for a quick guided tour."}
             </p>
+            {!finishingError && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  marginTop: 12,
+                }}
+              >
+                <ColdStartHint active={!finishingError} />
+              </div>
+            )}
           </div>
           {finishingError && (
             <div className={styles.card}>
@@ -538,8 +550,17 @@ export function AuthorSetup({
               type="submit"
               className={styles.primary}
               disabled={saving || (step === 3 && handleUnavailableForInput)}
+              aria-busy={saving || undefined}
             >
-              {step === 3 ? "Claim handle" : "Next"}
+              {saving ? (
+                <>
+                  <Spinner size={14} /> {step === 3 ? "Claiming…" : "Saving…"}
+                </>
+              ) : step === 3 ? (
+                "Claim handle"
+              ) : (
+                "Next"
+              )}
             </button>
           </footer>
         </form>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
 import { uploadImage } from "./BlockEditor";
@@ -168,8 +169,18 @@ export function MediaInsertDialog({
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="submit" disabled={uploading}>
-            {uploading ? "Uploading…" : titles[kind]}
+          <button
+            type="submit"
+            disabled={uploading}
+            aria-busy={uploading || undefined}
+          >
+            {uploading ? (
+              <>
+                <Spinner size={13} /> Uploading…
+              </>
+            ) : (
+              titles[kind]
+            )}
           </button>
         </div>
       </form>

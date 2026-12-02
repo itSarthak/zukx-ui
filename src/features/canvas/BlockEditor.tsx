@@ -29,6 +29,7 @@ import {
   type DragEvent,
 } from "react";
 import { playDeleteSound } from "@/shared/sound";
+import { UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
 import {
   blockLabel,
   newBlock,
@@ -493,6 +494,12 @@ export function BlockEditor({
     if (content.omitted && !files.length)
       notice("Some pasted content could not be added.", "warning");
     if (files.length) {
+      notice(
+        files.length > 1
+          ? `Uploading ${files.length} pasted images…`
+          : "Uploading pasted image…",
+        "info",
+      );
       void Promise.allSettled(files.map((file) => uploadImage(file))).then(
         (results) => {
           const images = results.flatMap((result) => {
@@ -707,6 +714,7 @@ export function BlockEditor({
           )}
           {block.assetId ? (
             <div className={styles.imageFrame}>
+              {uploading && <UploadOverlay label="Replacing image…" />}
               <Image
                 unoptimized
                 width={600}

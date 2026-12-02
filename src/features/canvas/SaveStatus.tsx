@@ -1,4 +1,5 @@
 import type { SaveStatus as Status } from "./persistence/draft-save";
+import loadingStyles from "@/shared/ui/loading/loading.module.css";
 import styles from "./canvas.module.css";
 
 const label: Record<Status, string> = {
@@ -19,6 +20,9 @@ export function SaveStatus({
 }) {
   return (
     <span className={styles.saveIndicator} data-save={status}>
+      {status === "saving" && (
+        <span className={loadingStyles.pulseDot} aria-hidden="true" />
+      )}
       <span role="status">{label[status]}</span>
       {status === "failed" && (
         <button type="button" onClick={retry}>

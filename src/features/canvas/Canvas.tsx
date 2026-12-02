@@ -33,6 +33,7 @@ import {
 import type { Driver } from "driver.js";
 import Image from "next/image";
 import Link from "next/link";
+import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useStore } from "zustand";
@@ -385,9 +386,9 @@ export function Canvas({
   async function confirmLifecycle(action: LifecycleAction) {
     const readyAudio = action === "delete" ? prepareAudio() : null;
     setFileBusy(true);
-    setLifecycle(null);
     try {
       if (!(await saver.flush())) {
+        setLifecycle(null);
         toast.warning(
           "Save your current edits before changing this post’s status.",
         );
@@ -400,12 +401,14 @@ export function Canvas({
       );
       if (saved) {
         saver.acknowledgeLifecycle(saved);
+        setLifecycle(null);
         toast.success(lifecycleLabels[action].success);
       } else {
         if (action === "delete") playDeleteSound(readyAudio);
         router.push("/");
       }
     } catch (error) {
+      setLifecycle(null);
       void saver.refresh();
       toast.error(
         error instanceof Error
@@ -1286,22 +1289,37 @@ export function Canvas({
       {lifecycle && (
         <PublicationModal
           title={lifecycleLabels[lifecycle].label + " this post?"}
-          onClose={() => setLifecycle(null)}
+          onClose={() => {
+            if (!fileBusy) setLifecycle(null);
+          }}
         >
           <div className={styles.lifecycleBody}>
             <p>{lifecycleLabels[lifecycle].detail}</p>
             <div className={styles.lifecycleActions}>
-              <button type="button" onClick={() => setLifecycle(null)}>
+              <button
+                type="button"
+                disabled={fileBusy}
+                onClick={() => setLifecycle(null)}
+              >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={fileBusy}
+                aria-busy={fileBusy || undefined}
                 data-danger={lifecycle === "delete" || undefined}
                 onClick={() => void confirmLifecycle(lifecycle)}
               >
-                {lifecycle === "delete"
-                  ? "Delete post"
-                  : lifecycleLabels[lifecycle].label}
+                {fileBusy ? (
+                  <>
+                    <Spinner size={13} />{" "}
+                    {lifecycle === "delete" ? "Deleting…" : "Updating…"}
+                  </>
+                ) : lifecycle === "delete" ? (
+                  "Delete post"
+                ) : (
+                  lifecycleLabels[lifecycle].label
+                )}
               </button>
             </div>
           </div>
