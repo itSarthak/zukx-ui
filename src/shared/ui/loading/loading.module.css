@@ -133,6 +133,76 @@
   gap: 16px;
 }
 
+.staticTitle {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--zukx-color-foreground, #171717);
+}
+
+.staticLabels {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--zukx-color-muted, #506159);
+  padding-top: 4px;
+}
+
+.staticSectionTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--zukx-color-foreground, #171717);
+}
+
+.staticChromeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--zukx-color-border, #d7e2db);
+  background: var(--zukx-color-surface, #fff);
+  color: var(--zukx-color-foreground, #171717);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.staticChromePrimary {
+  border-color: var(--zukx-color-primary, #215942);
+  background: var(--zukx-color-primary, #215942);
+  color: var(--zukx-color-on-primary, #fff);
+}
+
+.staticMenuBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--zukx-color-muted, #506159);
+}
+
+.staticToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--zukx-color-border, #e5e5e5);
+  background: var(--zukx-color-surface, #fff);
+  color: var(--zukx-color-muted, #506159);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
 .rowSkeleton {
   display: flex;
   align-items: center;
