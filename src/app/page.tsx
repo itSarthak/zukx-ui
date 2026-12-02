@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
 import { PostsDashboard } from "@/features/posts/PostsDashboard";
 import type { PostPage } from "@/features/posts/posts";
 import { quarkusRead } from "@/shared/server/quarkus";
+import { BackendWakeupFallback } from "@/shared/ui/loading/BackendWakeupFallback";
 
 async function readPosts(
   authorId: string,
@@ -24,23 +24,11 @@ export default async function Home({
   searchParams: Promise<{ cursor?: string; tour?: string }>;
 }) {
   const profile = await currentAuthor();
-  if (!profile)
-    return (
-      <main>
-        <h1>Posts are unavailable</h1>
-        <Link href="/">Try again</Link>
-      </main>
-    );
+  if (!profile) return <BackendWakeupFallback title="Posts are unavailable" />;
   if (!profile.sampleCompleted || !profile.handle) redirect("/onboarding");
   const { cursor, tour } = await searchParams;
   const page = await readPosts(profile.id, cursor);
-  if (!page)
-    return (
-      <main>
-        <h1>Posts are unavailable</h1>
-        <Link href="/">Try again</Link>
-      </main>
-    );
+  if (!page) return <BackendWakeupFallback title="Posts are unavailable" />;
   return (
     <PostsDashboard
       posts={page.posts}

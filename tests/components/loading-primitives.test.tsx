@@ -2,7 +2,13 @@
 import { act, render, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BackendWakeupFallback } from "@/shared/ui/loading/BackendWakeupFallback";
 import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
+
+const refreshMock = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: refreshMock }),
+}));
 import {
   BusyButtonContent,
   ColdStartHint,
@@ -116,5 +122,21 @@ describe("loading primitives", () => {
 
     fetchSpy.mockRestore();
     errorSpy.mockRestore();
+  });
+
+  it("renders BackendWakeupFallback and schedules automatic router.refresh retries", () => {
+    vi.useFakeTimers();
+    refreshMock.mockClear();
+    render(<BackendWakeupFallback title="Posts are unavailable" />);
+
+    expect(
+      screen.getByRole("heading", { name: "Posts are unavailable" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Waking up server/)).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(2_500);
+    });
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 });
