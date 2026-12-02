@@ -48,6 +48,10 @@ export function proxy(request: NextRequest) {
     return buildBlockedResponse(request);
   }
 
+  if (pathname === "/login" && readRequestSession(request)) {
+    return NextResponse.redirect(new URL("/", appOrigin(request)));
+  }
+
   const response = NextResponse.next();
   if (shouldRenewSession(pathname)) {
     const authorId = readRequestSession(request);
