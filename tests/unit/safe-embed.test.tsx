@@ -14,3 +14,35 @@ it("rejects credential-bearing links and isolates script-enabled HTML", () => {
   expect(frame).toHaveAttribute("sandbox", "allow-scripts");
   expect(frame.getAttribute("srcdoc")).toContain("script-src 'unsafe-inline'");
 });
+
+it("renders direct video links natively and normalizes YouTube/Vimeo URLs for mobile playback", () => {
+  const { container, rerender } = render(
+    <SafeEmbed url="https://cdn.example.test/clip.mp4" />,
+  );
+  const video = container.querySelector("video");
+  expect(video).not.toBeNull();
+  expect(video).toHaveAttribute("src", "https://cdn.example.test/clip.mp4");
+  expect(video).toHaveAttribute("controls");
+  expect(video).toHaveAttribute("playsinline");
+
+  rerender(<SafeEmbed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />);
+  const ytFrame = screen.getByTitle("Embedded website");
+  expect(ytFrame).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+  );
+  expect(ytFrame).toHaveAttribute(
+    "sandbox",
+    "allow-scripts allow-same-origin allow-presentation allow-popups",
+  );
+  expect(ytFrame).toHaveAttribute(
+    "referrerpolicy",
+    "strict-origin-when-cross-origin",
+  );
+
+  rerender(<SafeEmbed url="https://vimeo.com/123456789" />);
+  expect(ytFrame).toHaveAttribute(
+    "src",
+    "https://player.vimeo.com/video/123456789",
+  );
+});
