@@ -866,6 +866,7 @@ export function BlockEditor({
         <>
           {hasRich && !editing ? (
             <div
+              key="rich-preview"
               data-block-field
               ref={richPreview}
               className={styles.richPreview}
@@ -881,7 +882,7 @@ export function BlockEditor({
               }}
             />
           ) : (
-            <div className={styles.proseStack}>
+            <div key="prose-stack" className={styles.proseStack}>
               {hasRich && (
                 <div
                   ref={richMirror}

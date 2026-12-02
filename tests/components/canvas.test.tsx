@@ -1168,3 +1168,42 @@ it("renders bold and italic formatting immediately inside the active block on Cm
   fireEvent.keyDown(field, { key: "i", metaKey: true });
   expect(blockEl?.querySelector("em")?.textContent).toBe("Hello");
 });
+
+it("does not leak richPreview DOM nodes into proseStack across blur and refocus", () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [
+          {
+            id: "leak-1",
+            type: "text",
+            text: "Hello world",
+            richText: "Hello <strong>world</strong>",
+          },
+        ],
+      }}
+    />,
+  );
+  const blockEl = document.getElementById("block-leak-1")!;
+  const preview = blockEl.querySelector("[data-block-field]") as HTMLElement;
+  expect(preview.tagName).toBe("DIV");
+
+  fireEvent.focus(preview);
+  const field = within(blockEl).getByRole("textbox", { name: "Text" });
+  expect(field.parentElement?.childNodes.length).toBe(2);
+
+  fireEvent.blur(field);
+  const previewAgain = blockEl.querySelector(
+    "[data-block-field]",
+  ) as HTMLElement;
+  fireEvent.focus(previewAgain);
+
+  const fieldAgain = within(blockEl).getByRole("textbox", { name: "Text" });
+  expect(fieldAgain.parentElement?.childNodes.length).toBe(2);
+  expect(
+    Array.from(fieldAgain.parentElement?.children ?? []).map(
+      (el) => el.tagName,
+    ),
+  ).toEqual(["DIV", "TEXTAREA"]);
+});
