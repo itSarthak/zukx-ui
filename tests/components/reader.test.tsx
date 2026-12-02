@@ -73,6 +73,14 @@ it("shows an outline with three headings, a fallback subtitle and scoped tag lin
   expect(
     screen.getByText("In this article", { selector: "summary" }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "ZUKX home" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  expect(screen.getByRole("link", { name: "@fieldnotes" })).toHaveAttribute(
+    "href",
+    "/@fieldnotes",
+  );
   expect(screen.getByRole("link", { name: "Alex Morgan" })).toHaveAttribute(
     "href",
     "/@fieldnotes",

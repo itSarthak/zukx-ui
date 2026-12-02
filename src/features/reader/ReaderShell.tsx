@@ -3,13 +3,13 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { revealTheme } from "@/shared/workspace-appearance";
 import { wallPath } from "./reader-links";
 import styles from "./reader.module.css";
 
 export function ReaderShell({
   handle,
-  name,
   palette,
   children,
 }: {
@@ -48,25 +48,19 @@ export function ReaderShell({
       <header className={styles.publicHeader}>
         <div className={styles.publicBar}>
           <div className={styles.publicIdentity}>
+            <Link className={styles.brand} href="/" aria-label="ZUKX home">
+              <Image
+                unoptimized
+                src="/prototype/images/zukx-inkpot.svg"
+                width={29}
+                height={29}
+                alt=""
+              />
+            </Link>
             {handle && (
-              <>
-                <a
-                  className={styles.brand}
-                  href={wallPath(handle)}
-                  aria-label={name ? name + "’s wall" : "Author wall"}
-                >
-                  <Image
-                    unoptimized
-                    src="/prototype/images/zukx-inkpot.svg"
-                    width={29}
-                    height={29}
-                    alt=""
-                  />
-                </a>
-                <a className={styles.publicHandle} href={wallPath(handle)}>
-                  @{handle}
-                </a>
-              </>
+              <a className={styles.publicHandle} href={wallPath(handle)}>
+                @{handle}
+              </a>
             )}
           </div>
           <button
