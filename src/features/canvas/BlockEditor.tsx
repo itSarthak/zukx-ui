@@ -1,10 +1,13 @@
 import {
   ArrowDown,
   ArrowUp,
+  BetweenHorizontalStart,
+  BetweenVerticalStart,
   Captions,
   ChevronRight,
   ClipboardPaste,
   Code2,
+  Columns3,
   Eye,
   GripVertical,
   Image as ImageIcon,
@@ -13,6 +16,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Rows3,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -88,6 +92,223 @@ const typingShortcuts = new Map<string, BlockType>([
   ["1.", "numbered-list"],
   [">", "block-quote"],
 ]);
+
+function TableCell({
+  value,
+  ariaLabel,
+  readOnly,
+  autoFocusField,
+  widthKey,
+  onChange,
+}: {
+  value: string;
+  ariaLabel: string;
+  readOnly: boolean;
+  autoFocusField?: boolean;
+  widthKey: string;
+  onChange: (next: string) => void;
+}) {
+  const cellRef = useRef<HTMLTextAreaElement>(null);
+  useTextareaHeight(cellRef, value, widthKey);
+  return (
+    <textarea
+      ref={cellRef}
+      rows={1}
+      className={styles.tableCellField}
+      aria-label={ariaLabel}
+      data-block-field={autoFocusField ? true : undefined}
+      readOnly={readOnly}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+function TableBlock({
+  rows,
+  readOnly,
+  updateTable,
+}: {
+  rows: string[][];
+  readOnly: boolean;
+  updateTable: (rows: string[][]) => void;
+}) {
+  const colCount = rows[0]?.length || 1;
+  const [colWidths, setColWidths] = useState<number[]>(() =>
+    Array.from({ length: colCount }, () => 100 / colCount),
+  );
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  const widths =
+    colWidths.length === colCount
+      ? colWidths
+      : Array.from({ length: colCount }, () => 100 / colCount);
+
+  function startResize(index: number, startX: number) {
+    const tableEl = tableRef.current;
+    if (!tableEl) return;
+    const tableWidth = tableEl.getBoundingClientRect().width;
+    if (tableWidth <= 0) return;
+    const startLeft = widths[index] ?? 100 / colCount;
+    const startRight = widths[index + 1] ?? 100 / colCount;
+    const combined = startLeft + startRight;
+    const minShare = Math.min(12, combined / 2);
+
+    function onMove(moveEvent: PointerEvent) {
+      const deltaPct = ((moveEvent.clientX - startX) / tableWidth) * 100;
+      const nextLeft = Math.max(
+        minShare,
+        Math.min(combined - minShare, startLeft + deltaPct),
+      );
+      const nextRight = combined - nextLeft;
+      setColWidths(
+        widths.map((w, i) =>
+          i === index ? nextLeft : i === index + 1 ? nextRight : w,
+        ),
+      );
+    }
+
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  return (
+    <div className={styles.table}>
+      <table ref={tableRef} className={styles.tableGrid}>
+        <colgroup>
+          {widths.map((w, index) => (
+            <col key={index} style={{ width: `${w}%` }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            {rows[0].map((value, index) => (
+              <th key={index}>
+                <TableCell
+                  value={value}
+                  ariaLabel={"Row 1, column " + (index + 1)}
+                  readOnly={readOnly}
+                  autoFocusField={index === 0}
+                  widthKey={`${colCount}:${Math.round(widths[index] * 10)}`}
+                  onChange={(next) =>
+                    updateTable(
+                      rows.map((row, r) =>
+                        row.map((cell, c) =>
+                          r === 0 && c === index ? next : cell,
+                        ),
+                      ),
+                    )
+                  }
+                />
+                {!readOnly && index < colCount - 1 && (
+                  <button
+                    type="button"
+                    className={styles.colResizer}
+                    aria-label={`Resize column ${index + 1}`}
+                    title="Drag to resize column (double-click to reset)"
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      startResize(index, event.clientX);
+                    }}
+                    onDoubleClick={() =>
+                      setColWidths(
+                        Array.from({ length: colCount }, () => 100 / colCount),
+                      )
+                    }
+                  />
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(1).map((row, r) => (
+            <tr key={r}>
+              {row.map((value, c) => (
+                <td key={c}>
+                  <TableCell
+                    value={value}
+                    ariaLabel={`Row ${r + 2}, column ${c + 1}`}
+                    readOnly={readOnly}
+                    widthKey={`${colCount}:${Math.round((widths[c] ?? 100 / colCount) * 10)}`}
+                    onChange={(next) =>
+                      updateTable(
+                        rows.map((line, i) =>
+                          line.map((cell, j) =>
+                            i === r + 1 && j === c ? next : cell,
+                          ),
+                        ),
+                      )
+                    }
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!readOnly && (
+        <div className={`${styles.inlineActions} ${styles.tableIconActions}`}>
+          <button
+            type="button"
+            aria-label="Add row"
+            title="Add row"
+            data-tooltip="Add row"
+            disabled={rows.length >= 50}
+            onClick={() => updateTable([...rows, rows[0].map(() => "")])}
+          >
+            <BetweenHorizontalStart size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={styles.dangerAction}
+            aria-label="Remove row"
+            title="Remove row"
+            data-tooltip="Remove row"
+            disabled={rows.length <= 1}
+            onClick={() => {
+              updateTable(rows.slice(0, -1));
+              playDeleteSound();
+            }}
+          >
+            <Rows3 size={14} aria-hidden="true" />
+            <Minus size={11} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Add column"
+            title="Add column"
+            data-tooltip="Add column"
+            disabled={rows[0].length >= 20}
+            onClick={() => updateTable(rows.map((row) => [...row, ""]))}
+          >
+            <BetweenVerticalStart size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={styles.dangerAction}
+            aria-label="Remove column"
+            title="Remove column"
+            data-tooltip="Remove column"
+            disabled={rows[0].length <= 1}
+            onClick={() => {
+              updateTable(rows.map((row) => row.slice(0, -1)));
+              playDeleteSound();
+            }}
+          >
+            <Columns3 size={14} aria-hidden="true" />
+            <Minus size={11} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const pastedImageAssets = new Set<string>();
 
@@ -451,101 +672,7 @@ export function BlockEditor({
       {block.type === "divider" ? (
         <hr />
       ) : block.type === "table" ? (
-        <div className={styles.table}>
-          <table>
-            <thead>
-              <tr>
-                {rows[0].map((value, index) => (
-                  <th key={index}>
-                    <input
-                      aria-label={"Row 1, column " + (index + 1)}
-                      data-block-field
-                      readOnly={readOnly}
-                      value={value}
-                      onChange={(event) =>
-                        updateTable(
-                          rows.map((row, r) =>
-                            row.map((cell, c) =>
-                              r === 0 && c === index
-                                ? event.target.value
-                                : cell,
-                            ),
-                          ),
-                        )
-                      }
-                    />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(1).map((row, r) => (
-                <tr key={r}>
-                  {row.map((value, c) => (
-                    <td key={c}>
-                      <input
-                        aria-label={`Row ${r + 2}, column ${c + 1}`}
-                        readOnly={readOnly}
-                        value={value}
-                        onChange={(event) =>
-                          updateTable(
-                            rows.map((line, i) =>
-                              line.map((cell, j) =>
-                                i === r + 1 && j === c
-                                  ? event.target.value
-                                  : cell,
-                              ),
-                            ),
-                          )
-                        }
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!readOnly && (
-            <div className={styles.inlineActions}>
-              <button
-                type="button"
-                disabled={rows.length >= 50}
-                onClick={() => updateTable([...rows, rows[0].map(() => "")])}
-              >
-                <Plus size={13} aria-hidden="true" /> Add row
-              </button>
-              <button
-                type="button"
-                className={styles.dangerAction}
-                disabled={rows.length <= 1}
-                onClick={() => {
-                  updateTable(rows.slice(0, -1));
-                  playDeleteSound();
-                }}
-              >
-                <Minus size={13} aria-hidden="true" /> Remove row
-              </button>
-              <button
-                type="button"
-                disabled={rows[0].length >= 20}
-                onClick={() => updateTable(rows.map((row) => [...row, ""]))}
-              >
-                <Plus size={13} aria-hidden="true" /> Add column
-              </button>
-              <button
-                type="button"
-                className={styles.dangerAction}
-                disabled={rows[0].length <= 1}
-                onClick={() => {
-                  updateTable(rows.map((row) => row.slice(0, -1)));
-                  playDeleteSound();
-                }}
-              >
-                <Minus size={13} aria-hidden="true" /> Remove column
-              </button>
-            </div>
-          )}
-        </div>
+        <TableBlock rows={rows} readOnly={readOnly} updateTable={updateTable} />
       ) : block.type === "image" ? (
         <div
           className={styles.fields}
