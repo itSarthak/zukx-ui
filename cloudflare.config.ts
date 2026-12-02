@@ -18,9 +18,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      ZUKX_APP_ORIGIN: bindings.text(
-        "https://zukx-ui.sarthakt3006.workers.dev",
-      ),
+      ZUKX_APP_ORIGIN: bindings.text("https://app.zukx.blog"),
       ZUKX_QUARKUS_URL: bindings.text("https://zukx.onrender.com"),
       ZUKX_WARM_BACKEND_ON_SIGN_IN: bindings.text("true"),
       ZUKX_HONEYPOT_ADMIN_IDS: bindings.text(""),
