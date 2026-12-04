@@ -7,6 +7,17 @@
   color-scheme: light dark;
 }
 
+@media (max-width: 639px) {
+  :root {
+    --zukx-font-size-post-body: 1rem;
+    --zukx-font-size-post-subtitle: 1.1875rem;
+    --zukx-font-size-post-heading: 1.5rem;
+    --zukx-font-size-post-subheading: 1.1875rem;
+    --zukx-font-size-post-pullquote: 1.25rem;
+    --zukx-font-size-post-codeblock: 0.875rem;
+  }
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

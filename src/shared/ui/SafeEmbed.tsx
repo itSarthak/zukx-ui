@@ -66,7 +66,7 @@ function buildHtmlSrcDoc(
     `<meta name="color-scheme" content="${scheme}">` +
     `<style>` +
     `:root{color-scheme:${scheme};}` +
-    `html,body{margin:0;padding:8px;background:${background};color:${foreground};` +
+    `html,body{margin:0;padding:0;background:${background};color:${foreground};` +
     `font-family:system-ui,-apple-system,sans-serif;overflow:auto;-webkit-overflow-scrolling:touch;}` +
     `a{color:inherit;}hr,table,th,td{border-color:${border};}` +
     `img,svg,video,canvas,table{max-width:100%;}` +

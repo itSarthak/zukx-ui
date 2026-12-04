@@ -100,6 +100,31 @@
     word-break: normal;
   }
 }
+@media (max-width: 639px) {
+  .block {
+    --block-size: 1rem;
+    line-height: 1.6rem;
+  }
+  .block[data-type="heading"] {
+    --block-size: 1.5rem;
+    line-height: 1.95rem;
+  }
+  .block[data-type="subheading"] {
+    --block-size: 1.1875rem;
+    line-height: 1.65rem;
+  }
+  .block[data-type="subtitle"] {
+    --block-size: 1.1875rem;
+    line-height: 1.7rem;
+  }
+  .block[data-type="pull-quote"] {
+    --block-size: 1.25rem;
+    line-height: 1.8rem;
+  }
+  .block[data-type="code"] {
+    --block-size: 0.875rem;
+  }
+}
 .block img {
   display: block;
   max-width: 100%;

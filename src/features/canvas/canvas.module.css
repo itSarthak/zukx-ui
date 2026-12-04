@@ -1650,9 +1650,6 @@
     overflow: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .embedCodeField {
-    max-height: 180px;
-  }
   .menus {
     flex-wrap: wrap;
   }
@@ -1682,8 +1679,8 @@
   padding: 4px 8px;
 }
 .block[data-kind="text"] :is(textarea, .richPreview) {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
+  font-size: var(--zukx-font-size-post-body);
+  line-height: 1.65;
 }
 @media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
   .block > .blockActions {
