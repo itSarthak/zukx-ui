@@ -63,8 +63,22 @@ export function useDraftSave(
     };
     let lastNotifiedAttempt = 0;
     let lastNotifiedExhausted = false;
+    let lastValidationError: string | null = null;
     const notifyFailure = saver.subscribe(() => {
-      const { status, retryAttempt = 0, retryExhausted = false } = saver.state;
+      const {
+        status,
+        retryAttempt = 0,
+        retryExhausted = false,
+        validationError = null,
+      } = saver.state;
+      if (validationError && validationError !== lastValidationError) {
+        lastValidationError = validationError;
+        toast.dismiss("draft-save-error");
+        toast.warning(validationError, { id: "draft-save-validation" });
+      } else if (!validationError && lastValidationError) {
+        lastValidationError = null;
+        toast.dismiss("draft-save-validation");
+      }
       if (status === "saved") {
         lastNotifiedAttempt = 0;
         lastNotifiedExhausted = false;

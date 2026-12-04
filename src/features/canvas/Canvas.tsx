@@ -1076,6 +1076,7 @@ export function Canvas({
             status={saving.status}
             retryAttempt={saving.retryAttempt}
             retryExhausted={saving.retryExhausted}
+            validationError={saving.validationError}
             retry={() => void saver.flush()}
           />
           <PublicationControls

@@ -47,7 +47,22 @@ export type SaveState = {
   recovery: RecoveryCopy | null;
   retryAttempt?: number;
   retryExhausted?: boolean;
+  validationError?: string | null;
 };
+
+export function draftValidationError(draft: Draft): string | null {
+  const missingAltCount = draft.blocks.filter(
+    (block) =>
+      block.type === "image" &&
+      Boolean(block.assetId) &&
+      !block.decorative &&
+      !(block.alt ?? "").trim(),
+  ).length;
+  if (missingAltCount === 0) return null;
+  return missingAltCount === 1
+    ? "Add alt text for the image or mark it as decorative to sync."
+    : "Add alt text for images or mark them as decorative to sync.";
+}
 
 export function documentOf(value: Draft): Draft {
   return {
@@ -219,13 +234,19 @@ export class DraftSaver {
     if (this.state.readOnly || equal(draft, this.state.draft)) return;
     clearTimeout(this.retryTimer);
     this.attempts = 0;
+    const validationError = draftValidationError(draft);
     this.update({
       draft,
       status: this.latest ? "conflict" : "pending",
       retryAttempt: 0,
       retryExhausted: false,
+      validationError,
     });
     this.backup();
+    if (validationError) {
+      clearTimeout(this.timer);
+      return;
+    }
     this.dueAt = Date.now() + 450;
     if (!this.latest) this.schedule();
   }
@@ -268,6 +289,7 @@ export class DraftSaver {
       status: unchanged ? "saved" : "pending",
       readOnly: saved.status === "archived",
       postStatus: saved.status,
+      validationError: null,
       retryAttempt: 0,
       retryExhausted: false,
     });
@@ -331,10 +353,27 @@ export class DraftSaver {
     }
     if (!this.dirty) {
       this.attempts = 0;
-      this.update({ status: "saved", retryAttempt: 0, retryExhausted: false });
+      this.update({
+        status: "saved",
+        retryAttempt: 0,
+        retryExhausted: false,
+        validationError: null,
+      });
       return true;
     }
     if (this.state.readOnly) return false;
+    const validationError = draftValidationError(this.state.draft);
+    if (validationError) {
+      this.attempts = 0;
+      this.update({
+        status: "pending",
+        retryAttempt: 0,
+        retryExhausted: false,
+        validationError,
+      });
+      this.backup();
+      return false;
+    }
     return this.start(this.base.revision, "PATCH");
   }
 

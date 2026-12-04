@@ -16,23 +16,31 @@ export function SaveStatus({
   retry,
   retryAttempt = 0,
   retryExhausted = false,
+  validationError = null,
 }: {
   status: Status;
   retry: () => void;
   retryAttempt?: number;
   retryExhausted?: boolean;
+  validationError?: string | null;
 }) {
   const statusText =
-    status === "failed"
-      ? retryExhausted
-        ? "Save failed (4 attempts)"
-        : retryAttempt > 0
-          ? `Retrying (${retryAttempt}/4)…`
-          : label[status]
-      : label[status];
+    status === "pending" && validationError
+      ? "Needs image alt text"
+      : status === "failed"
+        ? retryExhausted
+          ? "Save failed (4 attempts)"
+          : retryAttempt > 0
+            ? `Retrying (${retryAttempt}/4)…`
+            : label[status]
+        : label[status];
 
   return (
-    <span className={styles.saveIndicator} data-save={status}>
+    <span
+      className={styles.saveIndicator}
+      data-save={status}
+      title={validationError ?? undefined}
+    >
       {status === "saving" && (
         <span className={loadingStyles.pulseDot} aria-hidden="true" />
       )}

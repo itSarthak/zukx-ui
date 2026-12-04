@@ -49,7 +49,7 @@ it("sends an expiring signed owner assertion only to the configured backend", as
   const [url, options] = send.mock.calls[0];
   expect(url.toString()).toBe("http://localhost:8080/api/v1/me/posts");
   expect(options.cache).toBe("no-store");
-  expect(options.redirect).toBe("error");
+  expect(options.redirect).toBe("manual");
   const token = new Headers(options.headers).get("authorization")!.slice(7);
   const [header, payload, signature] = token.split(".");
   expect(signature).toBe(

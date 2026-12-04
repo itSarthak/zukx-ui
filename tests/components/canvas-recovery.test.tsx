@@ -67,3 +67,56 @@ it("warns on unload and attempts a save before returning to Posts", async () => 
   await waitFor(() => expect(openPosts).toHaveBeenCalledWith("/"));
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it("asks for image alt text or decorative before attempting draft sync", async () => {
+  const imageId = "11111111-1111-4111-8111-111111111111";
+  const post = {
+    ...postFixture,
+    blocks: [{ id: "img-1", type: "image" as const, assetId: imageId }],
+  };
+  const send = vi.fn().mockResolvedValue(
+    Response.json({
+      ...post,
+      blocks: [
+        { id: "img-1", type: "image", assetId: imageId, decorative: true },
+      ],
+      revision: 2,
+    }),
+  );
+  vi.stubGlobal("fetch", send);
+  render(<Canvas post={post} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit alt text" }));
+  fireEvent.change(
+    screen.getByPlaceholderText("Describe this image for readers"),
+    {
+      target: { value: "" },
+    },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit alt text" }));
+
+  // Trigger a draft edit (title change) while the image still lacks alt text.
+  fireEvent.change(screen.getByRole("textbox", { name: "Post title" }), {
+    target: { value: "With image" },
+  });
+
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Needs image alt text",
+    ),
+  );
+  expect(send).not.toHaveBeenCalled();
+
+  // Marking the image as decorative clears the block and syncs immediately on save.
+  fireEvent.click(screen.getByRole("button", { name: "Edit alt text" }));
+  fireEvent.click(screen.getByLabelText("Mark as decorative"));
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Post title" }), {
+    key: "s",
+    ctrlKey: true,
+  });
+
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Saved"),
+  );
+  expect(send).toHaveBeenCalledTimes(1);
+});
