@@ -438,7 +438,10 @@
 
 .table {
   width: 100%;
+  max-inline-size: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .tableGrid {
@@ -469,8 +472,8 @@
   resize: none;
   overflow: hidden;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
   line-height: 1.45;
   font: inherit;
   color: inherit;
@@ -1639,6 +1642,16 @@
   .sheet {
     border: 0;
     border-radius: 0;
+  }
+  .tableGrid {
+    min-width: max(100%, calc(var(--table-cols, 2) * 145px));
+  }
+  .embedPreviewPanel {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .embedCodeField {
+    max-height: 180px;
   }
   .menus {
     flex-wrap: wrap;

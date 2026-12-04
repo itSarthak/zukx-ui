@@ -1,3 +1,9 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useWorkspaceAppearance } from "@/shared/workspace-appearance";
+import styles from "./SafeEmbed.module.css";
+
 export function safeHttpUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -45,17 +51,68 @@ function normalizeEmbedUrl(raw: string): string {
   return raw;
 }
 
+function buildHtmlSrcDoc(
+  html: string,
+  policy: string,
+  isDark: boolean,
+): string {
+  const scheme = isDark ? "dark" : "light";
+  const background = isDark ? "#18221e" : "#ffffff";
+  const foreground = isDark ? "#eaf3ed" : "#182520";
+  const border = isDark ? "#394d42" : "#d7e2db";
+  return (
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<meta name="color-scheme" content="${scheme}">` +
+    `<style>` +
+    `:root{color-scheme:${scheme};}` +
+    `html,body{margin:0;padding:8px;background:${background};color:${foreground};` +
+    `font-family:system-ui,-apple-system,sans-serif;overflow:auto;-webkit-overflow-scrolling:touch;}` +
+    `a{color:inherit;}hr,table,th,td{border-color:${border};}` +
+    `img,svg,video,canvas,table{max-width:100%;}` +
+    `</style>` +
+    html
+  );
+}
+
 export function SafeEmbed({
   url,
   html,
   scripts = false,
   height = 250,
+  theme,
 }: {
   url?: string;
   html?: string;
   scripts?: boolean;
   height?: number;
+  theme?: string;
 }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const { theme: workspaceTheme } = useWorkspaceAppearance();
+  const [surfaceTheme, setSurfaceTheme] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (theme) return;
+    const frame = frameRef.current;
+    const surface = frame?.closest<HTMLElement>("[data-theme]");
+    if (!surface) return;
+    const sync = () => {
+      const next = surface.getAttribute("data-theme");
+      setSurfaceTheme((prev) => (prev === next ? prev : next));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(surface, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, [theme]);
+
+  const resolvedTheme = theme ?? surfaceTheme ?? workspaceTheme;
+  const isDark = resolvedTheme === "dark";
+
   const src = url ? safeHttpUrl(url) : null;
   if (!src && (url || !html)) return null;
   const clampedHeight = Math.max(80, Math.min(1200, height));
@@ -85,6 +142,8 @@ export function SafeEmbed({
   ].join("; ");
   return (
     <iframe
+      ref={frameRef}
+      className={styles.frame}
       title={embedSrc ? "Embedded website" : "Embedded content"}
       referrerPolicy={
         embedSrc ? "strict-origin-when-cross-origin" : "no-referrer"
@@ -105,12 +164,7 @@ export function SafeEmbed({
       allowFullScreen={Boolean(embedSrc)}
       src={embedSrc ?? undefined}
       srcDoc={
-        embedSrc
-          ? undefined
-          : '<meta http-equiv="Content-Security-Policy" content="' +
-            policy +
-            '">' +
-            html
+        embedSrc ? undefined : buildHtmlSrcDoc(html ?? "", policy, isDark)
       }
       width="100%"
       height={clampedHeight}

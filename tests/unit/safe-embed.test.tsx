@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { SafeEmbed, safeHttpUrl } from "@/shared/ui/SafeEmbed";
 
@@ -45,4 +45,27 @@ it("renders direct video links natively and normalizes YouTube/Vimeo URLs for mo
     "src",
     "https://player.vimeo.com/video/123456789",
   );
+});
+
+it("adapts HTML embed srcDoc theme to the enclosing surface data-theme", async () => {
+  const { rerender } = render(
+    <div data-theme="dark">
+      <SafeEmbed html="<p>Themed</p>" />
+    </div>,
+  );
+  const frame = screen.getByTitle("Embedded content");
+  await waitFor(() => {
+    expect(frame.getAttribute("srcdoc")).toContain("color-scheme:dark");
+    expect(frame.getAttribute("srcdoc")).toContain("background:#18221e");
+  });
+
+  rerender(
+    <div data-theme="light">
+      <SafeEmbed html="<p>Themed</p>" />
+    </div>,
+  );
+  await waitFor(() => {
+    expect(frame.getAttribute("srcdoc")).toContain("color-scheme:light");
+    expect(frame.getAttribute("srcdoc")).toContain("background:#ffffff");
+  });
 });

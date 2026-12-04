@@ -26,6 +26,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type CSSProperties,
   type DragEvent,
 } from "react";
 import { playDeleteSound } from "@/shared/sound";
@@ -184,8 +185,12 @@ function TableBlock({
   }
 
   return (
-    <div className={styles.table}>
-      <table ref={tableRef} className={styles.tableGrid}>
+    <div className={styles.table} tabIndex={0} role="region" aria-label="Table">
+      <table
+        ref={tableRef}
+        className={styles.tableGrid}
+        style={{ "--table-cols": colCount } as CSSProperties}
+      >
         <colgroup>
           {widths.map((w, index) => (
             <col key={index} style={{ width: `${w}%` }} />

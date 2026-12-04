@@ -1,0 +1,12 @@
+.frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--zukx-radius-content-card, 8px);
+}
+
+@media (max-width: 640px) {
+  .frame {
+    max-height: min(220px, 42dvh);
+  }
+}

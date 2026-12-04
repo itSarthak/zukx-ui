@@ -52,12 +52,24 @@ function ReaderBlock({
       return <pre {...attrs}>{block.text}</pre>;
     case "divider":
       return <hr {...attrs} />;
-    case "table":
+    case "table": {
+      const [header, ...body] = block.rows ?? [];
       return (
-        <div {...attrs} tabIndex={0} aria-label="Table">
+        <div {...attrs} tabIndex={0} role="region" aria-label="Table">
           <table>
+            {header && (
+              <thead>
+                <tr>
+                  {header.map((cell, x) => (
+                    <th key={x} scope="col">
+                      {cell}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            )}
             <tbody>
-              {block.rows?.map((row, y) => (
+              {body.map((row, y) => (
                 <tr key={y}>
                   {row.map((cell, x) => (
                     <td key={x}>{cell}</td>
@@ -68,6 +80,7 @@ function ReaderBlock({
           </table>
         </div>
       );
+    }
     case "image":
       return block.assetId ? (
         <figure {...attrs}>
