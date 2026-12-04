@@ -2,7 +2,7 @@ import { cache } from "react";
 import { AuthorWall } from "@/features/reader/AuthorWall";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
 import { decodeHandleParam, readWall } from "@/features/reader/reader-api";
-import { wallPath } from "@/features/reader/reader-links";
+import { buildWallMetadata } from "@/features/reader/social-metadata";
 
 export const dynamic = "force-dynamic";
 const load = cache(readWall);
@@ -32,14 +32,7 @@ export async function generateMetadata(props: Props) {
       title: noticeTitle(wall),
       robots: { index: false, follow: false },
     };
-  const origin = process.env.ZUKX_APP_ORIGIN ?? "http://localhost:3000";
-  return {
-    title: wall.profile.name + " · ZUKX",
-    description: wall.profile.bio,
-    alternates: {
-      canonical: new URL(wallPath(wall.profile.handle, tag), origin),
-    },
-  };
+  return buildWallMetadata(wall, tag);
 }
 
 export default async function WallPage(props: Props) {

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { Article } from "@/features/reader/Article";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
 import { decodeHandleParam, readArticle } from "@/features/reader/reader-api";
+import { buildArticleMetadata } from "@/features/reader/social-metadata";
 
 export const dynamic = "force-dynamic";
 const load = cache(readArticle);
@@ -20,11 +21,7 @@ export async function generateMetadata(props: Props) {
       title: noticeTitle(article),
       robots: { index: false, follow: false },
     };
-  return {
-    title: article.title + " · ZUKX",
-    description: article.description,
-    alternates: { canonical: article.canonicalUrl },
-  };
+  return buildArticleMetadata(article);
 }
 
 export default async function ArticlePage(props: Props) {

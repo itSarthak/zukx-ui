@@ -205,3 +205,55 @@ it("accepts percent-encoded @ handles passed by Next.js dynamic route params", a
     fetcher.mockRestore();
   }
 });
+
+it("builds Open Graph and Twitter Card metadata with absolute thumbnail URLs for social sharing", async () => {
+  const coverId = "11111111-1111-4111-8111-111111111111";
+  const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    Response.json({
+      state: "public",
+      handle: "fieldnotes",
+      authorName: "Field Notes",
+      slug: "sample-post",
+      title: "Sample post",
+      description: "Shareable summary",
+      firstPublishedAt: "2026-11-30T00:00:00Z",
+      coverAssetId: coverId,
+      canonicalUrl: "https://zukx.example/@fieldnotes/sample-post",
+      readerThemeCode: 2,
+      wide: false,
+      tags: [],
+      blocks: [],
+    }),
+  );
+  try {
+    const metadata = await articleMetadata({
+      params: Promise.resolve({
+        authorHandle: "@fieldnotes",
+        blogSlug: "sample-post",
+      }),
+    });
+    expect(metadata.openGraph).toMatchObject({
+      type: "article",
+      siteName: "ZUKX",
+      title: "Sample post",
+      description: "Shareable summary",
+      url: "https://zukx.example/@fieldnotes/sample-post",
+      images: [
+        {
+          url: `https://zukx.example/media/${coverId}`,
+          width: 1200,
+          height: 630,
+          alt: "Sample post",
+        },
+      ],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "Sample post",
+      description: "Shareable summary",
+      images: [`https://zukx.example/media/${coverId}`],
+    });
+  } finally {
+    fetcher.mockRestore();
+  }
+});

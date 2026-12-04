@@ -23,7 +23,7 @@ export async function GET(
         "content-security-policy",
         "default-src 'none'; style-src 'unsafe-inline'; sandbox",
       );
-      output.headers.set("cross-origin-resource-policy", "same-origin");
+      output.headers.set("cross-origin-resource-policy", "cross-origin");
     }
     return output;
   } catch {
