@@ -73,7 +73,7 @@ export function ReaderPreview({
   article,
   onClose,
   live = false,
-  theme = "light",
+  theme,
   printOnOpen = false,
   returnFocusTo,
 }: {

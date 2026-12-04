@@ -3,6 +3,10 @@
 @import "../shared/styles/designTokens.css";
 @import "../shared/styles/shimmer-button.css";
 
+:root {
+  color-scheme: light dark;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

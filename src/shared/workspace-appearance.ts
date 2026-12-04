@@ -22,28 +22,67 @@ const choices: Record<keyof Appearance, readonly string[]> = {
   contrast: ["subtle", "normal", "strong"],
 };
 const storageKey = "zukx.workspace.appearance";
+const darkMediaQuery = "(prefers-color-scheme: dark)";
 const listeners = new Set<() => void>();
-let cachedValue: string | null = null;
-let appearance = defaults;
+let cachedValue: string | null | undefined = undefined;
+let cachedSystemTheme: "light" | "dark" | null = null;
+let storedOverrides: Partial<Appearance> = {};
+let appearance: Appearance = defaults;
+
+export function getSystemTheme(): "light" | "dark" {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return "light";
+  }
+  return window.matchMedia(darkMediaQuery).matches ? "dark" : "light";
+}
+
+export function subscribeSystemTheme(listener: () => void): () => void {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return () => {};
+  }
+  const media = window.matchMedia(darkMediaQuery);
+  if (typeof media.addEventListener === "function") {
+    media.addEventListener("change", listener);
+    return () => media.removeEventListener("change", listener);
+  }
+  media.addListener?.(listener);
+  return () => media.removeListener?.(listener);
+}
 
 function snapshot() {
+  const systemTheme = getSystemTheme();
   try {
     const stored = window.localStorage.getItem(storageKey);
-    if (stored === cachedValue) return appearance;
+    if (stored === cachedValue && systemTheme === cachedSystemTheme) {
+      return appearance;
+    }
     let data: Partial<Appearance> | null;
     try {
       data = JSON.parse(stored ?? "null");
     } catch {
       data = null;
     }
-    appearance = { ...defaults };
+    const overrides: Partial<Appearance> = {};
     for (const key of Object.keys(choices) as (keyof Appearance)[]) {
       const value = data?.[key];
-      if (value && choices[key].includes(value)) appearance[key] = value;
+      if (value && choices[key].includes(value)) overrides[key] = value;
     }
+    storedOverrides = overrides;
+    appearance = { ...defaults, theme: systemTheme, ...overrides };
     cachedValue = stored;
+    cachedSystemTheme = systemTheme;
   } catch {
     // Keep the in-memory preferences available when storage is disabled.
+    if (systemTheme !== cachedSystemTheme && !storedOverrides.theme) {
+      appearance = { ...appearance, theme: systemTheme };
+      cachedSystemTheme = systemTheme;
+    }
   }
   return appearance;
 }
@@ -54,20 +93,24 @@ function subscribe(listener: () => void) {
   }
   listeners.add(listener);
   window.addEventListener("storage", onStorage);
+  const unsubscribeSystem = subscribeSystemTheme(listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
+    unsubscribeSystem();
   };
 }
 
 export function setWorkspaceAppearance(key: keyof Appearance, value: string) {
   const current = snapshot();
   if (current[key] === value || !choices[key].includes(value)) return;
+  storedOverrides = { ...storedOverrides, [key]: value };
   appearance = { ...current, [key]: value };
   try {
-    const serialized = JSON.stringify(appearance);
+    const serialized = JSON.stringify(storedOverrides);
     window.localStorage.setItem(storageKey, serialized);
     cachedValue = serialized;
+    cachedSystemTheme = getSystemTheme();
   } catch {
     // Other workspace screens can still read the in-memory preferences.
   }

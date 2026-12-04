@@ -1,10 +1,20 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { revealTheme } from "@/shared/workspace-appearance";
+import {
+  getSystemTheme,
+  revealTheme,
+  subscribeSystemTheme,
+} from "@/shared/workspace-appearance";
 import { wallPath } from "./reader-links";
 import styles from "./reader.module.css";
 
@@ -18,7 +28,13 @@ export function ReaderShell({
   palette?: string;
   children: ReactNode;
 }) {
-  const [dark, setDark] = useState(false);
+  const systemDark = useSyncExternalStore(
+    subscribeSystemTheme,
+    () => getSystemTheme() === "dark",
+    () => false,
+  );
+  const [override, setOverride] = useState<boolean | null>(null);
+  const dark = override ?? systemDark;
   const surface = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hide = (event: PageTransitionEvent) => {
@@ -69,7 +85,10 @@ export function ReaderShell({
             aria-label={dark ? "Use light theme" : "Use dark theme"}
             onClick={(event) =>
               revealTheme(event.currentTarget, () =>
-                setDark((current) => !current),
+                setOverride((current) => {
+                  const next = !(current ?? systemDark);
+                  return next === systemDark ? null : next;
+                }),
               )
             }
           >
