@@ -1637,11 +1637,13 @@
     display: none;
   }
   .workspace {
-    padding: 0 0 64px;
+    padding: 0 0 calc(76px + var(--visual-keyboard-offset, 0px));
+    touch-action: pan-y;
   }
   .sheet {
     border: 0;
     border-radius: 0;
+    padding: 20px 16px 56px 40px;
   }
   .tableGrid {
     min-width: max(100%, calc(var(--table-cols, 2) * 145px));
@@ -1758,9 +1760,71 @@
   }
 }
 
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)), (pointer: coarse) {
+  .imageDropzone {
+    padding: 14px 12px;
+    gap: 8px;
+  }
+  .imageDropIcon,
+  .imageDropHint {
+    display: none;
+  }
+}
+
 @media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
   .statusBar {
     display: none;
+  }
+  .menus {
+    min-height: 38px;
+  }
+  .formatRow {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--visual-keyboard-offset, 0px);
+    z-index: 25;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 4px 10px max(4px, env(safe-area-inset-bottom));
+    background: var(--zukx-color-surface);
+    border-top: 1px solid var(--zukx-color-border);
+    border-bottom: 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.08);
+  }
+  .toolbar {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-inline-end: 20px;
+    background: radial-gradient(
+      ellipse 36px 100% at right center,
+      color-mix(in srgb, var(--zukx-color-primary) 14%, transparent),
+      transparent 75%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .formatRow button {
+    flex: 0 0 auto;
+    min-width: 34px;
+    min-height: 34px;
+    height: 34px;
+  }
+  .formatRow .toolbarAdd {
+    min-height: 30px;
+    height: 30px;
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 0.75rem;
+  }
+  .formatRow .toolbarAdd svg {
+    width: 14px;
+    height: 14px;
   }
   .header {
     gap: 6px;

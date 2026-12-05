@@ -279,6 +279,33 @@ export function Canvas({
       observer?.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncKeyboardOffset = () => {
+      const offset = Math.max(
+        0,
+        Math.round(window.innerHeight - vv.height - vv.offsetTop),
+      );
+      surface.current?.style.setProperty(
+        "--visual-keyboard-offset",
+        `${offset}px`,
+      );
+      if (offset > 0 && document.activeElement instanceof HTMLElement) {
+        if (document.activeElement.closest("[data-block-field]")) {
+          document.activeElement.scrollIntoView({ block: "nearest" });
+        }
+      }
+    };
+    syncKeyboardOffset();
+    vv.addEventListener("resize", syncKeyboardOffset);
+    vv.addEventListener("scroll", syncKeyboardOffset);
+    return () => {
+      vv.removeEventListener("resize", syncKeyboardOffset);
+      vv.removeEventListener("scroll", syncKeyboardOffset);
+    };
+  }, []);
   const rememberedSelection = useRef<TextSelection | null>(null);
   const [selectionState, setSelectionState] = useState<TextSelection | null>(
     null,

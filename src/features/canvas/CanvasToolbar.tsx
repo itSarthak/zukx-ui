@@ -44,6 +44,7 @@ export function InlineFormatButtons({
       title={label}
       aria-pressed={activeFormats?.has(tag) ?? false}
       disabled={disabled}
+      onPointerDown={(event) => event.preventDefault()}
       onClick={() => format(tag)}
     >
       <Icon size={16} />
