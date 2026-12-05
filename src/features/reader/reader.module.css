@@ -693,11 +693,14 @@
   height: 2px;
   margin-inline-start: 5px;
 }
-.floatingLink:is(:target-current, :global(.target-current)) .floatingBar {
+.floatingLink:is([aria-current="true"], :global(.target-current)) .floatingBar {
   width: 24px;
   background: var(--zukx-color-primary);
 }
-.floatingLink[data-depth="2"]:is(:target-current, :global(.target-current))
+.floatingLink[data-depth="2"]:is(
+    [aria-current="true"],
+    :global(.target-current)
+  )
   .floatingBar {
   width: 17px;
 }
@@ -712,7 +715,7 @@
 .floatingOutline:is(:hover, :focus-within) .floatingLabel {
   display: block;
 }
-.floatingLink:is(:target-current, :global(.target-current)) {
+.floatingLink:is([aria-current="true"], :global(.target-current)) {
   color: var(--zukx-color-primary);
   font-weight: 600;
 }

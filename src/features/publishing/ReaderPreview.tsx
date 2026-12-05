@@ -265,8 +265,8 @@ export function PreviewButton({
           onOpen();
         }}
       >
-        <Eye size={16} />
-        Preview
+        <Eye size={16} aria-hidden="true" />
+        <span className={styles.previewLabel}>Preview</span>
       </button>
       {mounted && (
         <section

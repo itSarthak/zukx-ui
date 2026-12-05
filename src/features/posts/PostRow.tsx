@@ -53,7 +53,7 @@ export function PostRow({
 
   useEffect(() => {
     if (!menuOpen) return;
-    function handleOutside(event: MouseEvent) {
+    function handleOutside(event: PointerEvent) {
       if (!menuContainer.current?.contains(event.target as Node)) {
         onCloseMenu();
       }
@@ -65,10 +65,10 @@ export function PostRow({
         menuTrigger.current?.focus();
       }
     }
-    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
     document.addEventListener("keydown", handleKey);
     return () => {
-      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("pointerdown", handleOutside);
       document.removeEventListener("keydown", handleKey);
     };
   }, [menuOpen, onCloseMenu]);

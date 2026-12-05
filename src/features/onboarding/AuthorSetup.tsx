@@ -397,103 +397,110 @@ export function AuthorSetup({
               <>
                 <label htmlFor="setup-handle">Handle</label>
                 <div
-                  className={styles.handle}
-                  data-invalid={
-                    Boolean(
-                      error ||
-                        handleUnavailableForInput ||
-                        handleInvalidForInput,
-                    ) || undefined
-                  }
+                  className={styles.handleWrap}
+                  data-state={handleStatusState ?? undefined}
                 >
-                  <span className={styles.handlePrefix} aria-hidden="true">
-                    @
-                  </span>
-                  <input
-                    id="setup-handle"
-                    ref={handleField}
-                    value={handle}
-                    maxLength={30}
-                    placeholder="mira-writes"
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-describedby={
-                      handleStatusState
-                        ? "handle-hint handle-status-tip handle-note"
-                        : "handle-hint handle-note"
-                    }
-                    aria-invalid={
+                  <div
+                    className={styles.handle}
+                    data-invalid={
                       Boolean(
                         error ||
                           handleUnavailableForInput ||
                           handleInvalidForInput,
                       ) || undefined
                     }
-                    onChange={(event) => {
-                      const field = event.currentTarget;
-                      const lowercase = field.value.replace(
-                        /[A-Z]/g,
-                        (letter) => letter.toLowerCase(),
-                      );
-                      if (field.value !== lowercase) {
-                        const {
-                          selectionStart,
-                          selectionEnd,
-                          selectionDirection,
-                        } = field;
-                        field.value = lowercase;
-                        field.setSelectionRange(
-                          selectionStart,
-                          selectionEnd,
-                          selectionDirection ?? undefined,
+                  >
+                    <span className={styles.handlePrefix} aria-hidden="true">
+                      @
+                    </span>
+                    <input
+                      id="setup-handle"
+                      ref={handleField}
+                      value={handle}
+                      maxLength={30}
+                      placeholder="mira-writes"
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-describedby={
+                        handleStatusState
+                          ? "handle-hint handle-status-tip handle-note"
+                          : "handle-hint handle-note"
+                      }
+                      aria-invalid={
+                        Boolean(
+                          error ||
+                            handleUnavailableForInput ||
+                            handleInvalidForInput,
+                        ) || undefined
+                      }
+                      onChange={(event) => {
+                        const field = event.currentTarget;
+                        const lowercase = field.value.replace(
+                          /[A-Z]/g,
+                          (letter) => letter.toLowerCase(),
                         );
-                      }
-                      if (lowercase.trim() !== normalizedHandle) {
-                        setHandleCheck(null);
-                      }
-                      setHandle(lowercase);
-                      setError("");
-                    }}
-                  />
+                        if (field.value !== lowercase) {
+                          const {
+                            selectionStart,
+                            selectionEnd,
+                            selectionDirection,
+                          } = field;
+                          field.value = lowercase;
+                          field.setSelectionRange(
+                            selectionStart,
+                            selectionEnd,
+                            selectionDirection ?? undefined,
+                          );
+                        }
+                        if (lowercase.trim() !== normalizedHandle) {
+                          setHandleCheck(null);
+                        }
+                        setHandle(lowercase);
+                        setError("");
+                      }}
+                    />
+                    {handleStatusState && (
+                      <span
+                        className={styles.handleStatus}
+                        data-state={handleStatusState}
+                      >
+                        <button
+                          type="button"
+                          className={styles.handleStatusBtn}
+                          aria-label={handleStatusText}
+                          title={handleStatusText}
+                        >
+                          {handleStatusState === "checking" && (
+                            <Loader2
+                              size={16}
+                              className={styles.spinner}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {handleStatusState === "available" && (
+                            <CheckCircle2 size={16} aria-hidden="true" />
+                          )}
+                          {(handleStatusState === "unavailable" ||
+                            handleStatusState === "invalid") && (
+                            <AlertCircle size={16} aria-hidden="true" />
+                          )}
+                        </button>
+                      </span>
+                    )}
+                  </div>
                   {handleStatusState && (
                     <span
-                      className={styles.handleStatus}
-                      data-state={handleStatusState}
+                      id="handle-status-tip"
+                      className={styles.handleStatusTip}
+                      role={
+                        handleStatusState === "unavailable" ||
+                        handleStatusState === "invalid"
+                          ? "alert"
+                          : "status"
+                      }
                     >
-                      <button
-                        type="button"
-                        className={styles.handleStatusBtn}
-                        aria-label={handleStatusText}
-                        title={handleStatusText}
-                      >
-                        {handleStatusState === "checking" && (
-                          <Loader2
-                            size={16}
-                            className={styles.spinner}
-                            aria-hidden="true"
-                          />
-                        )}
-                        {handleStatusState === "available" && (
-                          <CheckCircle2 size={16} aria-hidden="true" />
-                        )}
-                        {(handleStatusState === "unavailable" ||
-                          handleStatusState === "invalid") && (
-                          <AlertCircle size={16} aria-hidden="true" />
-                        )}
-                      </button>
-                      <span
-                        id="handle-status-tip"
-                        className={styles.handleStatusTip}
-                        role={
-                          handleStatusState === "unavailable" ||
-                          handleStatusState === "invalid"
-                            ? "alert"
-                            : "status"
-                        }
-                      >
-                        {handleStatusText}
-                      </span>
+                      {handleStatusText}
                     </span>
                   )}
                 </div>

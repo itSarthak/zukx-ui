@@ -99,6 +99,17 @@ export function ImageCropDialog({
     originX: number;
     originY: number;
   } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map(),
+  );
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    startCenterX: number;
+    startCenterY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -237,7 +248,7 @@ export function ImageCropDialog({
       </div>
       <div className={styles.cropBody}>
         <p className={styles.cropHint}>
-          Drag or use arrow keys to choose which part of the photo appears.
+          Drag or pinch to adjust; use zoom slider or arrow keys.
         </p>
         <div
           ref={stageRef}
@@ -250,31 +261,100 @@ export function ImageCropDialog({
           onKeyDown={handleKeyDown}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture?.(event.pointerId);
-            dragRef.current = {
-              pointerId: event.pointerId,
-              startX: event.clientX,
-              startY: event.clientY,
-              originX: clamped.x,
-              originY: clamped.y,
-            };
+            const pointers = activePointersRef.current;
+            pointers.set(event.pointerId, {
+              x: event.clientX,
+              y: event.clientY,
+            });
+            if (pointers.size === 1) {
+              pinchRef.current = null;
+              dragRef.current = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                originX: clamped.x,
+                originY: clamped.y,
+              };
+            } else if (pointers.size >= 2) {
+              dragRef.current = null;
+              const [p1, p2] = Array.from(pointers.values());
+              pinchRef.current = {
+                startDist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+                startZoom: zoom,
+                startCenterX: (p1.x + p2.x) / 2,
+                startCenterY: (p1.y + p2.y) / 2,
+                originX: clamped.x,
+                originY: clamped.y,
+              };
+            }
           }}
           onPointerMove={(event) => {
-            const drag = dragRef.current;
-            if (!drag || drag.pointerId !== event.pointerId) return;
+            const pointers = activePointersRef.current;
+            if (!pointers.has(event.pointerId)) return;
+            pointers.set(event.pointerId, {
+              x: event.clientX,
+              y: event.clientY,
+            });
+
             const rect = stageRef.current?.getBoundingClientRect();
             const scale = rect && rect.width > 0 ? frameWidth / rect.width : 1;
+
+            const pinch = pinchRef.current;
+            if (pointers.size >= 2 && pinch && pinch.startDist > 0) {
+              const [p1, p2] = Array.from(pointers.values());
+              const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+              const nextZoom = Math.min(
+                3,
+                Math.max(1, pinch.startZoom * (dist / pinch.startDist)),
+              );
+              const centerX = (p1.x + p2.x) / 2;
+              const centerY = (p1.y + p2.y) / 2;
+              setZoom(nextZoom);
+              updateOffset(
+                pinch.originX + (centerX - pinch.startCenterX) * scale,
+                pinch.originY + (centerY - pinch.startCenterY) * scale,
+                nextZoom,
+              );
+              return;
+            }
+
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
             updateOffset(
               drag.originX + (event.clientX - drag.startX) * scale,
               drag.originY + (event.clientY - drag.startY) * scale,
             );
           }}
           onPointerUp={(event) => {
-            if (dragRef.current?.pointerId === event.pointerId) {
+            const pointers = activePointersRef.current;
+            pointers.delete(event.pointerId);
+            if (pointers.size < 2) {
+              pinchRef.current = null;
+            }
+            if (pointers.size === 1) {
+              const [[remainingId, remainingPt]] = Array.from(
+                pointers.entries(),
+              );
+              dragRef.current = {
+                pointerId: remainingId,
+                startX: remainingPt.x,
+                startY: remainingPt.y,
+                originX: clamped.x,
+                originY: clamped.y,
+              };
+            } else if (pointers.size === 0) {
               dragRef.current = null;
             }
           }}
-          onPointerCancel={() => {
-            dragRef.current = null;
+          onPointerCancel={(event) => {
+            const pointers = activePointersRef.current;
+            pointers.delete(event.pointerId);
+            if (pointers.size < 2) {
+              pinchRef.current = null;
+            }
+            if (pointers.size === 0) {
+              dragRef.current = null;
+            }
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- Blob preview requires native dimensions and transform positioning. */}

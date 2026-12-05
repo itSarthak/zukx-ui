@@ -35,6 +35,7 @@ import { DeletePostDialog } from "./DeletePostDialog";
 import { FeaturedPositionDialog } from "./FeaturedPositionDialog";
 import { PostRow, type RowAction } from "./PostRow";
 import { SplitButton } from "./SplitButton";
+import { MobileFabMenu } from "./MobileFabMenu";
 import { WallPreview } from "./WallPreview";
 import {
   changePostStatus,
@@ -127,7 +128,7 @@ export function PostsDashboard({
 
   useEffect(() => {
     if (!helpOpen) return;
-    function onOutside(event: MouseEvent) {
+    function onOutside(event: PointerEvent) {
       if (!helpContainerRef.current?.contains(event.target as Node)) {
         setHelpOpen(false);
       }
@@ -135,10 +136,10 @@ export function PostsDashboard({
     function onEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setHelpOpen(false);
     }
-    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("pointerdown", onOutside);
     window.addEventListener("keydown", onEscape);
     return () => {
-      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("pointerdown", onOutside);
       window.removeEventListener("keydown", onEscape);
     };
   }, [helpOpen]);
@@ -535,6 +536,13 @@ export function PostsDashboard({
             )}
           </section>
         </main>
+        <MobileFabMenu
+          creating={creating}
+          handle={handle}
+          onCreate={() => void create()}
+          onPreviewWall={() => setDialog("wall")}
+          onCopyWallLink={() => void copyWallLink()}
+        />
         {dialog === "settings" && (
           <SettingsDialog
             profile={account ?? { handle }}

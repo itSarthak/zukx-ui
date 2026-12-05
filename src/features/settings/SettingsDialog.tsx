@@ -450,39 +450,41 @@ export function SettingsDialog({
                   </div>
 
                   <div className={styles.identityBand}>
-                    <div className={styles.avatarWrap}>
-                      {uploadingField === "profileImageAssetId" && (
-                        <UploadOverlay label="" />
-                      )}
-                      {images.profileImageAssetId ? (
-                        <Image
-                          unoptimized
-                          className={styles.avatarImg}
-                          src={imagePath(images.profileImageAssetId, true)}
-                          alt="Profile image preview"
-                          width={84}
-                          height={84}
+                    <div className={styles.avatarRow}>
+                      <div className={styles.avatarWrap}>
+                        {uploadingField === "profileImageAssetId" && (
+                          <UploadOverlay label="" />
+                        )}
+                        {images.profileImageAssetId ? (
+                          <Image
+                            unoptimized
+                            className={styles.avatarImg}
+                            src={imagePath(images.profileImageAssetId, true)}
+                            alt="Profile image preview"
+                            width={84}
+                            height={84}
+                          />
+                        ) : (
+                          <span aria-hidden="true">{initials}</span>
+                        )}
+                        <input
+                          ref={avatarInputRef}
+                          className={styles.srFileInput}
+                          type="file"
+                          aria-label="Profile image"
+                          accept="image/png,image/jpeg,image/gif"
+                          disabled={busy}
+                          onChange={(event) => {
+                            uploadFile(
+                              "profileImageAssetId",
+                              event.target.files?.[0],
+                            );
+                            event.target.value = "";
+                          }}
                         />
-                      ) : (
-                        <span aria-hidden="true">{initials}</span>
-                      )}
-                      <input
-                        ref={avatarInputRef}
-                        className={styles.srFileInput}
-                        type="file"
-                        aria-label="Profile image"
-                        accept="image/png,image/jpeg,image/gif"
-                        disabled={busy}
-                        onChange={(event) => {
-                          uploadFile(
-                            "profileImageAssetId",
-                            event.target.files?.[0],
-                          );
-                          event.target.value = "";
-                        }}
-                      />
+                      </div>
                       <div
-                        className={`${styles.hoverOverlay} ${styles.avatarOverlay}`}
+                        className={`${styles.hoverOverlay} ${styles.avatarOverlay} ${styles.avatarActions}`}
                       >
                         <button
                           type="button"

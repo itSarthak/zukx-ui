@@ -338,7 +338,30 @@
 }
 @media (max-width: var(--zukx-breakpoint-reader-mobile)) {
   .controls {
-    gap: 0.25rem;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  .previewLabel,
+  .controls .pending span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .controls .previewButton,
+  .controls .pending,
+  .controls .menu summary {
+    min-width: 40px;
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+  .controls .primary {
+    min-height: 40px;
+    padding-inline: 12px;
+    font-size: 0.8125rem;
+    white-space: nowrap;
   }
 }
 
@@ -678,12 +701,26 @@
   margin: auto;
   object-fit: contain;
 }
+@media (max-width: var(--zukx-breakpoint-reader-mobile)), (hover: none) {
+  .iconPill {
+    width: 44px;
+    height: 44px;
+  }
+  .button,
+  .primary,
+  .close {
+    min-height: 44px;
+  }
+}
 @media (hover: none) {
   .thumbOverlay {
     opacity: 1;
   }
 }
 @media (max-width: var(--zukx-breakpoint-reader-mobile)) {
+  .field :is(input, textarea) {
+    font-size: 1rem;
+  }
   .publishingModal {
     width: calc(100% - 16px);
     height: calc(100dvh - 16px);

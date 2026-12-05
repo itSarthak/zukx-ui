@@ -29,6 +29,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { playDeleteSound } from "@/shared/sound";
 import { UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
 import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
@@ -610,7 +611,6 @@ export function BlockEditor({
             draggable
             className={styles.grip}
             aria-label="Block actions"
-            title="Block actions"
             aria-expanded={actionsOpen}
             onClick={(event) => {
               event.currentTarget.focus();
@@ -816,7 +816,7 @@ export function BlockEditor({
                     : "Upload or paste your image"}
                 </p>
                 <p className={styles.imageDropHint}>
-                  Drop an image here, choose a file, or press Ctrl/Cmd+V
+                  Choose a file, paste from clipboard, or drop an image
                 </p>
                 <div className={styles.imageDropActions}>
                   <button
@@ -1023,10 +1023,8 @@ export function BlockEditor({
               tabIndex={readOnly ? undefined : 0}
               onFocus={() => {
                 if (!readOnly) {
-                  setEditing(true);
-                  requestAnimationFrame(() =>
-                    textarea.current?.focus({ preventScroll: true }),
-                  );
+                  flushSync(() => setEditing(true));
+                  textarea.current?.focus();
                 }
               }}
             />

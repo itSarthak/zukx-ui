@@ -505,3 +505,34 @@ it("opens archived posts in read-only Canvas and allows restoring to draft", asy
   );
   expect(screen.getByLabelText("Post title")).not.toHaveAttribute("readonly");
 });
+
+it("opens the floating + speed-dial menu with all 4 actions and creates a blog", async () => {
+  const send = vi.fn().mockResolvedValue(Response.json(postFixture));
+  vi.stubGlobal("fetch", send);
+  const open = vi.fn();
+  render(<PostsDashboard posts={samplePosts} handle="fixture" onOpen={open} />);
+
+  const fab = screen.getByRole("button", { name: "Open quick actions" });
+  expect(fab).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(fab);
+  expect(fab).toHaveAttribute("aria-expanded", "true");
+
+  const menu = screen.getByRole("menu", { name: "Blog and wall actions" });
+  expect(
+    within(menu).getByRole("menuitem", { name: "Create blog" }),
+  ).toBeInTheDocument();
+  expect(
+    within(menu).getByRole("menuitem", { name: "Preview wall" }),
+  ).toBeInTheDocument();
+  expect(
+    within(menu).getByRole("menuitem", { name: "Copy link" }),
+  ).toBeInTheDocument();
+  expect(
+    within(menu).getByRole("menuitem", { name: "Open public wall" }),
+  ).toBeInTheDocument();
+
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Create blog" }));
+  await waitFor(() =>
+    expect(open).toHaveBeenCalledWith("/posts/" + postFixture.id),
+  );
+});

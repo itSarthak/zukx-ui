@@ -697,13 +697,38 @@
 }
 @media (max-width: var(--zukx-breakpoint-dashboard-mobile)) {
   .bar {
-    flex-wrap: wrap;
-    align-items: start;
-    gap: 4px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
     padding-block: 4px 8px;
   }
+  .identity {
+    flex: 1;
+    min-width: 0;
+  }
   .actions {
+    flex: none;
     margin-inline-start: auto;
+    width: auto;
+    gap: 6px;
+  }
+  .helpMenu {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+  .splitContainer {
+    display: none;
+  }
+  .settingsButton {
+    flex: 0 0 auto;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .actions .settingsButton svg {
+    width: 18px;
+    height: 18px;
   }
   .actions > button,
   .splitPrimary,
@@ -724,10 +749,9 @@
 }
 @media (max-width: var(--zukx-breakpoint-dashboard-narrow)) {
   .actions {
-    width: 100%;
-    gap: 4px;
+    width: auto;
+    gap: 6px;
   }
-  .actions > button,
   .splitContainer {
     flex: 1;
   }
@@ -745,9 +769,20 @@
     padding-inline: 6px;
     font-size: 0.8125rem;
   }
+  .settingsButton {
+    flex: 0 0 auto;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
   .actions svg {
     width: 13px;
     height: 13px;
+  }
+  .actions .settingsButton svg {
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -765,5 +800,297 @@
   .identity a {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)), (hover: none) {
+  .rowMenu button,
+  .splitMenu :is(button, a),
+  .helpMenu button {
+    min-height: 44px;
+  }
+}
+
+.fabRoot {
+  display: none;
+}
+
+@media (max-width: var(--zukx-breakpoint-dashboard-mobile)) {
+  .fabRoot {
+    position: fixed;
+    right: 18px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .fabBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(
+      in srgb,
+      var(--zukx-color-background) 62%,
+      transparent
+    );
+    backdrop-filter: blur(3px);
+    animation: fab-fade-in 180ms ease-out;
+  }
+  .fabMenu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .fabMenu[data-open="true"] {
+    pointer-events: auto;
+  }
+  .fabItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--zukx-color-foreground);
+    text-decoration: none;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+    transition:
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--fab-index, 0) * 32ms);
+  }
+  .fabMenu[data-open="true"] .fabItem {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .fabLabel {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--zukx-color-border);
+    background: var(--zukx-color-surface);
+    box-shadow: var(--zukx-shadow-overlay);
+    font-size: 0.875rem;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .fabItemIcon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--zukx-color-border);
+    background: var(--zukx-color-surface);
+    color: var(--zukx-color-foreground);
+    box-shadow: var(--zukx-shadow-overlay);
+    transition: transform 140ms ease;
+  }
+  .fabItem:active .fabItemIcon {
+    transform: scale(0.93);
+  }
+  .fabItemPrimary .fabLabel {
+    border-color: var(--zukx-color-primary);
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+  }
+  .fabItemPrimary .fabItemIcon {
+    border-color: var(--zukx-color-primary);
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+  }
+  .fabTrigger {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+    box-shadow: var(--zukx-shadow-overlay);
+    cursor: pointer;
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease;
+  }
+  .fabTrigger:active {
+    transform: scale(0.93);
+  }
+  .fabTrigger svg {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fabTrigger[data-open="true"] svg {
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes fab-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fabBackdrop,
+  .fabItem,
+  .fabItemIcon,
+  .fabTrigger,
+  .fabTrigger svg {
+    animation: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+.fabRoot {
+  display: none;
+}
+
+@media (max-width: var(--zukx-breakpoint-dashboard-mobile)) {
+  .fabRoot {
+    position: fixed;
+    right: 18px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .fabBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(
+      in srgb,
+      var(--zukx-color-background) 62%,
+      transparent
+    );
+    backdrop-filter: blur(3px);
+    animation: fab-fade-in 180ms ease-out;
+  }
+  .fabMenu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .fabMenu[data-open="true"] {
+    pointer-events: auto;
+  }
+  .fabItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--zukx-color-foreground);
+    text-decoration: none;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+    transition:
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--fab-index, 0) * 32ms);
+  }
+  .fabMenu[data-open="true"] .fabItem {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .fabLabel {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--zukx-color-border);
+    background: var(--zukx-color-surface);
+    box-shadow: var(--zukx-shadow-overlay);
+    font-size: 0.875rem;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .fabItemIcon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--zukx-color-border);
+    background: var(--zukx-color-surface);
+    color: var(--zukx-color-foreground);
+    box-shadow: var(--zukx-shadow-overlay);
+    transition: transform 140ms ease;
+  }
+  .fabItem:active .fabItemIcon {
+    transform: scale(0.93);
+  }
+  .fabItemPrimary .fabLabel {
+    border-color: var(--zukx-color-primary);
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+  }
+  .fabItemPrimary .fabItemIcon {
+    border-color: var(--zukx-color-primary);
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+  }
+  .fabTrigger {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--zukx-color-primary);
+    color: var(--zukx-color-on-primary);
+    box-shadow: var(--zukx-shadow-overlay);
+    cursor: pointer;
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease;
+  }
+  .fabTrigger:active {
+    transform: scale(0.93);
+  }
+  .fabTrigger svg {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fabTrigger[data-open="true"] svg {
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes fab-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fabBackdrop,
+  .fabItem,
+  .fabItemIcon,
+  .fabTrigger,
+  .fabTrigger svg {
+    animation: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
   }
 }

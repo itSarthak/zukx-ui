@@ -486,8 +486,14 @@ export function Canvas({
         root.querySelector<HTMLElement>("[data-block-field]") ?? root;
       field.focus({ preventScroll });
       if (caret === undefined) return;
-      if (field instanceof HTMLTextAreaElement) {
-        field.setSelectionRange(caret, end ?? caret);
+      const activeTextarea =
+        field instanceof HTMLTextAreaElement
+          ? field
+          : root.querySelector<HTMLTextAreaElement>(
+              "textarea[data-block-field]",
+            );
+      if (activeTextarea) {
+        activeTextarea.setSelectionRange(caret, end ?? caret);
       } else {
         // A focused rich preview swaps to a textarea before the next frame.
         requestAnimationFrame(() =>
@@ -1008,6 +1014,7 @@ export function Canvas({
       data-contrast={contrast}
       onKeyDown={onShortcut}
       onContextMenu={(event) => {
+        if (window.matchMedia?.("(pointer: coarse)").matches) return;
         if (openQuickFormat(event.target, event.clientX, event.clientY))
           event.preventDefault();
       }}

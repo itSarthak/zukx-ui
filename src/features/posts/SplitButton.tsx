@@ -155,7 +155,7 @@ export function SplitButton({
 
   useEffect(() => {
     if (!open) return;
-    function handleOutside(event: MouseEvent) {
+    function handleOutside(event: globalThis.PointerEvent) {
       if (!containerRef.current?.contains(event.target as Node)) {
         closeMenu();
       }
@@ -168,10 +168,10 @@ export function SplitButton({
         closeMenu();
       }
     }
-    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
     document.addEventListener("focusin", handleFocusOut);
     return () => {
-      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("pointerdown", handleOutside);
       document.removeEventListener("focusin", handleFocusOut);
     };
   }, [closeMenu, open]);

@@ -306,6 +306,10 @@
 .actions .primary {
   grid-column: 3;
 }
+.handleWrap {
+  position: relative;
+  min-width: 0;
+}
 .handle {
   position: relative;
   gap: 0;
@@ -404,32 +408,30 @@
     opacity 140ms ease,
     transform 140ms ease;
 }
-.handleStatus:hover .handleStatusTip,
-.handleStatus:focus-within .handleStatusTip {
+.handleWrap:has(.handleStatus:hover) .handleStatusTip,
+.handleWrap:has(.handleStatus:focus-within) .handleStatusTip {
   opacity: 1;
   transform: translateY(0);
 }
-.handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+.handleWrap:is([data-state="unavailable"], [data-state="invalid"])
   .handleStatusTip {
   border-color: #f1aeb5;
   background: #fef2f2;
   color: #7f1d1d;
 }
 .frame[data-theme="dark"]
-  .handleStatus:is([data-state="unavailable"], [data-state="invalid"])
+  .handleWrap:is([data-state="unavailable"], [data-state="invalid"])
   .handleStatusTip {
   border-color: #7f2930;
   background: #2f1417;
   color: #fecaca;
 }
-.handleStatus[data-state="available"] .handleStatusTip {
+.handleWrap[data-state="available"] .handleStatusTip {
   border-color: #9fd4b6;
   background: #eefaf2;
   color: #14532d;
 }
-.frame[data-theme="dark"]
-  .handleStatus[data-state="available"]
-  .handleStatusTip {
+.frame[data-theme="dark"] .handleWrap[data-state="available"] .handleStatusTip {
   border-color: #26593a;
   background: #13281b;
   color: #bbf7d0;
@@ -502,4 +504,34 @@
   opacity: 0;
   pointer-events: none;
   user-select: none;
+}
+
+@media (max-width: var(--zukx-breakpoint-dashboard-narrow)) {
+  .names {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse), (max-width: var(--zukx-breakpoint-canvas-mobile)) {
+  .handleStatus {
+    padding-inline: 2px;
+  }
+  .handleStatusBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (hover: none), (max-width: 639px) {
+  .handleStatusTip {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin-top: 6px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    box-shadow: none;
+  }
 }
