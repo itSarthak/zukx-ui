@@ -343,25 +343,21 @@ export function PublishingDialog({
         review();
       }}
       footer={
-        <div className={styles.splitFooter}>
+        <>
           {error && (
             <p role="alert" className={styles.error}>
               {error}
             </p>
           )}
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={busy}
-              onClick={onClose}
-            >
-              Cancel
-            </button>
+          <div
+            className={styles.actions}
+            style={{ marginTop: 0, flexWrap: "nowrap" }}
+          >
             {onSave && (
               <button
                 type="button"
                 className={styles.button}
+                style={{ fontSize: "0.8125rem", padding: "0 12px" }}
                 disabled={busy}
                 aria-busy={busy && !uploadingThumb ? true : undefined}
                 onClick={() => {
@@ -385,13 +381,14 @@ export function PublishingDialog({
             <button
               type="submit"
               className={styles.primary}
+              style={{ fontSize: "0.8125rem", padding: "0 12px" }}
               data-zukx-shimmer=""
               disabled={busy}
             >
               Review publication
             </button>
           </div>
-        </div>
+        </>
       }
       extraDialogs={thumbViewerDialog}
     >

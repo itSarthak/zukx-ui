@@ -112,14 +112,6 @@ export function SplitSettingsModal<K extends string>({
 
   const paneContent = (
     <>
-      <button
-        type="button"
-        className={styles.paneClose}
-        aria-label="Close"
-        onClick={onClose}
-      >
-        <X size={16} />
-      </button>
       <div className={styles.content}>{children}</div>
       {footer && <footer className={styles.paneFooter}>{footer}</footer>}
     </>
@@ -137,6 +129,9 @@ export function SplitSettingsModal<K extends string>({
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       {compactBody ? (
@@ -157,75 +152,89 @@ export function SplitSettingsModal<K extends string>({
           {compactBody}
         </>
       ) : (
-        <div className={styles.layout}>
-          <aside className={styles.rail}>
-            <div className={styles.railHeader}>
-              <h2 id={titleId} className={styles.railTitle}>
-                {title}
-              </h2>
-            </div>
+        <>
+          <button
+            type="button"
+            className={styles.paneClose}
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X size={16} />
+          </button>
+          <div className={styles.layout}>
+            <aside className={styles.rail}>
+              <div className={styles.railHeader}>
+                <h2 id={titleId} className={styles.railTitle}>
+                  {title}
+                </h2>
+              </div>
 
-            <div
-              className={styles.navGroups}
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label={tablistLabel}
-            >
-              {groups.map((group, groupIndex) => (
+              <div className={styles.navScrollWrap}>
                 <div
-                  key={group.label ?? groupIndex}
-                  className={styles.navGroup}
+                  className={styles.navGroups}
+                  role="tablist"
+                  aria-orientation="vertical"
+                  aria-label={tablistLabel}
                 >
-                  {groupIndex > 0 && (
-                    <hr className={styles.railDivider} aria-hidden="true" />
-                  )}
-                  {group.label && (
-                    <span className={styles.groupLabel}>{group.label}</span>
-                  )}
-                  <div className={styles.groupItems}>
-                    {group.items.map(({ key, label, icon: Icon }) => {
-                      const selected = activeTab === key;
-                      const flatIndex = allTabs.findIndex((t) => t.key === key);
-                      return (
-                        <button
-                          key={key}
-                          ref={(el) => {
-                            tabRefs.current[key] = el;
-                          }}
-                          id={tabId(key)}
-                          type="button"
-                          role="tab"
-                          className={styles.tab}
-                          aria-selected={selected}
-                          tabIndex={selected ? 0 : -1}
-                          onClick={() => onSelectTab(key)}
-                          onKeyDown={(event) =>
-                            handleTabKeyDown(event, flatIndex)
-                          }
-                        >
-                          <Icon size={16} aria-hidden="true" />
-                          <span>{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {groups.map((group, groupIndex) => (
+                    <div
+                      key={group.label ?? groupIndex}
+                      className={styles.navGroup}
+                    >
+                      {groupIndex > 0 && (
+                        <hr className={styles.railDivider} aria-hidden="true" />
+                      )}
+                      {group.label && (
+                        <span className={styles.groupLabel}>{group.label}</span>
+                      )}
+                      <div className={styles.groupItems}>
+                        {group.items.map(({ key, label, icon: Icon }) => {
+                          const selected = activeTab === key;
+                          const flatIndex = allTabs.findIndex(
+                            (t) => t.key === key,
+                          );
+                          return (
+                            <button
+                              key={key}
+                              ref={(el) => {
+                                tabRefs.current[key] = el;
+                              }}
+                              id={tabId(key)}
+                              type="button"
+                              role="tab"
+                              className={styles.tab}
+                              aria-selected={selected}
+                              tabIndex={selected ? 0 : -1}
+                              onClick={() => onSelectTab(key)}
+                              onKeyDown={(event) =>
+                                handleTabKeyDown(event, flatIndex)
+                              }
+                            >
+                              <Icon size={16} aria-hidden="true" />
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
 
-            {railBottom && (
-              <div className={styles.railBottom}>{railBottom}</div>
+              {railBottom && (
+                <div className={styles.railBottom}>{railBottom}</div>
+              )}
+            </aside>
+
+            {onFormSubmit ? (
+              <form className={styles.pane} noValidate onSubmit={onFormSubmit}>
+                {paneContent}
+              </form>
+            ) : (
+              <section className={styles.pane}>{paneContent}</section>
             )}
-          </aside>
-
-          {onFormSubmit ? (
-            <form className={styles.pane} noValidate onSubmit={onFormSubmit}>
-              {paneContent}
-            </form>
-          ) : (
-            <section className={styles.pane}>{paneContent}</section>
-          )}
-        </div>
+          </div>
+        </>
       )}
       {extraDialogs}
     </dialog>

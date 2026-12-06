@@ -334,8 +334,8 @@
 
 .panelBody {
   display: grid;
-  gap: 18px;
-  padding: 22px 26px;
+  gap: 14px;
+  padding: 18px 22px;
 }
 
 .panelHeader {
@@ -1059,7 +1059,7 @@
   }
 }
 
-@media (max-width: var(--zukx-breakpoint-reader-mobile)) {
+@media (max-width: 720px) {
   .bioEditor textarea {
     font-size: 1rem;
   }
