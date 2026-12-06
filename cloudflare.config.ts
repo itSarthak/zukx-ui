@@ -23,6 +23,8 @@ export default defineConfig({
       ZUKX_WARM_BACKEND_ON_SIGN_IN: bindings.text("true"),
       ZUKX_HONEYPOT_ADMIN_IDS: bindings.text(""),
       ZUKX_HONEYPOT_BLOCK_TTL_SECONDS: bindings.text("3600"),
+      NEXT_PUBLIC_GTM_ID: bindings.text("GTM-WN4R2M57"),
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: bindings.text("G-0DBJQKKHL5"),
       ZUKX_SESSION_SECRET: bindings.secret(),
       ZUKX_SERVICE_SIGNING_SECRET: bindings.secret(),
     },

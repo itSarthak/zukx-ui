@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { AppToaster } from "@/shared/ui/AppToaster";
+import { GoogleAnalytics } from "@/shared/analytics/GoogleAnalytics";
 import { NavigationProgress } from "@/shared/ui/loading/NavigationProgress";
 import { resolveAppOrigin } from "@/features/reader/social-metadata";
 import "./globals.css";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="color-scheme" content="light dark" />
       </head>
       <body>
+        <GoogleAnalytics />
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>

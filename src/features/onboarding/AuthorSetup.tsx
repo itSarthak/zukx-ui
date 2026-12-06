@@ -14,6 +14,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { trackEvent } from "@/shared/analytics/ga";
 import { markProductTourPending } from "@/shared/ui/product-tour";
 import { ColdStartHint, Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import {
@@ -145,6 +146,7 @@ export function AuthorSetup({
       setFinishingError(false);
       try {
         await saveProfile("onboarding/sample-complete", "POST");
+        trackEvent("onboarding_completed");
         markProductTourPending(claimedHandle);
         onComplete("/?tour=1");
       } catch {

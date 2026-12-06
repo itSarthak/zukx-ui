@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { toast } from "sonner";
+import { trackEvent } from "@/shared/analytics/ga";
 import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import type { AuthorProfile } from "@/features/onboarding/profile";
 import { wallPath } from "@/features/reader/reader-links";
@@ -188,6 +189,7 @@ export function PostsDashboard({
       pending.current ??= crypto.randomUUID();
       const { id } = await createPost(pending.current);
       pending.current = null;
+      trackEvent("draft_created", { entry_point: "dashboard" });
       onOpen("/posts/" + id);
     } catch {
       setError("We couldn’t create your draft. Try again.");
@@ -230,6 +232,10 @@ export function PostsDashboard({
     setBusyId(target.id);
     try {
       await changePostStatus(target.id, target.revision, "delete");
+      trackEvent("post_lifecycle_changed", {
+        action: "delete",
+        source: "dashboard",
+      });
       setDeleteTarget(null);
       playDeleteSound(readyAudio);
       toast.success("Post deleted.");
@@ -280,6 +286,10 @@ export function PostsDashboard({
       try {
         const updated = await changePostStatus(post.id, post.revision, action);
         if (updated) {
+          trackEvent("post_lifecycle_changed", {
+            action,
+            source: "dashboard",
+          });
           transitionList(() => {
             setItems((current) =>
               current.map((item) =>

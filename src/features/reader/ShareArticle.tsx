@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link2 } from "lucide-react";
 import { toast } from "sonner";
+import { trackEvent } from "@/shared/analytics/ga";
 import styles from "./reader.module.css";
 
 export function ShareArticle({ path }: { path: string }) {
@@ -16,6 +17,7 @@ export function ShareArticle({ path }: { path: string }) {
           const url = new URL(path, window.location.origin).href;
           try {
             await navigator.clipboard.writeText(url);
+            trackEvent("share_clicked", { method: "copy_link" });
             toast.success("Link copied");
           } catch {
             setFallback(url);

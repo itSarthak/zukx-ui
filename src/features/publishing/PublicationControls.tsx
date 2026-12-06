@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
+import { trackEvent } from "@/shared/analytics/ga";
 import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import type { Draft } from "@/features/canvas/canvas-store";
 import type { DraftSaver } from "@/features/canvas/persistence/draft-save";
@@ -181,6 +182,14 @@ export function PublicationControls({
       statusRef.current?.abort();
       saver.acknowledgePublication(snapshot.revision);
       setLive(snapshot);
+      trackEvent("post_published", {
+        is_update: published,
+        moved_slug: move,
+        reader_theme: options.readerThemeCode,
+        wide: options.wide,
+        tag_count: options.tagLabels?.length ?? 0,
+        has_thumbnail: Boolean(options.thumbnailAssetId),
+      });
       playPublishSound(readyAudio);
       const publicUrl = snapshot.publicUrl;
       const copyOptions = publicUrl

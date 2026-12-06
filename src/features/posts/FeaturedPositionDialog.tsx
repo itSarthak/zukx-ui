@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/shared/analytics/ga";
 import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import {
@@ -62,6 +63,10 @@ export function FeaturedPositionDialog({
         position,
         expectedOccupant,
       );
+      trackEvent("featured_position_updated", {
+        slot: position ?? 0,
+        cleared: position === null,
+      });
       onSaved(result);
     } catch (failure) {
       setError(

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { trackEvent } from "@/shared/analytics/ga";
 import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
@@ -64,8 +65,10 @@ export function MediaInsertDialog({
       setError("");
       try {
         const assetId = await uploadImage(file, controller.signal);
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          trackEvent("media_inserted", { media_type: "image" });
           confirm({ ...block, assetId, alt, decorative });
+        }
       } catch (failure) {
         if (!controller.signal.aborted) {
           const message =
@@ -87,6 +90,7 @@ export function MediaInsertDialog({
         setError("Enter a complete HTTP or HTTPS URL.");
         return;
       }
+      trackEvent("media_inserted", { media_type: "url-embed" });
       confirm({ ...block, url });
     } else {
       const html = String(data.get("html") ?? "").trim();
@@ -95,6 +99,7 @@ export function MediaInsertDialog({
         setError("Enter HTML and a frame height between 80 and 1200 pixels.");
         return;
       }
+      trackEvent("media_inserted", { media_type: "html-embed" });
       confirm({ ...block, html, height, scripts: data.has("scripts") });
     }
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/shared/analytics/ga";
 import { ColdStartHint, Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 
 export function GoogleSignInLink({ className }: { className?: string }) {
@@ -23,7 +24,10 @@ export function GoogleSignInLink({ className }: { className?: string }) {
         style={
           connecting ? { pointerEvents: "none", opacity: 0.85 } : undefined
         }
-        onClick={() => setConnecting(true)}
+        onClick={() => {
+          trackEvent("sign_in_started", { provider: "google" });
+          setConnecting(true);
+        }}
       >
         {connecting ? (
           <span

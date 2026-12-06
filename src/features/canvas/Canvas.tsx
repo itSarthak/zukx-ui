@@ -37,6 +37,7 @@ import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useStore } from "zustand";
+import { trackEvent } from "@/shared/analytics/ga";
 import { PublicationControls } from "@/features/publishing/PublicationControls";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
 import { ReaderPreview } from "@/features/publishing/ReaderPreview";
@@ -397,6 +398,9 @@ export function Canvas({
           ? { id: post.id, revision: saver.state.revision }
           : undefined,
       );
+      trackEvent("draft_created", {
+        entry_point: action === "copy" ? "canvas_copy" : "canvas_new",
+      });
       router.push("/posts/" + created.id);
       delete pendingPost.current[action];
     } catch {
@@ -426,6 +430,7 @@ export function Canvas({
         saver.state.revision,
         action,
       );
+      trackEvent("post_lifecycle_changed", { action, source: "canvas" });
       if (saved) {
         saver.acknowledgeLifecycle(saved);
         setLifecycle(null);
