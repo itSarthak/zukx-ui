@@ -15,6 +15,7 @@ export function AppToaster() {
       closeButton
       duration={TOAST_DURATION_MS}
       swipeDirections={["right"]}
+      style={{ zIndex: 2147483647 }}
       theme={theme === "dark" ? "dark" : "light"}
     />
   );

@@ -20,7 +20,7 @@ import { imagePath } from "@/features/reader/reader-links";
 import { projectDraft } from "@/shared/reader/project-draft";
 import { playDeleteSound } from "@/shared/sound";
 import { safeHttpUrl } from "@/shared/ui/SafeEmbed";
-import { PublicationModal } from "./PublicationModal";
+import { SplitSettingsModal } from "@/shared/ui/SplitSettingsModal";
 import { readerPalettes } from "./ReaderPreview";
 import styles from "./publishing.module.css";
 
@@ -90,7 +90,6 @@ export function PublishingDialog({
   const [uploadingThumb, setUploadingThumb] = useState(false);
 
   const baseId = useId();
-  const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
   const thumbInputRef = useRef<HTMLInputElement>(null);
   const viewerRef = useRef<HTMLDialogElement>(null);
 
@@ -215,37 +214,114 @@ export function PublishingDialog({
     }
   }
 
-  function selectTab(key: TabKey, focusTab = false) {
+  function selectTab(key: TabKey) {
     setActiveTab(key);
     setError("");
-    if (focusTab) tabRefs.current[key]?.focus();
-  }
-
-  function handleTabKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) {
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-      nextIndex = (index + 1) % tabs.length;
-    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-      nextIndex = (index - 1 + tabs.length) % tabs.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = tabs.length - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      selectTab(tabs[nextIndex].key, true);
-    }
   }
 
   const tabId = (key: TabKey) => `${baseId}-tab-${key}`;
   const selectedPalette = readerPalettes[readerThemeCode - 1]?.name ?? "Mono";
 
+  const thumbViewerDialog =
+    viewingThumb && thumbnailAssetId ? (
+      <dialog
+        ref={viewerRef}
+        className={styles.viewerDialog}
+        aria-labelledby={`${baseId}-thumb-viewer-title`}
+        onClose={() => setViewingThumb(false)}
+        onCancel={(event) => {
+          event.preventDefault();
+          setViewingThumb(false);
+        }}
+      >
+        <div className={styles.viewerHeader}>
+          <h2 id={`${baseId}-thumb-viewer-title`}>Thumbnail photo</h2>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close image preview"
+            onClick={() => setViewingThumb(false)}
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <Image
+          unoptimized
+          className={styles.viewerImg}
+          src={imagePath(thumbnailAssetId, true)}
+          alt="Post thumbnail"
+          width={900}
+          height={500}
+        />
+      </dialog>
+    ) : null;
+
+  const confirmBody = confirmation ? (
+    <form
+      className={styles.body}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(() => onPublish(confirmation));
+      }}
+    >
+      <p>
+        {published
+          ? "The working revision replaces the current published version."
+          : "The current reader preview becomes the published version."}
+      </p>
+      <dl className={styles.confirmFacts}>
+        <dt>Address</dt>
+        <dd>/{confirmation.slug}</dd>
+        <dt>Appearance</dt>
+        <dd>
+          {selectedPalette} ·{" "}
+          {confirmation.wide ? "Full width" : "Standard width"}
+        </dd>
+        {confirmation.tagLabels && confirmation.tagLabels.length > 0 && (
+          <>
+            <dt>Tags</dt>
+            <dd>{confirmation.tagLabels.join(", ")}</dd>
+          </>
+        )}
+      </dl>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.button}
+          disabled={busy}
+          onClick={() => setConfirmation(null)}
+        >
+          Back
+        </button>
+        <button
+          type="submit"
+          className={styles.primary}
+          data-zukx-shimmer=""
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? (
+            <>
+              <Spinner size={14} /> {published ? "Promoting…" : "Publishing…"}
+            </>
+          ) : published ? (
+            "Confirm promotion"
+          ) : (
+            "Confirm publish"
+          )}
+        </button>
+      </div>
+    </form>
+  ) : undefined;
+
   return (
-    <PublicationModal
+    <SplitSettingsModal
       title={
         confirmation
           ? published
@@ -253,40 +329,21 @@ export function PublishingDialog({
             : "Publish this post?"
           : "Publishing settings"
       }
-      className={confirmation ? undefined : styles.publishingModal}
+      tablistLabel="Publishing sections"
+      groups={[{ label: "Publication", items: tabs }]}
+      activeTab={activeTab}
+      onSelectTab={selectTab}
+      tabId={tabId}
       theme={theme}
       onClose={onClose}
       returnFocusTo={returnFocusTo}
-    >
-      {confirmation ? (
-        <form
-          className={styles.body}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(() => onPublish(confirmation));
-          }}
-        >
-          <p>
-            {published
-              ? "The working revision replaces the current published version."
-              : "The current reader preview becomes the published version."}
-          </p>
-          <dl className={styles.confirmFacts}>
-            <dt>Address</dt>
-            <dd>/{confirmation.slug}</dd>
-            <dt>Appearance</dt>
-            <dd>
-              {selectedPalette} ·{" "}
-              {confirmation.wide ? "Full width" : "Standard width"}
-            </dd>
-            {confirmation.tagLabels && confirmation.tagLabels.length > 0 && (
-              <>
-                <dt>Tags</dt>
-                <dd>{confirmation.tagLabels.join(", ")}</dd>
-              </>
-            )}
-          </dl>
+      compactBody={confirmBody}
+      onFormSubmit={(event) => {
+        event.preventDefault();
+        review();
+      }}
+      footer={
+        <div className={styles.splitFooter}>
           {error && (
             <p role="alert" className={styles.error}>
               {error}
@@ -297,395 +354,278 @@ export function PublishingDialog({
               type="button"
               className={styles.button}
               disabled={busy}
-              onClick={() => setConfirmation(null)}
+              onClick={onClose}
             >
-              Back
+              Cancel
             </button>
+            {onSave && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                aria-busy={busy && !uploadingThumb ? true : undefined}
+                onClick={() => {
+                  try {
+                    const values = settings();
+                    void run(() => onSave(values));
+                  } catch (failure) {
+                    showFailure(failure, "The settings could not be saved.");
+                  }
+                }}
+              >
+                {busy && !uploadingThumb ? (
+                  <>
+                    <Spinner size={13} /> Saving…
+                  </>
+                ) : (
+                  "Save settings"
+                )}
+              </button>
+            )}
             <button
               type="submit"
               className={styles.primary}
               data-zukx-shimmer=""
               disabled={busy}
-              aria-busy={busy || undefined}
             >
-              {busy ? (
-                <>
-                  <Spinner size={14} />{" "}
-                  {published ? "Promoting…" : "Publishing…"}
-                </>
-              ) : published ? (
-                "Confirm promotion"
-              ) : (
-                "Confirm publish"
-              )}
+              Review publication
             </button>
           </div>
-        </form>
-      ) : (
-        <form
-          className={styles.splitForm}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            review();
-          }}
-        >
-          <div className={styles.splitLayout}>
-            <div
-              className={styles.rail}
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label="Publishing sections"
-            >
-              {tabs.map(({ key, label, icon: Icon }, index) => {
-                const selected = activeTab === key;
-                return (
-                  <button
-                    key={key}
-                    ref={(el) => {
-                      tabRefs.current[key] = el;
-                    }}
-                    id={tabId(key)}
-                    type="button"
-                    role="tab"
-                    className={styles.tab}
-                    aria-selected={selected}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => selectTab(key)}
-                    onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  >
-                    <Icon size={16} aria-hidden="true" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={styles.splitContent}>
-              <div
-                role="tabpanel"
-                aria-labelledby={tabId("details")}
-                hidden={activeTab !== "details"}
-              >
-                <div className={styles.panelBody}>
-                  <div className={styles.panelHeader}>
-                    <h3>Details</h3>
-                    <p>
-                      Set the summary, tags, and cover thumbnail shown on your
-                      wall and in previews.
-                    </p>
-                  </div>
-
-                  <label className={styles.field}>
-                    Description
-                    <textarea
-                      rows={3}
-                      maxLength={5000}
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                      placeholder="Write a concise summary for readers…"
-                    />
-                  </label>
-
-                  <label className={styles.field}>
-                    Tags
-                    <input
-                      aria-label="Tags"
-                      value={tags}
-                      onChange={(event) => setTags(event.target.value)}
-                      placeholder="Writing, field notes"
-                    />
-                    <small>Use commas to separate up to five tags.</small>
-                  </label>
-
-                  <div className={styles.group}>
-                    <span className={styles.groupLabel}>Thumbnail photo</span>
-                    <div
-                      className={styles.thumbCard}
-                      data-empty={!thumbnailAssetId || undefined}
-                    >
-                      <input
-                        ref={thumbInputRef}
-                        className={styles.srFileInput}
-                        type="file"
-                        aria-label="Thumbnail photo"
-                        accept="image/png,image/jpeg,image/gif"
-                        disabled={busy}
-                        onChange={(event) => {
-                          const photo = event.target.files?.[0];
-                          if (photo) {
-                            setUploadingThumb(true);
-                            void run(async () => {
-                              try {
-                                setThumbnail(await uploadImage(photo));
-                              } finally {
-                                setUploadingThumb(false);
-                              }
-                            }, "The thumbnail couldn’t be uploaded. Choose a PNG, JPEG, or GIF up to 8 MB.");
-                          }
-                          event.target.value = "";
-                        }}
-                      />
-                      {uploadingThumb && <UploadOverlay label="Uploading…" />}
-                      {thumbnailAssetId ? (
-                        <>
-                          <Image
-                            unoptimized
-                            className={styles.thumbImg}
-                            src={imagePath(thumbnailAssetId, true)}
-                            alt="Post thumbnail preview"
-                            width={600}
-                            height={320}
-                          />
-                          <div className={styles.thumbOverlay}>
-                            <button
-                              type="button"
-                              className={styles.iconPill}
-                              aria-label="Edit thumbnail"
-                              title="Edit thumbnail"
-                              disabled={busy}
-                              onClick={() => thumbInputRef.current?.click()}
-                            >
-                              <Pencil size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.iconPill}
-                              aria-label="View thumbnail"
-                              title="View thumbnail"
-                              onClick={() => setViewingThumb(true)}
-                            >
-                              <Eye size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.iconPill}
-                              aria-label="Remove thumbnail"
-                              title="Remove thumbnail"
-                              disabled={busy}
-                              onClick={() => {
-                                setThumbnail(null);
-                                playDeleteSound();
-                              }}
-                            >
-                              <Trash2 size={14} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className={styles.thumbEmptyButton}
-                          disabled={busy}
-                          onClick={() => thumbInputRef.current?.click()}
-                        >
-                          <ImagePlus size={18} aria-hidden="true" />
-                          <span>Upload cover thumbnail</span>
-                          <small>PNG, JPEG, WebP, or GIF</small>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                role="tabpanel"
-                aria-labelledby={tabId("appearance")}
-                hidden={activeTab !== "appearance"}
-              >
-                <div className={styles.panelBody}>
-                  <div className={styles.panelHeader}>
-                    <h3>Appearance</h3>
-                    <p>
-                      Choose the color palette and column width for this article
-                      in the reader.
-                    </p>
-                  </div>
-
-                  <fieldset className={styles.group}>
-                    <legend>Reader theme</legend>
-                    <div className={styles.choiceGrid}>
-                      {readerPalettes.map(({ key, name, colors }, index) => (
-                        <label key={key} className={styles.choiceCard}>
-                          <input
-                            type="radio"
-                            name="reader-theme"
-                            checked={readerThemeCode === index + 1}
-                            onChange={() => setReaderTheme(index + 1)}
-                          />
-                          <span>{name}</span>
-                          <span className={styles.swatches} aria-hidden="true">
-                            {colors.map((color) => (
-                              <i key={color} style={{ background: color }} />
-                            ))}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className={styles.group}>
-                    <legend>Reader width</legend>
-                    <div className={styles.choiceGrid}>
-                      {[false, true].map((full) => (
-                        <label key={String(full)} className={styles.choiceCard}>
-                          <input
-                            type="radio"
-                            name="reader-width"
-                            checked={wide === full}
-                            onChange={() => setWide(full)}
-                          />
-                          <span className={styles.choiceStack}>
-                            <span>
-                              {full ? "Full width" : "Standard width"}
-                            </span>
-                            <small>
-                              {full
-                                ? "Edge-to-edge layout"
-                                : "Focused reading column"}
-                            </small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              </div>
-
-              <div
-                role="tabpanel"
-                aria-labelledby={tabId("address")}
-                hidden={activeTab !== "address"}
-              >
-                <div className={styles.panelBody}>
-                  <div className={styles.panelHeader}>
-                    <h3>Address & SEO</h3>
-                    <p>
-                      Configure the public post address and canonical URL for
-                      search engines.
-                    </p>
-                  </div>
-
-                  <label className={styles.field}>
-                    Post address
-                    <input
-                      value={slug}
-                      onChange={(event) => setSlug(event.target.value)}
-                      autoCapitalize="off"
-                      spellCheck={false}
-                    />
-                    {published ? (
-                      <small>
-                        Save settings to move the live post to this address.
-                      </small>
-                    ) : (
-                      <small>
-                        Use lowercase letters, numbers, and hyphens.
-                      </small>
-                    )}
-                  </label>
-
-                  <label className={styles.field}>
-                    Canonical URL
-                    <input
-                      aria-label="Canonical URL"
-                      type="url"
-                      value={canonical}
-                      onChange={(event) => setCanonical(event.target.value)}
-                      placeholder="https://example.com/original-post"
-                    />
-                    <small>The public post URL is the default.</small>
-                  </label>
-                </div>
-              </div>
-            </div>
+        </div>
+      }
+      extraDialogs={thumbViewerDialog}
+    >
+      <div
+        role="tabpanel"
+        aria-labelledby={tabId("details")}
+        hidden={activeTab !== "details"}
+      >
+        <div className={styles.panelBody}>
+          <div className={styles.panelHeader}>
+            <h3>Details</h3>
+            <p>
+              Set the summary, tags, and cover thumbnail shown on your wall and
+              in previews.
+            </p>
           </div>
 
-          <div className={styles.splitFooter}>
-            {error && (
-              <p role="alert" className={styles.error}>
-                {error}
-              </p>
-            )}
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.button}
+          <label className={styles.field}>
+            Description
+            <textarea
+              rows={3}
+              maxLength={5000}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Write a concise summary for readers…"
+            />
+          </label>
+
+          <label className={styles.field}>
+            Tags
+            <input
+              aria-label="Tags"
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+              placeholder="Writing, field notes"
+            />
+            <small>Use commas to separate up to five tags.</small>
+          </label>
+
+          <div className={styles.group}>
+            <span className={styles.groupLabel}>Thumbnail photo</span>
+            <div
+              className={styles.thumbCard}
+              data-empty={!thumbnailAssetId || undefined}
+            >
+              <input
+                ref={thumbInputRef}
+                className={styles.srFileInput}
+                type="file"
+                aria-label="Thumbnail photo"
+                accept="image/png,image/jpeg,image/gif"
                 disabled={busy}
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-              {onSave && (
+                onChange={(event) => {
+                  const photo = event.target.files?.[0];
+                  if (photo) {
+                    setUploadingThumb(true);
+                    void run(async () => {
+                      try {
+                        setThumbnail(await uploadImage(photo));
+                      } finally {
+                        setUploadingThumb(false);
+                      }
+                    }, "The thumbnail couldn’t be uploaded. Choose a PNG, JPEG, or GIF up to 8 MB.");
+                  }
+                  event.target.value = "";
+                }}
+              />
+              {uploadingThumb && <UploadOverlay label="Uploading…" />}
+              {thumbnailAssetId ? (
+                <>
+                  <Image
+                    unoptimized
+                    className={styles.thumbImg}
+                    src={imagePath(thumbnailAssetId, true)}
+                    alt="Post thumbnail preview"
+                    width={600}
+                    height={320}
+                  />
+                  <div className={styles.thumbOverlay}>
+                    <button
+                      type="button"
+                      className={styles.iconPill}
+                      aria-label="Edit thumbnail"
+                      title="Edit thumbnail"
+                      disabled={busy}
+                      onClick={() => thumbInputRef.current?.click()}
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.iconPill}
+                      aria-label="View thumbnail"
+                      title="View thumbnail"
+                      onClick={() => setViewingThumb(true)}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.iconPill}
+                      aria-label="Remove thumbnail"
+                      title="Remove thumbnail"
+                      disabled={busy}
+                      onClick={() => {
+                        setThumbnail(null);
+                        playDeleteSound();
+                      }}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className={styles.button}
+                  className={styles.thumbEmptyButton}
                   disabled={busy}
-                  aria-busy={busy && !uploadingThumb ? true : undefined}
-                  onClick={() => {
-                    try {
-                      const values = settings();
-                      void run(() => onSave(values));
-                    } catch (failure) {
-                      showFailure(failure, "The settings could not be saved.");
-                    }
-                  }}
+                  onClick={() => thumbInputRef.current?.click()}
                 >
-                  {busy && !uploadingThumb ? (
-                    <>
-                      <Spinner size={13} /> Saving…
-                    </>
-                  ) : (
-                    "Save settings"
-                  )}
+                  <ImagePlus size={18} aria-hidden="true" />
+                  <span>Upload cover thumbnail</span>
+                  <small>PNG, JPEG, WebP, or GIF</small>
                 </button>
               )}
-              <button
-                type="submit"
-                className={styles.primary}
-                data-zukx-shimmer=""
-                disabled={busy}
-              >
-                Review publication
-              </button>
             </div>
           </div>
-        </form>
-      )}
+        </div>
+      </div>
 
-      {viewingThumb && thumbnailAssetId && (
-        <dialog
-          ref={viewerRef}
-          className={styles.viewerDialog}
-          aria-labelledby={`${baseId}-thumb-viewer-title`}
-          onClose={() => setViewingThumb(false)}
-          onCancel={(event) => {
-            event.preventDefault();
-            setViewingThumb(false);
-          }}
-        >
-          <div className={styles.viewerHeader}>
-            <h2 id={`${baseId}-thumb-viewer-title`}>Thumbnail photo</h2>
-            <button
-              type="button"
-              className={styles.close}
-              aria-label="Close image preview"
-              onClick={() => setViewingThumb(false)}
-            >
-              <X size={17} />
-            </button>
+      <div
+        role="tabpanel"
+        aria-labelledby={tabId("appearance")}
+        hidden={activeTab !== "appearance"}
+      >
+        <div className={styles.panelBody}>
+          <div className={styles.panelHeader}>
+            <h3>Appearance</h3>
+            <p>
+              Choose the color palette and column width for this article in the
+              reader.
+            </p>
           </div>
-          <Image
-            unoptimized
-            className={styles.viewerImg}
-            src={imagePath(thumbnailAssetId, true)}
-            alt="Post thumbnail"
-            width={900}
-            height={500}
-          />
-        </dialog>
-      )}
-    </PublicationModal>
+
+          <fieldset className={styles.group}>
+            <legend>Reader theme</legend>
+            <div className={styles.choiceGrid}>
+              {readerPalettes.map(({ key, name, colors }, index) => (
+                <label key={key} className={styles.choiceCard}>
+                  <input
+                    type="radio"
+                    name="reader-theme"
+                    checked={readerThemeCode === index + 1}
+                    onChange={() => setReaderTheme(index + 1)}
+                  />
+                  <span>{name}</span>
+                  <span className={styles.swatches} aria-hidden="true">
+                    {colors.map((color) => (
+                      <i key={color} style={{ background: color }} />
+                    ))}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className={styles.group}>
+            <legend>Reader width</legend>
+            <div className={styles.choiceGrid}>
+              {[false, true].map((full) => (
+                <label key={String(full)} className={styles.choiceCard}>
+                  <input
+                    type="radio"
+                    name="reader-width"
+                    checked={wide === full}
+                    onChange={() => setWide(full)}
+                  />
+                  <span className={styles.choiceStack}>
+                    <span>{full ? "Full width" : "Standard width"}</span>
+                    <small>
+                      {full ? "Edge-to-edge layout" : "Focused reading column"}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div
+        role="tabpanel"
+        aria-labelledby={tabId("address")}
+        hidden={activeTab !== "address"}
+      >
+        <div className={styles.panelBody}>
+          <div className={styles.panelHeader}>
+            <h3>Address & SEO</h3>
+            <p>
+              Configure the public post address and canonical URL for search
+              engines.
+            </p>
+          </div>
+
+          <label className={styles.field}>
+            Post address
+            <input
+              value={slug}
+              onChange={(event) => setSlug(event.target.value)}
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+            {published ? (
+              <small>
+                Save settings to move the live post to this address.
+              </small>
+            ) : (
+              <small>Use lowercase letters, numbers, and hyphens.</small>
+            )}
+          </label>
+
+          <label className={styles.field}>
+            Canonical URL
+            <input
+              aria-label="Canonical URL"
+              type="url"
+              value={canonical}
+              onChange={(event) => setCanonical(event.target.value)}
+              placeholder="https://example.com/original-post"
+            />
+            <small>The public post URL is the default.</small>
+          </label>
+        </div>
+      </div>
+    </SplitSettingsModal>
   );
 }

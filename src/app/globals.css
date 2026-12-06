@@ -36,6 +36,11 @@
   }
 }
 
+/* Ensure Sonner toast notifications always sit above any overlay */
+[data-sonner-toaster] {
+  z-index: 2147483647 !important;
+}
+
 /* Slide top-right Sonner notifications in from the right and out to the right */
 [data-sonner-toaster]
   [data-sonner-toast][data-y-position="top"][data-x-position="right"] {

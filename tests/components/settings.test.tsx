@@ -72,8 +72,8 @@ it("navigates vertical settings tabs, updates appearance, manages profile banner
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(/image/i);
 
-    // Switch to Account settings tab and toggle Private account
-    fireEvent.click(screen.getByRole("tab", { name: "Account settings" }));
+    // Switch to Account tab and toggle Private account
+    fireEvent.click(screen.getByRole("tab", { name: "Account" }));
     const privacy = screen.getByRole("switch", { name: "Private account" });
     expect(privacy).toHaveAttribute("aria-checked", "false");
     fireEvent.click(privacy);
@@ -81,6 +81,8 @@ it("navigates vertical settings tabs, updates appearance, manages profile banner
       await screen.findByText("Private", { exact: true }),
     ).toBeInTheDocument();
     expect(privacy).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByLabelText("First name")).toHaveValue("Alex");
+    expect(screen.getByLabelText("Handle")).toHaveValue("@fieldnotes");
   } finally {
     vi.unstubAllGlobals();
   }
