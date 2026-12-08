@@ -7,6 +7,7 @@ import { ReaderShell } from "./ReaderShell";
 import { ShareArticle } from "./ShareArticle";
 import { PublishedDate } from "./WallPostList";
 import { articlePath, imagePath, wallPath } from "./reader-links";
+import { resolveAppOrigin } from "./social-metadata";
 import type { PublicArticle } from "./reader-types";
 import styles from "./reader.module.css";
 
@@ -32,12 +33,52 @@ export function Article({
   const subtitle = blocks.find((block) => block.type === "subtitle");
   const body = blocks.filter((block) => block !== subtitle);
   const headings = extractOutlineHeadings(body);
+  const origin = resolveAppOrigin(article.canonicalUrl);
+  const canonical =
+    article.canonicalUrl ||
+    new URL(articlePath(handle, article.slug), origin).toString();
+  const coverUrl = coverAssetId
+    ? new URL(imagePath(coverAssetId, owner), origin).toString()
+    : undefined;
+  const jsonLd = !owner
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: title || "Untitled post",
+        description:
+          subtitle?.text ||
+          description ||
+          `Read "${title || "Untitled post"}" by ${authorName} on ZUKX.`,
+        datePublished: firstPublishedAt || undefined,
+        author: {
+          "@type": "Person",
+          name: authorName,
+          url: new URL(wallPath(handle), origin).toString(),
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "ZUKX",
+          url: "https://zukx.blog",
+        },
+        mainEntityOfPage: canonical,
+        ...(coverUrl ? { image: coverUrl } : {}),
+      }
+    : null;
+
   return (
     <ReaderShell
       handle={handle}
       name={authorName}
-      palette={["green", "mono", "blue"][readerThemeCode - 1]}
+      palette={["green", "mono", "blue"][readerThemeCode - 1] ?? "mono"}
     >
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <article className={styles.publication} data-wide={wide || undefined}>
         <header className={styles.publicationHeader}>
           <a href={wallPath(handle)} className={styles.readerReturn}>
@@ -68,7 +109,7 @@ export function Article({
             src={imagePath(coverAssetId, owner)}
             width={900}
             height={540}
-            alt=""
+            alt={title || "Article cover image"}
           />
         )}
         <ArticleOutline headings={headings} floating />

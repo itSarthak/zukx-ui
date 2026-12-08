@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { currentAuthor } from "@/features/auth/current-author";
 import { Canvas } from "@/features/canvas/Canvas";
 import type { Post } from "@/features/posts/posts";
 import { quarkusRead } from "@/shared/server/quarkus";
 import { uuid } from "@/shared/server/signed-token";
+
+export const metadata: Metadata = {
+  title: "Editor · ZUKX",
+  robots: { index: false, follow: false },
+};
 
 export default async function CanvasPage({
   params,

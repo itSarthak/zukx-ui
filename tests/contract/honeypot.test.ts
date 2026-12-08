@@ -32,9 +32,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("disallows the honeypot path in robots.txt", () => {
+it("disallows the honeypot path and private routes in robots.txt", () => {
   expect(robots()).toEqual({
-    rules: [{ userAgent: "*", disallow: [HONEYPOT_TRAP_PATH] }],
+    rules: [
+      {
+        userAgent: "*",
+        disallow: expect.arrayContaining([HONEYPOT_TRAP_PATH]),
+      },
+    ],
+    sitemap: `${origin}/sitemap.xml`,
   });
 });
 

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ReaderShell } from "./ReaderShell";
 import { PublishedDate, WallPostList } from "./WallPostList";
 import { articlePath, imagePath, wallPath } from "./reader-links";
+import { resolveAppOrigin } from "./social-metadata";
 import type { Card, Tag, Wall } from "./reader-types";
 import styles from "./reader.module.css";
 
@@ -85,8 +86,36 @@ export function AuthorWall({
   owner?: boolean;
 }) {
   const { profile, total, featured, posts, tags, cursor } = wall;
+  const origin = resolveAppOrigin();
+  const wallUrl = new URL(wallPath(profile.handle), origin).toString();
+  const profileImg = profile.profileImageAssetId
+    ? new URL(imagePath(profile.profileImageAssetId, owner), origin).toString()
+    : undefined;
+  const jsonLd = !owner
+    ? {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        mainEntity: {
+          "@type": "Person",
+          name: profile.name,
+          alternateName: `@${profile.handle}`,
+          url: wallUrl,
+          ...(profile.bio ? { description: profile.bio } : {}),
+          ...(profileImg ? { image: profileImg } : {}),
+        },
+      }
+    : null;
+
   return (
     <ReaderShell handle={profile.handle} name={profile.name}>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className={styles.publicShell}>
         <section className={styles.profileHeader}>
           <div className={styles.wallBanner}>

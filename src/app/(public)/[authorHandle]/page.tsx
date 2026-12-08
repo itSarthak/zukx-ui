@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AuthorWall } from "@/features/reader/AuthorWall";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
@@ -22,21 +23,23 @@ async function data({ params, searchParams }: Props) {
   return {
     wall: await load(decodeHandleParam(authorHandle), tag, cursor),
     tag,
+    cursor,
   };
 }
 
 export async function generateMetadata(props: Props) {
-  const { wall, tag } = await data(props);
+  const { wall, tag, cursor } = await data(props);
   if (wall.state !== "public")
     return {
       title: noticeTitle(wall),
       robots: { index: false, follow: false },
     };
-  return buildWallMetadata(wall, tag);
+  return buildWallMetadata(wall, tag, cursor);
 }
 
 export default async function WallPage(props: Props) {
   const { wall, tag } = await data(props);
+  if (wall.state === "missing") notFound();
   if (wall.state !== "public") return <ReaderMessage notice={wall} />;
   return <AuthorWall wall={wall} activeTag={tag} />;
 }

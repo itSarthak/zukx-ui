@@ -53,7 +53,7 @@ export function buildArticleMetadata(article: PublicArticle): Metadata {
   return {
     title: `${article.title} · ZUKX`,
     description,
-    alternates: { canonical: article.canonicalUrl },
+    alternates: { canonical: url },
     openGraph: {
       type: "article",
       siteName: "ZUKX",
@@ -80,7 +80,11 @@ export function buildArticleMetadata(article: PublicArticle): Metadata {
   };
 }
 
-export function buildWallMetadata(wall: Wall, tag?: string): Metadata {
+export function buildWallMetadata(
+  wall: Wall,
+  tag?: string,
+  cursor?: string,
+): Metadata {
   const origin = resolveAppOrigin();
   const canonical = new URL(wallPath(wall.profile.handle, tag), origin);
   const imageUrl = shareImageUrl(
@@ -93,8 +97,10 @@ export function buildWallMetadata(wall: Wall, tag?: string): Metadata {
 
   return {
     title: `${wall.profile.name} · ZUKX`,
-    description: wall.profile.bio,
-    alternates: { canonical },
+    description,
+    ...(tag || cursor
+      ? { robots: { index: false, follow: true } }
+      : { alternates: { canonical } }),
     openGraph: {
       type: "profile",
       siteName: "ZUKX",

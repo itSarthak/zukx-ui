@@ -43,9 +43,214 @@ function richText(node: Node): string {
 }
 
 export function sanitizedRichText(value: string) {
+  if (typeof document === "undefined") {
+    return sanitizedRichTextSsr(value);
+  }
   const fragment = document.createElement("template");
   fragment.innerHTML = value;
   return Array.from(fragment.content.childNodes, richText).join("");
+}
+
+const SKIP_RAW_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "IFRAME",
+  "OBJECT",
+  "EMBED",
+  "TEMPLATE",
+]);
+
+function parseTagAttributes(
+  rawAttrs: string,
+): Array<{ name: string; value: string }> {
+  const attrs: Array<{ name: string; value: string }> = [];
+  let i = 0;
+  const len = rawAttrs.length;
+  while (i < len) {
+    while (i < len && /[\s/]/.test(rawAttrs[i])) i += 1;
+    if (i >= len) break;
+    const nameStart = i;
+    while (i < len && !/[\s=/>]/.test(rawAttrs[i])) i += 1;
+    const name = rawAttrs.slice(nameStart, i).toLowerCase();
+    while (i < len && /\s/.test(rawAttrs[i])) i += 1;
+    let value = "";
+    if (i < len && rawAttrs[i] === "=") {
+      i += 1;
+      while (i < len && /\s/.test(rawAttrs[i])) i += 1;
+      if (i < len && (rawAttrs[i] === '"' || rawAttrs[i] === "'")) {
+        const quote = rawAttrs[i];
+        i += 1;
+        const valStart = i;
+        while (i < len && rawAttrs[i] !== quote) i += 1;
+        value = rawAttrs.slice(valStart, i);
+        if (i < len && rawAttrs[i] === quote) i += 1;
+      } else {
+        const valStart = i;
+        while (i < len && !/[\s>]/.test(rawAttrs[i])) i += 1;
+        value = rawAttrs.slice(valStart, i);
+      }
+    }
+    if (name) attrs.push({ name, value });
+  }
+  return attrs;
+}
+
+/**
+ * Pure-string rich-text sanitizer for SSR HTML output so inline `<a href>` links
+ * and semantic formatting render immediately on initial HTML response.
+ */
+export function sanitizedRichTextSsr(value: string): string {
+  let out = "";
+  const openStack: string[] = [];
+  let skipTag: string | null = null;
+  let i = 0;
+  const len = value.length;
+
+  const closeTag = (tag: string) => {
+    const idx = openStack.lastIndexOf(tag);
+    if (idx === -1) return;
+    while (openStack.length > idx) {
+      out += `</${openStack.pop()}>`;
+    }
+  };
+
+  while (i < len) {
+    if (skipTag) {
+      const closeIdx = value.indexOf("</", i);
+      if (closeIdx === -1) break;
+      const nameStart = closeIdx + 2;
+      let j = nameStart;
+      while (j < len && /[a-zA-Z0-9-]/.test(value[j])) j += 1;
+      const found = value.slice(nameStart, j).toUpperCase();
+      while (j < len && /\s/.test(value[j])) j += 1;
+      if (found === skipTag && j < len && value[j] === ">") {
+        skipTag = null;
+        i = j + 1;
+      } else {
+        i = closeIdx + 2;
+      }
+      continue;
+    }
+
+    const lt = value.indexOf("<", i);
+    if (lt === -1) {
+      out += escapeText(value.slice(i));
+      break;
+    }
+    if (lt > i) {
+      out += escapeText(value.slice(i, lt));
+    }
+
+    if (value.startsWith("<!--", lt)) {
+      const endComment = value.indexOf("-->", lt + 4);
+      if (endComment === -1) break;
+      i = endComment + 3;
+      continue;
+    }
+
+    let j = lt + 1;
+    let isClose = false;
+    if (j < len && value[j] === "/") {
+      isClose = true;
+      j += 1;
+    }
+    if (j >= len || !/[a-zA-Z]/.test(value[j])) {
+      out += "&lt;";
+      i = lt + 1;
+      continue;
+    }
+
+    const nameStart = j;
+    while (j < len && /[a-zA-Z0-9-]/.test(value[j])) j += 1;
+    const upper = value.slice(nameStart, j).toUpperCase();
+
+    const attrsStart = j;
+    let quote: string | null = null;
+    while (j < len) {
+      const ch = value[j];
+      if (quote) {
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        break;
+      }
+      j += 1;
+    }
+
+    if (j >= len) {
+      out += "&lt;";
+      i = lt + 1;
+      continue;
+    }
+
+    const rawAttrs = value.slice(attrsStart, j);
+    i = j + 1;
+
+    if (!isClose && SKIP_RAW_TAGS.has(upper)) {
+      skipTag = upper;
+      continue;
+    }
+    if (upper === "BR") {
+      if (!isClose) out += "<br>";
+      continue;
+    }
+    if (upper === "SMALL") {
+      if (isClose) {
+        closeTag("small");
+      } else {
+        openStack.push("small");
+        out += "<small>";
+      }
+      continue;
+    }
+    if (upper === "SPAN") {
+      if (isClose) {
+        closeTag("span");
+      } else {
+        const attrs = parseTagAttributes(rawAttrs);
+        const isLarge = attrs.some(
+          (attr) =>
+            attr.name === "data-size" && attr.value.toLowerCase() === "large",
+        );
+        if (isLarge) {
+          openStack.push("span");
+          out += '<span data-size="large">';
+        }
+      }
+      continue;
+    }
+    if (upper === "A") {
+      if (isClose) {
+        closeTag("a");
+      } else {
+        const attrs = parseTagAttributes(rawAttrs);
+        const hrefAttr = attrs.find((attr) => attr.name === "href");
+        const rawHref = (hrefAttr?.value ?? "").replace(/&amp;/g, "&");
+        const href = safeHttpUrl(rawHref);
+        if (href) {
+          openStack.push("a");
+          out += `<a href="${escapeText(href)}">`;
+        }
+      }
+      continue;
+    }
+
+    const mapped = Object.hasOwn(richTags, upper) ? richTags[upper] : null;
+    if (mapped) {
+      if (isClose) {
+        closeTag(mapped);
+      } else {
+        openStack.push(mapped);
+        out += `<${mapped}>`;
+      }
+    }
+  }
+
+  while (openStack.length > 0) {
+    out += `</${openStack.pop()}>`;
+  }
+  return out;
 }
 
 function textBlock(type: BlockType, text: string, rich?: string): Block {

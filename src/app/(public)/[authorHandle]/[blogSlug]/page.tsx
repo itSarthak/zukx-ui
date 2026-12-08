@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Article } from "@/features/reader/Article";
 import { ReaderMessage, noticeTitle } from "@/features/reader/ReaderMessage";
@@ -26,6 +27,7 @@ export async function generateMetadata(props: Props) {
 
 export default async function ArticlePage(props: Props) {
   const article = await data(props);
+  if (article.state === "missing" || article.state === "moved") notFound();
   if (article.state !== "public") return <ReaderMessage notice={article} />;
   return <Article article={article} />;
 }

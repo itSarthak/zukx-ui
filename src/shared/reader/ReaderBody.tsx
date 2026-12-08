@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Block } from "@/features/canvas/blocks/block-registry";
-import { sanitizedRichText } from "@/features/canvas/clipboard";
+import {
+  sanitizedRichText,
+  sanitizedRichTextSsr,
+} from "@/features/canvas/clipboard";
 import { SafeEmbed } from "@/shared/ui/SafeEmbed";
 import Image from "next/image";
 import styles from "./reader-body.module.css";
@@ -14,6 +17,16 @@ function Inline({ block }: { block: Block }) {
       target.current.innerHTML = sanitizedRichText(block.richText);
     }
   }, [block.richText, block.text]);
+  if (block.richText) {
+    return (
+      <span
+        ref={target}
+        dangerouslySetInnerHTML={{
+          __html: sanitizedRichTextSsr(block.richText),
+        }}
+      />
+    );
+  }
   return <span ref={target}>{block.text}</span>;
 }
 
