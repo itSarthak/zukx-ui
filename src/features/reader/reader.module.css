@@ -5,39 +5,6 @@
   background: var(--zukx-color-surface);
 }
 
-.publicHeader {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--zukx-color-surface);
-  border-bottom: 1px solid var(--zukx-color-border);
-}
-.publicBar {
-  width: min(
-    100% - var(--zukx-space-public-reader-bar-inset),
-    var(--zukx-size-public-reader-bar-width)
-  );
-  min-height: var(--zukx-size-public-reader-bar-height);
-  margin-inline: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.publicIdentity {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.publicBar .themeButton {
-  width: var(--zukx-size-public-reader-theme-control-width);
-  height: var(--zukx-size-public-reader-theme-control-height);
-  margin-inline-start: auto;
-}
-.brand {
-  margin-inline-start: 4px;
-}
 .publicHandle {
   color: var(--zukx-color-muted);
   font-size: var(--zukx-font-size-control, 0.875rem);
@@ -374,13 +341,6 @@
   .publicShell {
     width: min(100% - 32px, var(--zukx-size-public-reader-shell-width));
   }
-  .publicBar {
-    width: calc(100% - 24px);
-  }
-  .publicBar .themeButton {
-    width: 44px;
-    height: 44px;
-  }
   .featureGrid {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -397,7 +357,6 @@
   }
 }
 @media print {
-  .publicHeader,
   .publicReader .skipLink,
   .floatingOutline {
     display: none;
@@ -470,17 +429,6 @@
   margin-top: 1rem;
   color: var(--zukx-color-primary);
 }
-.themeButton {
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-}
-.themeButton:hover {
-  background: var(--zukx-color-selected);
-}
-.brand img {
-  filter: var(--zukx-filter-brand-mark);
-}
 .skipLink {
   position: fixed;
   z-index: 6;
@@ -504,7 +452,7 @@
   border: 1px solid var(--zukx-color-border);
   padding: 0.5rem;
 }
-.publication > div:last-child button {
+.publication > .shareArticle button {
   margin-block: 1rem 0;
   display: inline-flex;
   align-items: center;
@@ -519,22 +467,6 @@
 .publicReader {
   font-family: system-ui, sans-serif;
   line-height: normal;
-}
-.brand,
-.themeButton {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 6px;
-}
-.brand {
-  width: 36px;
-  height: 34px;
-}
-.brand img {
-  filter: var(--zukx-filter-brand-mark);
-}
-.themeButton:hover {
-  background: var(--zukx-color-subtle);
 }
 .authorMasthead h1,
 .publicTagPage h1,

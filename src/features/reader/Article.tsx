@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ReaderBody } from "@/shared/reader/ReaderBody";
+import { ArticleEngagement } from "@/features/engagement/components/ArticleEngagement";
 import { ArticleOutline } from "./ArticleOutline";
 import { extractOutlineHeadings } from "./reader-outline";
 import { TagLinks } from "./AuthorWall";
@@ -118,6 +119,9 @@ export function Article({
         </div>
         <TagLinks handle={handle} tags={tags} />
         <ShareArticle path={articlePath(handle, article.slug)} />
+        {!owner && article.postId && (
+          <ArticleEngagement postId={article.postId} />
+        )}
       </article>
     </ReaderShell>
   );

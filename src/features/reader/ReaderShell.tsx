@@ -7,18 +7,45 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Moon, Sun } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import {
   getSystemTheme,
-  revealTheme,
+  setWorkspaceAppearance,
   subscribeSystemTheme,
+  useWorkspaceAppearance,
 } from "@/shared/workspace-appearance";
+import type { AuthorProfile } from "@/features/onboarding/profile";
+import { FeaturesBentoModal } from "@/shared/ui/FeaturesBentoModal";
+import { AppHeader } from "@/features/chrome/AppHeader";
+import {
+  LibraryArticle,
+  LibrarySheet,
+} from "@/features/engagement/components/LibrarySheet";
+import { SettingsDialog } from "@/features/settings/SettingsDialog";
+import { LibraryProvider } from "@/features/engagement/state/library";
+import { AuthGateProvider } from "@/features/engagement/state/auth-gate";
+import {
+  ViewerProvider,
+  useViewer,
+} from "@/features/engagement/state/ViewerProvider";
 import { wallPath } from "./reader-links";
 import styles from "./reader.module.css";
 
-export function ReaderShell({
+export function ReaderShell(props: {
+  handle?: string;
+  name?: string;
+  palette?: string;
+  children: ReactNode;
+}) {
+  return (
+    <ViewerProvider>
+      <LibraryProvider>
+        <ReaderChrome {...props} />
+      </LibraryProvider>
+    </ViewerProvider>
+  );
+}
+
+function ReaderChrome({
   handle,
   palette,
   children,
@@ -34,8 +61,31 @@ export function ReaderShell({
     () => false,
   );
   const [override, setOverride] = useState<boolean | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
+  const [ownProfile, setOwnProfile] = useState<Partial<AuthorProfile> | null>(
+    null,
+  );
+  const { viewer } = useViewer();
+  const workspace = useWorkspaceAppearance();
   const dark = override ?? systemDark;
   const surface = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!viewer || !settingsOpen || ownProfile) return;
+    let active = true;
+    fetch("/api/me/profile", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<AuthorProfile>) : null))
+      .then((loaded) => {
+        if (active && loaded && typeof loaded === "object" && "id" in loaded) {
+          setOwnProfile(loaded);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [viewer, settingsOpen, ownProfile]);
   useEffect(() => {
     const hide = (event: PageTransitionEvent) => {
       if (event.persisted && surface.current) surface.current.hidden = true;
@@ -58,47 +108,57 @@ export function ReaderShell({
       data-theme={dark ? "dark" : "light"}
       data-palette={palette}
     >
-      <a className={styles.skipLink} href="#reader-main">
-        Skip to content
-      </a>
-      <header className={styles.publicHeader}>
-        <div className={styles.publicBar}>
-          <div className={styles.publicIdentity}>
-            <Link className={styles.brand} href="/" aria-label="ZUKX home">
-              <Image
-                unoptimized
-                src="/prototype/images/zukx-inkpot.svg"
-                width={29}
-                height={29}
-                alt=""
-              />
-            </Link>
-            {handle && (
+      <AuthGateProvider>
+        <a className={styles.skipLink} href="#reader-main">
+          Skip to content
+        </a>
+        <AppHeader
+          dark={dark}
+          onToggleTheme={(nextDark) =>
+            setOverride(nextDark === systemDark ? null : nextDark)
+          }
+          onOpenSettings={() => setSettingsOpen(true)}
+          identity={
+            handle && (
               <a className={styles.publicHandle} href={wallPath(handle)}>
                 @{handle}
               </a>
-            )}
-          </div>
-          <button
-            type="button"
-            className={styles.themeButton}
-            aria-label={dark ? "Use light theme" : "Use dark theme"}
-            onClick={(event) =>
-              revealTheme(event.currentTarget, () =>
-                setOverride((current) => {
-                  const next = !(current ?? systemDark);
-                  return next === systemDark ? null : next;
-                }),
-              )
+            )
+          }
+        />
+        <main id="reader-main" tabIndex={-1}>
+          <LibrarySheet />
+          <LibraryArticle>{children}</LibraryArticle>
+        </main>
+        {settingsOpen && (
+          <SettingsDialog
+            readerOnly={!ownProfile?.handle}
+            profile={
+              ownProfile ?? {
+                firstName: viewer?.displayName ?? "",
+                handle: undefined,
+              }
             }
-          >
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        </div>
-      </header>
-      <main id="reader-main" tabIndex={-1}>
-        {children}
-      </main>
+            theme={workspace.theme}
+            palette={workspace.palette}
+            onTheme={(value) => {
+              setWorkspaceAppearance("theme", value);
+              setOverride(value === "dark");
+            }}
+            onPalette={(value) => setWorkspaceAppearance("palette", value)}
+            onChange={(updated) => setOwnProfile(updated)}
+            onOpenFeatures={() => setFeaturesOpen(true)}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
+        {featuresOpen && (
+          <FeaturesBentoModal
+            theme={dark ? "dark" : "light"}
+            palette={palette ?? workspace.palette}
+            onClose={() => setFeaturesOpen(false)}
+          />
+        )}
+      </AuthGateProvider>
     </div>
   );
 }

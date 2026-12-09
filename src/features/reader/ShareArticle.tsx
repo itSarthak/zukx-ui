@@ -9,7 +9,7 @@ import styles from "./reader.module.css";
 export function ShareArticle({ path }: { path: string }) {
   const [fallback, setFallback] = useState("");
   return (
-    <div>
+    <div className={styles.shareArticle}>
       <button
         type="button"
         className={styles.readerReturn}

@@ -30,6 +30,8 @@ export type Wall = {
 };
 export type PublicArticle = {
   state: "public";
+  /** Needed to load engagement; absent only in the owner preview. */
+  postId?: string;
   handle: string;
   authorName: string;
   title: string;
