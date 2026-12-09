@@ -240,6 +240,19 @@
   margin-top: var(--zukx-space-onboarding-intro-bottom);
 }
 
+/* The sign-in link reuses the card-footer button; here it lines up with the
+   heading instead of sitting in the footer's last grid column. */
+.entry > div {
+  align-items: flex-start;
+}
+
+.entry .primary {
+  margin-inline-start: 0;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 20px;
+}
+
 .shell h1 {
   line-height: var(--zukx-leading-onboarding-title);
   letter-spacing: var(--zukx-tracking-onboarding-title);

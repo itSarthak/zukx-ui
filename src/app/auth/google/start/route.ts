@@ -2,6 +2,9 @@ import {
   appOrigin,
   authRedirect,
   cookieOptions,
+  returnCookie,
+  safeReturnPath,
+  signReturnPath,
   transactionCookie,
 } from "@/features/auth/browser";
 import { quarkusFetch, safeError } from "@/shared/server/quarkus";
@@ -10,6 +13,13 @@ export async function GET(request: Request) {
   const origin = appOrigin(request);
   const failed = authRedirect(new URL("/login?signin=failed", origin));
   failed.cookies.set(transactionCookie, "", cookieOptions(origin, 0));
+  failed.cookies.set(returnCookie, "", cookieOptions(origin, 0));
+  const params = new URL(request.url).searchParams;
+  // Reader sign-in returns to the article; a path that is not strictly relative is ignored.
+  const returnTo =
+    params.get("intent") === "reader"
+      ? safeReturnPath(params.get("returnTo"))
+      : null;
 
   try {
     if (process.env.ZUKX_WARM_BACKEND_ON_SIGN_IN === "true") {
@@ -54,6 +64,11 @@ export async function GET(request: Request) {
       transactionCookie,
       transaction,
       cookieOptions(origin, 300),
+    );
+    redirect.cookies.set(
+      returnCookie,
+      returnTo ? signReturnPath(returnTo) : "",
+      cookieOptions(origin, returnTo ? 300 : 0),
     );
     return redirect;
   } catch {

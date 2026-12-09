@@ -77,8 +77,10 @@ it("clears a failed transaction without setting a session", async () => {
     }),
   );
   const cookies = response.headers.getSetCookie();
-  expect(cookies).toHaveLength(1);
-  expect(cookies[0]).toContain("Max-Age=0");
+  // Only the OAuth transaction and reader-return cookies are cleared; no session is set.
+  expect(cookies).toHaveLength(2);
+  expect(cookies.every((cookie) => cookie.includes("Max-Age=0"))).toBe(true);
+  expect(cookies.join("\n")).not.toContain("zukx_session=");
   expect(response.headers.get("location")).toBe(
     origin + "/login?signin=failed",
   );

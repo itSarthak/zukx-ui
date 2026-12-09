@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.busy {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.connecting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

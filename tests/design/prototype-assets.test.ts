@@ -43,6 +43,18 @@ it("ships the images and sound referenced by the prototype surfaces", () => {
   }
 });
 
+it("ships the reader auth-modal hero image", () => {
+  const hero = resolve(frontend, "public/images/auth-modal-hero.jpg");
+  expect(readFileSync(hero).length).toBeGreaterThan(0);
+  const canonicalHero = resolve(
+    frontend,
+    "../docs/architecture/auth-modal-hero.jpg",
+  );
+  if (existsSync(canonicalHero)) {
+    expect(readFileSync(hero).equals(readFileSync(canonicalHero))).toBe(true);
+  }
+});
+
 it("links the application swatches and responsive queries to the tracked tokens", () => {
   const appearance = readFileSync(
     resolve(frontend, "src/features/canvas/CanvasAppearance.tsx"),
