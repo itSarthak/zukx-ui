@@ -1,0 +1,272 @@
+.section {
+  margin-top: var(--zukx-space-8);
+}
+.heading {
+  margin: 0 0 var(--zukx-space-4);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.composer {
+  display: grid;
+  gap: var(--zukx-space-2);
+  padding: var(--zukx-space-3);
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-content-card);
+  box-shadow: var(--zukx-shadow-engagement-rest);
+}
+.composer[data-reply] {
+  margin-top: var(--zukx-space-2);
+  box-shadow: none;
+}
+.textarea {
+  width: 100%;
+  min-height: 3.5rem;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--zukx-space-2);
+  color: var(--zukx-color-foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  background: var(--zukx-color-subtle);
+  border: var(--zukx-border-width) solid var(--zukx-color-input-border);
+  border-radius: var(--zukx-radius-control, 6px);
+}
+.textarea:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset-inset);
+}
+.composerBar {
+  display: flex;
+  align-items: center;
+  gap: var(--zukx-space-2);
+}
+.counter {
+  margin-inline-end: auto;
+  color: var(--zukx-color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.counter[data-near-limit] {
+  color: var(--zukx-color-warning-text);
+}
+.error {
+  margin: 0;
+  padding: var(--zukx-space-2) var(--zukx-space-3);
+  color: var(--zukx-color-error);
+  font-size: 0.8125rem;
+  background: var(--zukx-color-error-soft);
+  border-radius: var(--zukx-radius-control, 6px);
+}
+.primary,
+.quiet {
+  min-height: 34px;
+  padding-inline: var(--zukx-space-4);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: var(--zukx-radius-pill);
+  cursor: pointer;
+}
+.primary {
+  color: var(--zukx-color-on-primary);
+  background: var(--zukx-color-primary);
+  border: 0;
+}
+.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.quiet {
+  color: var(--zukx-color-muted);
+  background: none;
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+}
+.primary:focus-visible,
+.quiet:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+
+.list {
+  margin-top: var(--zukx-space-4);
+}
+.status,
+.notice {
+  margin: var(--zukx-space-3) 0;
+  color: var(--zukx-color-muted);
+  font-size: 0.875rem;
+}
+.notice {
+  padding: var(--zukx-space-2) var(--zukx-space-3);
+  background: var(--zukx-color-subtle);
+  border-radius: var(--zukx-radius-control, 6px);
+}
+.thread {
+  margin-top: var(--zukx-space-4);
+}
+.node {
+  display: flex;
+  gap: var(--zukx-space-3);
+  padding: var(--zukx-space-1);
+  border-radius: var(--zukx-radius-control, 6px);
+  scroll-margin-top: 4.5rem;
+}
+.avatar {
+  display: inline-grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: var(--zukx-border-width) solid;
+  border-radius: 50%;
+}
+.content {
+  min-width: 0;
+  flex: 1;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--zukx-space-2);
+}
+.name {
+  font-size: 0.875rem;
+}
+.badge {
+  padding: 1px var(--zukx-space-2);
+  color: var(--zukx-color-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--zukx-color-selected);
+  border-radius: var(--zukx-radius-pill);
+}
+.time {
+  color: var(--zukx-color-muted);
+  font-size: 0.75rem;
+}
+/* Comment text is plain: newlines survive, nothing is interpreted as markup. */
+.body {
+  margin: var(--zukx-space-1) 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.placeholder {
+  margin: var(--zukx-space-2) 0 0;
+  color: var(--zukx-color-muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zukx-space-3);
+  margin-top: var(--zukx-space-1);
+}
+.action,
+.more,
+.line {
+  font: inherit;
+  cursor: pointer;
+}
+.action,
+.more {
+  padding: var(--zukx-space-1) var(--zukx-space-2);
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: var(--zukx-radius-control, 6px);
+}
+.action:hover,
+.more:hover:not(:disabled) {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.action:focus-visible,
+.more:focus-visible,
+.line:focus-visible,
+.danger:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zukx-space-2);
+  margin-top: var(--zukx-space-2);
+  font-size: 0.8125rem;
+}
+.danger {
+  min-height: 30px;
+  padding-inline: var(--zukx-space-3);
+  color: var(--zukx-color-on-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--zukx-color-error);
+  border: 0;
+  border-radius: var(--zukx-radius-pill);
+  cursor: pointer;
+}
+.replies {
+  display: flex;
+  gap: var(--zukx-space-2);
+  margin-inline-start: 17px;
+}
+/* The thread line is a button so the whole branch can collapse with one click. */
+.line {
+  flex: none;
+  width: 14px;
+  padding: 0;
+  background: linear-gradient(
+      var(--zukx-color-border),
+      var(--zukx-color-border)
+    )
+    center / 2px 100% no-repeat;
+  border: 0;
+}
+.line:hover {
+  background-image: linear-gradient(
+    var(--zukx-color-primary),
+    var(--zukx-color-primary)
+  );
+}
+.repliesBody {
+  min-width: 0;
+  flex: 1;
+}
+/* Deep threads stop moving right: past the third level the rail stays but the indent does not. */
+.replies[data-depth="3"] {
+  margin-inline-start: 0;
+}
+/* Phones: a tighter rail and gap so replies keep a readable measure (--zukx-breakpoint-reader-mobile). */
+@media (max-width: 640px) {
+  .replies {
+    gap: var(--zukx-space-1);
+    margin-inline-start: 8px;
+  }
+  .line {
+    width: 10px;
+  }
+  .replies[data-depth="2"],
+  .replies[data-depth="3"] {
+    margin-inline-start: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    transition: background-image var(--zukx-duration-fast, 120ms);
+  }
+}

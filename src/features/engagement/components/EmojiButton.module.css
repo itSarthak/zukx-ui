@@ -1,0 +1,62 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+.trigger {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--zukx-color-muted);
+  background: none;
+  border: var(--zukx-border-width) solid transparent;
+  border-radius: var(--zukx-radius-control, 6px);
+  cursor: pointer;
+}
+.trigger:hover:not(:disabled) {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.trigger:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+.popover {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 6px);
+  left: 0;
+  max-width: calc(100vw - 2rem);
+  overflow: hidden;
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-content-card);
+  box-shadow: var(--zukx-shadow-overlay);
+}
+/* Theme the picker through its documented custom properties. */
+.host {
+  width: min(296px, calc(100vw - 2rem));
+  min-height: 120px;
+}
+.host emoji-picker {
+  --background: var(--zukx-color-surface);
+  --border-color: var(--zukx-color-border);
+  --border-size: 0;
+  --button-active-background: var(--zukx-color-selected);
+  --button-hover-background: var(--zukx-color-selected);
+  --category-font-color: var(--zukx-color-muted);
+  --indicator-color: var(--zukx-color-primary);
+  --input-border-color: var(--zukx-color-input-border);
+  --input-font-color: var(--zukx-color-foreground);
+  --input-placeholder-color: var(--zukx-color-muted);
+  --outline-color: var(--zukx-color-focus);
+  --num-columns: 8;
+  width: 100%;
+  height: 320px;
+}
+.error {
+  margin: 0;
+  padding: var(--zukx-space-3);
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+}
