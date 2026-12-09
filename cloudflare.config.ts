@@ -27,6 +27,10 @@ export default defineConfig({
       NEXT_PUBLIC_GA_MEASUREMENT_ID: bindings.text("G-0DBJQKKHL5"),
       ZUKX_SESSION_SECRET: bindings.secret(),
       ZUKX_SERVICE_SIGNING_SECRET: bindings.secret(),
+      ZUKX_SUPABASE_JWT_SECRET: bindings.secret(),
+      ZUKX_SUPABASE_JWT_KID: bindings.text(
+        "23dfb3af-f8ca-4f9b-89f4-2beac0499503",
+      ),
     },
   }),
 });
