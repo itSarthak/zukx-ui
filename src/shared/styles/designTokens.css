@@ -188,11 +188,92 @@
   --zukx-shadow-reader-card-hover: 0 8px 24px color-mix(in srgb, var(--zukx-color-foreground) 7%, transparent);
 }
 
+/* Reader engagement: likes, bookmarks, commenter avatars, tinted shadows.
+   Accents are shared by every palette and tuned for WCAG AA text contrast on
+   surface, subtle, and their own soft tint in light and dark. */
+:where(:root, [data-zukx-surface]) {
+  --zukx-color-heart: #be123c;
+  --zukx-color-heart-soft: color-mix(in srgb, #be123c 12%, transparent);
+  --zukx-color-bookmark: #92400e;
+  --zukx-color-bookmark-soft: color-mix(in srgb, #92400e 12%, transparent);
+  --zukx-color-spark-orange: #fb923c;
+  --zukx-color-spark-amber: #fbbf24;
+  /* The unread badge stays red in every palette (the mono palette's error color is grey).
+     Light mode: a solid red with white text. Dark mode: a pastel red with dark text. */
+  --zukx-color-notification: #dc2626;
+  --zukx-color-on-notification: #fff;
+  --zukx-avatar-0-background: #e2f1e8;
+  --zukx-avatar-0-foreground: #1f5c3a;
+  --zukx-avatar-0-border: #c3e2d0;
+  --zukx-avatar-1-background: #e3edfc;
+  --zukx-avatar-1-foreground: #1e4b8f;
+  --zukx-avatar-1-border: #c5daf9;
+  --zukx-avatar-2-background: #fce8ee;
+  --zukx-avatar-2-foreground: #9c244b;
+  --zukx-avatar-2-border: #f7cad8;
+  --zukx-avatar-3-background: #fbf0dc;
+  --zukx-avatar-3-foreground: #85520e;
+  --zukx-avatar-3-border: #f2dab0;
+  --zukx-avatar-4-background: #ede8fc;
+  --zukx-avatar-4-foreground: #4e3494;
+  --zukx-avatar-4-border: #d7cdf7;
+  --zukx-avatar-5-background: #e2f2f5;
+  --zukx-avatar-5-foreground: #185c6b;
+  --zukx-avatar-5-border: #bfe2e8;
+  /* Tinted shadows follow the active palette's primary color. */
+  --zukx-shadow-engagement-rest: 0 1px 2px color-mix(in srgb, var(--zukx-color-primary) 10%, transparent), 0 4px 16px color-mix(in srgb, var(--zukx-color-primary) 5%, transparent);
+  --zukx-shadow-engagement-raised: 0 8px 24px color-mix(in srgb, var(--zukx-color-primary) 12%, transparent), 0 2px 6px color-mix(in srgb, var(--zukx-color-primary) 8%, transparent);
+}
+
+:where(:root, [data-zukx-surface])[data-theme="dark"] {
+  --zukx-color-notification: #ff8f8f;
+  --zukx-color-on-notification: #5c1414;
+  --zukx-color-heart: #fda4af;
+  --zukx-color-heart-soft: color-mix(in srgb, #fda4af 14%, transparent);
+  --zukx-color-bookmark: #fbbf24;
+  --zukx-color-bookmark-soft: color-mix(in srgb, #fbbf24 16%, transparent);
+  --zukx-avatar-0-background: #1e3829;
+  --zukx-avatar-0-foreground: #a7e3be;
+  --zukx-avatar-0-border: #2d533d;
+  --zukx-avatar-1-background: #1f314d;
+  --zukx-avatar-1-foreground: #a8caff;
+  --zukx-avatar-1-border: #2f4970;
+  --zukx-avatar-2-background: #47222f;
+  --zukx-avatar-2-foreground: #fda4be;
+  --zukx-avatar-2-border: #663144;
+  --zukx-avatar-3-background: #423118;
+  --zukx-avatar-3-foreground: #fcd38d;
+  --zukx-avatar-3-border: #614722;
+  --zukx-avatar-4-background: #2e254b;
+  --zukx-avatar-4-foreground: #c9b8ff;
+  --zukx-avatar-4-border: #463870;
+  --zukx-avatar-5-background: #1a373d;
+  --zukx-avatar-5-foreground: #9de2ee;
+  --zukx-avatar-5-border: #28525b;
+  --zukx-shadow-engagement-rest: 0 1px 2px #0005, 0 4px 16px #0003;
+  --zukx-shadow-engagement-raised: 0 8px 24px #0006, 0 2px 6px #0005;
+}
+
+[data-avatar-tone="0"] { background: var(--zukx-avatar-0-background); color: var(--zukx-avatar-0-foreground); border-color: var(--zukx-avatar-0-border); }
+[data-avatar-tone="1"] { background: var(--zukx-avatar-1-background); color: var(--zukx-avatar-1-foreground); border-color: var(--zukx-avatar-1-border); }
+[data-avatar-tone="2"] { background: var(--zukx-avatar-2-background); color: var(--zukx-avatar-2-foreground); border-color: var(--zukx-avatar-2-border); }
+[data-avatar-tone="3"] { background: var(--zukx-avatar-3-background); color: var(--zukx-avatar-3-foreground); border-color: var(--zukx-avatar-3-border); }
+[data-avatar-tone="4"] { background: var(--zukx-avatar-4-background); color: var(--zukx-avatar-4-foreground); border-color: var(--zukx-avatar-4-border); }
+[data-avatar-tone="5"] { background: var(--zukx-avatar-5-background); color: var(--zukx-avatar-5-foreground); border-color: var(--zukx-avatar-5-border); }
+
 :root {
   /* Fixed colors and elevations */
   --zukx-color-brand: #215942;
   --zukx-color-transparent: transparent;
   --zukx-color-backdrop: #101a17a8;
+  --zukx-color-google-button-background: #fff;
+  --zukx-color-google-button-hover: #f8f9fa;
+  --zukx-color-google-button-foreground: #1f1f1f;
+  --zukx-color-google-button-border: #dadce0;
+  --zukx-color-media-control-background: color-mix(in srgb, #000 42%, transparent);
+  --zukx-color-media-control-hover: color-mix(in srgb, #000 62%, transparent);
+  --zukx-color-media-control-foreground: #fff;
+  --zukx-color-media-control-border: color-mix(in srgb, #fff 30%, transparent);
   --zukx-color-palette-swatch-border: #80808066;
   --zukx-color-frame-background: #fff;
   --zukx-color-print-background: #fff;
