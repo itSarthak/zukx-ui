@@ -15,9 +15,18 @@ export function signingKey(name: string): string {
   return key;
 }
 
-export function signToken(claims: object, key: string): string {
+/**
+ * Signs HS256 claims. A key id adds a `kid` header, which Supabase needs to pick the right
+ * signing key; service assertions between our own servers never use one.
+ */
+export function signToken(claims: object, key: string, keyId?: string): string {
+  const head = keyId
+    ? Buffer.from(
+        JSON.stringify({ alg: "HS256", typ: "JWT", kid: keyId }),
+      ).toString("base64url")
+    : header;
   const data =
-    header + "." + Buffer.from(JSON.stringify(claims)).toString("base64url");
+    head + "." + Buffer.from(JSON.stringify(claims)).toString("base64url");
   return (
     data + "." + createHmac("sha256", key).update(data).digest("base64url")
   );

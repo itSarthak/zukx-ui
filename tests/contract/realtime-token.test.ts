@@ -63,6 +63,26 @@ it("mints a 300 second token for the session account and its own topic", async (
   expect(send, "Quarkus is not involved").not.toHaveBeenCalled();
 });
 
+it("adds the Supabase signing key id as kid when one is configured", async () => {
+  vi.stubEnv("ZUKX_SUPABASE_JWT_KID", "23dfb3af-f8ca-4f9b-89f4-2beac0499503");
+  const response = await route.POST(post());
+  expect(response.status).toBe(200);
+  const { token } = await response.json();
+  const head = JSON.parse(
+    Buffer.from(token.split(".")[0], "base64url").toString("utf8"),
+  );
+  expect(head).toEqual({
+    alg: "HS256",
+    typ: "JWT",
+    kid: "23dfb3af-f8ca-4f9b-89f4-2beac0499503",
+  });
+});
+
+it("refuses a malformed key id instead of minting a token Supabase would reject", async () => {
+  vi.stubEnv("ZUKX_SUPABASE_JWT_KID", "not a valid id!");
+  expect((await route.POST(post())).status).toBe(500);
+});
+
 it("never signs for another account, whatever the caller sends", async () => {
   const response = await route.POST(
     post({ body: { sub: forged, accountId: forged } }),

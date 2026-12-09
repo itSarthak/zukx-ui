@@ -61,7 +61,7 @@ account id from the request.
 | `/api/me/notifications/realtime-token`            | Short-lived token for the private live-inbox channel        |
 
 Names to set in `.env.local` (values stay out of the repo; see `.env.example`):
-`ZUKX_SUPABASE_JWT_SECRET` (server only), `NEXT_PUBLIC_SUPABASE_URL`, and
+`ZUKX_SUPABASE_JWT_SECRET` and `ZUKX_SUPABASE_JWT_KID` (server only), `NEXT_PUBLIC_SUPABASE_URL`, and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the publishable key only). Without the
 Supabase names the bell still works and refreshes when the tab regains focus.
 

@@ -6,6 +6,16 @@ import { signToken, signingKey } from "@/shared/server/signed-token";
 export const dynamic = "force-dynamic";
 
 const LIFETIME_SECONDS = 300;
+const KEY_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Id of the Supabase signing key the secret was imported as; Realtime needs it as `kid`. */
+function keyId(): string | undefined {
+  const value = process.env.ZUKX_SUPABASE_JWT_KID?.trim();
+  if (!value) return undefined;
+  if (!KEY_ID.test(value))
+    throw new Error("Server signing configuration is invalid");
+  return value;
+}
 
 /**
  * Mints the short-lived token the browser uses to join its own private Realtime topic. It is
@@ -29,6 +39,7 @@ export async function POST(request: Request): Promise<Response> {
         exp: expiresAt,
       },
       signingKey("ZUKX_SUPABASE_JWT_SECRET"),
+      keyId(),
     );
     return Response.json(
       {
