@@ -176,8 +176,9 @@ it("supports Skip during the dashboard tour and replaying the tour from Help", a
   });
   expect(screen.queryByRole("dialog")).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Help" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Product tour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Help" }));
+  fireEvent.click(screen.getByRole("button", { name: "Product tour" }));
 
   const replayed = await screen.findByRole("dialog", {
     name: "Create your first blog",

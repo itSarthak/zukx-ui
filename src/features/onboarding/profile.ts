@@ -14,6 +14,8 @@ export type AuthorProfile = {
   visibility?: "public" | "private";
   profileImageAssetId?: string | null;
   wallCoverAssetId?: string | null;
+  /** Opt-in live toasts for likes, comments and replies while writing. Off by default. */
+  liveActivityToasts?: boolean;
 };
 
 export async function checkHandleAvailability(

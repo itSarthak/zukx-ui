@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  Bookmark,
   BookOpen,
   Check,
   CheckCircle2,
+  Compass,
   Eye,
   HelpCircle,
+  LayoutGrid,
   Moon,
   MoreVertical,
   Palette,
@@ -16,14 +19,16 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { uploadImage } from "@/features/canvas/BlockEditor";
+import { BookmarksTabPanel } from "@/features/engagement/components/BookmarksTabPanel";
 import { Spinner, UploadOverlay } from "@/shared/ui/loading/LoadingPrimitives";
 import { saveProfile, type AuthorProfile } from "@/features/onboarding/profile";
 import modal from "@/features/publishing/publishing.module.css";
 import { imagePath, wallPath } from "@/features/reader/reader-links";
+import { LIVE_TOASTS_EVENT } from "@/features/engagement/state/useAuthorToasts";
 import { playDeleteSound } from "@/shared/sound";
 import {
   setWorkspaceAppearance,
@@ -52,23 +57,10 @@ type Profile = Pick<
   | "visibility"
   | "profileImageAssetId"
   | "wallCoverAssetId"
+  | "liveActivityToasts"
 >;
 type ImageField = "profileImageAssetId" | "wallCoverAssetId";
-type TabKey = "appearance" | "profile" | "account";
-
-const tabGroups: SplitSettingsGroup<TabKey>[] = [
-  {
-    label: "Workspace",
-    items: [
-      { key: "appearance", label: "Appearance", icon: Palette },
-      { key: "profile", label: "Profile", icon: User },
-    ],
-  },
-  {
-    label: "General",
-    items: [{ key: "account", label: "Account", icon: Settings }],
-  },
-];
+type TabKey = "appearance" | "profile" | "bookmarks" | "account" | "help";
 
 const palettes = [
   {
@@ -96,6 +88,10 @@ export function SettingsDialog({
   palette,
   onTheme,
   onPalette,
+  onStartTour,
+  onOpenFeatures,
+  readerOnly = false,
+  initialTab = "appearance",
 }: {
   profile: Partial<Profile>;
   onClose: () => void;
@@ -104,6 +100,10 @@ export function SettingsDialog({
   palette?: string;
   onTheme?: (theme: string) => void;
   onPalette?: (palette: string) => void;
+  onStartTour?: () => void;
+  onOpenFeatures?: () => void;
+  readerOnly?: boolean;
+  initialTab?: TabKey;
 }) {
   const workspace = useWorkspaceAppearance();
   const activeTheme = theme ?? workspace.theme;
@@ -113,7 +113,30 @@ export function SettingsDialog({
   const applyPalette =
     onPalette ?? ((value: string) => setWorkspaceAppearance("palette", value));
 
-  const [activeTab, setActiveTab] = useState<TabKey>("appearance");
+  const tabGroups = useMemo<SplitSettingsGroup<TabKey>[]>(() => {
+    const workspaceItems: SplitSettingsGroup<TabKey>["items"] = [
+      { key: "appearance", label: "Appearance", icon: Palette },
+      ...(readerOnly && !profile.handle
+        ? []
+        : [{ key: "profile" as const, label: "Profile", icon: User }]),
+    ];
+    const generalItems: SplitSettingsGroup<TabKey>["items"] = [
+      { key: "account", label: "Account", icon: Settings },
+      ...(onStartTour || onOpenFeatures
+        ? [{ key: "help" as const, label: "Help", icon: HelpCircle }]
+        : []),
+    ];
+    return [
+      { label: "Workspace", items: workspaceItems },
+      {
+        label: "Library",
+        items: [{ key: "bookmarks", label: "Bookmarks", icon: Bookmark }],
+      },
+      { label: "General", items: generalItems },
+    ];
+  }, [readerOnly, profile.handle, onStartTour, onOpenFeatures]);
+
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [savedBio, setSavedBio] = useState(profile.bio ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
   const [editingBio, setEditingBio] = useState(false);
@@ -123,6 +146,9 @@ export function SettingsDialog({
   });
   const [images, setImages] = useState(savedImages);
   const [visibility, setVisibility] = useState(profile.visibility ?? "public");
+  const [liveToasts, setLiveToasts] = useState(
+    profile.liveActivityToasts ?? false,
+  );
   const [viewing, setViewing] = useState<{
     src: string;
     label: string;
@@ -896,6 +922,46 @@ export function SettingsDialog({
 
           <hr className={styles.sectionDivider} />
 
+          <div className={styles.visibilitySection}>
+            <div className={styles.row}>
+              <div className={styles.rowDesc}>
+                <span className={styles.fieldLabel}>Live activity toasts</span>
+                <small>
+                  While you write, show a brief toast when someone likes,
+                  comments on, or replies to your work. Nothing is saved or
+                  replayed.
+                </small>
+              </div>
+              <span className={styles.value}>
+                <span>{liveToasts ? "On" : "Off"}</span>
+                <button
+                  className={styles.toggle}
+                  type="button"
+                  role="switch"
+                  aria-label="Live activity toasts"
+                  aria-checked={liveToasts}
+                  disabled={busy}
+                  onClick={() => {
+                    const next = !liveToasts;
+                    void perform(async () => {
+                      const saved = await saveProfile("profile", "PATCH", {
+                        liveActivityToasts: next,
+                      });
+                      const value = saved.liveActivityToasts ?? next;
+                      setLiveToasts(value);
+                      window.dispatchEvent(
+                        new CustomEvent(LIVE_TOASTS_EVENT, { detail: value }),
+                      );
+                      onChange?.(saved);
+                    }, "The toast setting couldn’t be saved. Try again.");
+                  }}
+                />
+              </span>
+            </div>
+          </div>
+
+          <hr className={styles.sectionDivider} />
+
           <div className={styles.socialSection}>
             <span className={styles.fieldLabel}>Social login</span>
             <div className={styles.socialActions}>
@@ -950,6 +1016,82 @@ export function SettingsDialog({
           </div>
         </div>
       </div>
+
+      <div
+        role="tabpanel"
+        aria-labelledby={tabId("bookmarks")}
+        hidden={activeTab !== "bookmarks"}
+      >
+        <div className={styles.panelBody}>
+          <div className={styles.panelHeader}>
+            <h3>Bookmarks</h3>
+            <p>Articles you saved to read later.</p>
+          </div>
+          <hr className={styles.sectionDivider} />
+          {activeTab === "bookmarks" && <BookmarksTabPanel />}
+        </div>
+      </div>
+
+      {(onStartTour || onOpenFeatures) && (
+        <div
+          role="tabpanel"
+          aria-labelledby={tabId("help")}
+          hidden={activeTab !== "help"}
+        >
+          <div className={styles.panelBody}>
+            <div className={styles.panelHeader}>
+              <h3>Help</h3>
+              <p>Guided walkthroughs and platform capabilities.</p>
+            </div>
+            <hr className={styles.sectionDivider} />
+            <div className={styles.visibilitySection}>
+              {onStartTour && (
+                <div className={styles.row}>
+                  <div className={styles.rowDesc}>
+                    <span className={styles.fieldLabel}>Product tour</span>
+                    <small>
+                      Take a quick guided tour of the workspace controls.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.outlinedBtn}
+                    onClick={() => {
+                      onClose();
+                      onStartTour();
+                    }}
+                  >
+                    <Compass size={15} aria-hidden="true" />
+                    <span>Product tour</span>
+                  </button>
+                </div>
+              )}
+              {onOpenFeatures && (
+                <div className={styles.row}>
+                  <div className={styles.rowDesc}>
+                    <span className={styles.fieldLabel}>Features</span>
+                    <small>
+                      Explore writing, publishing, and reader engagement
+                      highlights.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.outlinedBtn}
+                    onClick={() => {
+                      onClose();
+                      onOpenFeatures();
+                    }}
+                  >
+                    <LayoutGrid size={15} aria-hidden="true" />
+                    <span>Features</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {(error || notice) && (
         <div className={styles.feedback}>

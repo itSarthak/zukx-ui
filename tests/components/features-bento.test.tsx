@@ -59,8 +59,9 @@ it("ships all Bento feature images in public/images/bento", () => {
 it("opens the Bento Features modal from Dashboard Help and switches isolated Write, Preview, and Skip flow states", async () => {
   render(<PostsDashboard posts={[]} handle="mira" />);
 
-  fireEvent.click(screen.getByRole("button", { name: "Help" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Features" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Help" }));
+  fireEvent.click(screen.getByRole("button", { name: "Features" }));
 
   const dialog = screen.getByRole("dialog", { name: "ZUKX Features" });
   expect(
