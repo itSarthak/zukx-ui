@@ -1,0 +1,237 @@
+.control {
+  position: relative;
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem 0.35rem 0.45rem;
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-pill);
+  cursor: pointer;
+  user-select: none;
+}
+button.control {
+  font-family: inherit;
+}
+.control[data-compact] {
+  min-height: 28px;
+  padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+  font-size: 0.75rem;
+}
+.control:hover {
+  color: var(--zukx-color-heart);
+  background: var(--zukx-color-heart-soft);
+  border-color: color-mix(
+    in srgb,
+    var(--zukx-color-heart) 45%,
+    var(--zukx-color-border)
+  );
+}
+.control input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.control:has(input:focus-visible) {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+.control:has(input:checked),
+.control[data-filled] {
+  color: var(--zukx-color-heart);
+  background: var(--zukx-color-heart-soft);
+  border-color: color-mix(
+    in srgb,
+    var(--zukx-color-heart) 55%,
+    var(--zukx-color-border)
+  );
+  box-shadow: 0 4px 14px
+    color-mix(in srgb, var(--zukx-color-heart) 26%, transparent);
+}
+.iconWrap {
+  position: relative;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+}
+.heart {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: transparent;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.control:has(input:checked) .heart,
+.control[data-filled] .heart {
+  fill: var(--zukx-color-heart);
+  stroke: var(--zukx-color-heart);
+}
+.iconWrap::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--zukx-color-heart);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sparks i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  background: var(--zukx-color-heart);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+}
+.sparks i:nth-child(2),
+.sparks i:nth-child(5) {
+  background: var(--zukx-color-spark-orange);
+}
+.sparks i:nth-child(3),
+.sparks i:nth-child(6) {
+  background: var(--zukx-color-spark-amber);
+}
+.count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .control {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+  .heart {
+    transition:
+      fill 180ms ease,
+      stroke 180ms ease;
+  }
+  .control[data-burst="true"] .heart {
+    animation: heart-pop 460ms cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+  }
+  .control[data-burst="true"] .iconWrap::after {
+    animation: heart-ring 480ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(1) {
+    animation: spark-1 520ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(2) {
+    animation: spark-2 520ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(3) {
+    animation: spark-3 520ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(4) {
+    animation: spark-4 520ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(5) {
+    animation: spark-5 520ms ease-out forwards;
+  }
+  .control[data-burst="true"] .sparks i:nth-child(6) {
+    animation: spark-6 520ms ease-out forwards;
+  }
+  @keyframes heart-pop {
+    0% {
+      transform: scale(0.55);
+    }
+    45% {
+      transform: scale(1.32);
+    }
+    75% {
+      transform: scale(0.94);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes heart-ring {
+    0% {
+      opacity: 0.9;
+      transform: scale(0.35);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.65);
+    }
+  }
+  @keyframes spark-1 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -22px) scale(0.2);
+    }
+  }
+  @keyframes spark-2 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(15px, -16px) scale(0.2);
+    }
+  }
+  @keyframes spark-3 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(17px, 8px) scale(0.2);
+    }
+  }
+  @keyframes spark-4 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, 17px) scale(0.2);
+    }
+  }
+  @keyframes spark-5 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-21px, 8px) scale(0.2);
+    }
+  }
+  @keyframes spark-6 {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-19px, -16px) scale(0.2);
+    }
+  }
+}
