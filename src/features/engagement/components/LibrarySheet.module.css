@@ -1,0 +1,102 @@
+.scrim {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  padding: var(--zukx-space-6) var(--zukx-space-3);
+  background: var(
+    --zukx-color-scrim,
+    color-mix(in srgb, var(--zukx-color-foreground) 28%, transparent)
+  );
+  place-items: start center;
+  overflow-y: auto;
+}
+.sheet,
+.view {
+  background-color: var(--zukx-color-surface);
+  background-image: radial-gradient(
+    circle,
+    var(--zukx-color-border) var(--zukx-size-pattern-dot),
+    transparent var(--zukx-size-pattern-dot-fade)
+  );
+  background-size: var(--zukx-size-pattern-spacing-regular)
+    var(--zukx-size-pattern-spacing-regular);
+}
+.sheet {
+  width: min(640px, 100%);
+  margin-top: var(--zukx-space-8, 48px);
+  overflow: hidden;
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-content-card);
+  box-shadow: var(--zukx-shadow-overlay);
+}
+.view {
+  min-height: calc(100dvh - 64px);
+  width: 100%;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--zukx-space-3);
+  padding: var(--zukx-space-3) var(--zukx-space-4);
+  background: var(--zukx-color-surface);
+  border-bottom: var(--zukx-border-width) solid var(--zukx-color-border);
+}
+.title {
+  margin: 0;
+  flex: 1;
+  color: var(--zukx-color-foreground);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.title:focus {
+  outline: none;
+}
+.back,
+.close {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: var(--zukx-space-2);
+  padding-inline: var(--zukx-space-2);
+  color: var(--zukx-color-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: var(--zukx-radius-pill);
+  cursor: pointer;
+}
+/* Icon-only on phones: a square touch target, the label lives in aria-label. */
+.back {
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding-inline: 0;
+}
+.back:hover,
+.close:hover {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.back:focus-visible,
+.close:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+.sheet > :not(.header),
+.view > :not(.header) {
+  background: var(--zukx-color-surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-in 160ms ease-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
