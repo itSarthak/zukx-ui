@@ -43,3 +43,32 @@ The test compares the SVG path data, stroke widths, and opacity with output
 captured from the prototype at fixed timestamps across the loop and a
 reduced-motion toggle. Browser smoothness is checked during visual acceptance.
 [Regression test](tests/components/onboarding-background.test.tsx)
+
+## Reader engagement
+
+Signed-in readers can like, comment, save, and read their inbox on published
+articles. Guests see the same article and get a Google sign-in prompt when they
+try to act. The browser only talks to this app's `/api/...` routes. Those routes
+check the session and origin, sign the call to Quarkus, and never forward an
+account id from the request.
+
+| Browser route                                     | Purpose                                                     |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `/api/posts/{postId}/engagement`, `/like`         | Counts and the like toggle                                  |
+| `/api/posts/{postId}/comments[...]`               | Comments, replies, delete, comment likes, deep-link context |
+| `/api/me/bookmarks`, `/api/me/bookmarks/{postId}` | Saved list and save or remove                               |
+| `/api/me/notifications[...]`                      | Inbox, unread count, read and read-all                      |
+| `/api/me/notifications/realtime-token`            | Short-lived token for the private live-inbox channel        |
+
+Names to set in `.env.local` (values stay out of the repo; see `.env.example`):
+`ZUKX_SUPABASE_JWT_SECRET` (server only), `NEXT_PUBLIC_SUPABASE_URL`, and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the publishable key only). Without the
+Supabase names the bell still works and refreshes when the tab regains focus.
+
+Emoji names for the comment picker are served from `public/emoji/en.json`, so
+the picker makes no third-party requests.
+
+Run the engagement tests with `npm test -- tests/contract tests/components tests/unit tests/design`.
+The design tests check that engagement styles use only `--zukx-*` tokens, that
+all motion sits inside `prefers-reduced-motion: no-preference`, and that text
+contrast holds in every palette and mode.
