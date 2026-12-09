@@ -1,0 +1,319 @@
+.bellRoot {
+  position: relative;
+  display: inline-flex;
+}
+.bell {
+  position: relative;
+  display: inline-grid;
+  width: var(--zukx-size-dashboard-action-height, 36px);
+  height: var(--zukx-size-dashboard-action-height, 36px);
+  place-items: center;
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-control, 6px);
+  cursor: pointer;
+}
+.bell:hover,
+.bell[aria-expanded="true"] {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.bell:focus-visible,
+.tab:focus-visible,
+.markAll:focus-visible,
+.link:focus-visible,
+.item:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+.bellIcon {
+  display: inline-grid;
+  transform-origin: 50% 0;
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 15px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  color: var(--zukx-color-on-notification);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--zukx-color-notification);
+  border: 1.5px solid var(--zukx-color-surface);
+  border-radius: var(--zukx-radius-pill);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bellIcon[data-ring] {
+    animation: bell-ring 700ms var(--zukx-ease-standard, ease-out);
+  }
+}
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(14deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+.popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(380px, calc(100vw - 24px));
+  overflow: hidden;
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-content-card);
+  box-shadow: var(--zukx-shadow-overlay);
+}
+.panel {
+  display: flex;
+  max-height: min(520px, 70vh);
+  flex-direction: column;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--zukx-space-1);
+  padding: var(--zukx-space-2) var(--zukx-space-3);
+  border-bottom: var(--zukx-border-width) solid var(--zukx-color-border);
+}
+.tab {
+  padding: var(--zukx-space-1) var(--zukx-space-3);
+  color: var(--zukx-color-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: var(--zukx-radius-pill);
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-selected);
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.markAll,
+.link {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--zukx-color-primary);
+  background: none;
+  border: 0;
+  border-radius: var(--zukx-radius-control, 6px);
+  cursor: pointer;
+}
+.markAll {
+  margin-inline-start: auto;
+  padding: var(--zukx-space-1) var(--zukx-space-2);
+}
+.markAll:disabled,
+.link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.alert {
+  margin: 0;
+  padding: var(--zukx-space-2) var(--zukx-space-3);
+  color: var(--zukx-color-error);
+  font-size: 0.8125rem;
+  background: var(--zukx-color-error-soft);
+}
+.list {
+  overflow-y: auto;
+}
+/* A hairline scrollbar. Chrome, Edge and Safari take the pseudo-elements; Firefox has no width
+   control beyond "thin", and Chrome ignores the pseudo-elements once scrollbar-width is set, so
+   the standard properties are applied to Firefox only. */
+.list::-webkit-scrollbar {
+  width: 4px;
+}
+.list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.list::-webkit-scrollbar-thumb {
+  background: var(--zukx-color-border);
+  border-radius: var(--zukx-radius-pill);
+}
+.list::-webkit-scrollbar-thumb:hover {
+  background: var(--zukx-color-muted);
+}
+@supports (-moz-appearance: none) {
+  .list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--zukx-color-border) transparent;
+  }
+}
+.more {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row + .row {
+  border-top: var(--zukx-border-width) solid var(--zukx-color-border);
+}
+.item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--zukx-space-3);
+  padding: var(--zukx-space-3);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.item:hover {
+  background: var(--zukx-color-selected);
+}
+.item:disabled {
+  cursor: progress;
+}
+.item:disabled:hover {
+  background: none;
+}
+.row[data-opening] .item {
+  background: var(--zukx-color-selected);
+}
+.opening {
+  flex: none;
+  align-self: center;
+  color: var(--zukx-color-muted);
+}
+.skeletonItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zukx-space-3);
+  padding: var(--zukx-space-3);
+}
+.skeletonItem > :first-child {
+  flex: none;
+}
+.avatarWrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.action {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: 50%;
+}
+.item:hover .action {
+  background: var(--zukx-color-selected);
+}
+.avatar {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  box-sizing: border-box;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border: var(--zukx-border-width) solid;
+  border-radius: 50%;
+}
+.body {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+/* The headline wraps in full: a long article title is never cut off with an ellipsis. */
+.summary {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.summary strong {
+  font-weight: 600;
+}
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--zukx-color-muted);
+  font-size: 0.8125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.time {
+  color: var(--zukx-color-muted);
+  font-size: 0.75rem;
+}
+.dot {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  background: var(--zukx-color-primary);
+  border-radius: 50%;
+}
+.empty {
+  margin: 0;
+  padding: var(--zukx-space-6) var(--zukx-space-4);
+  color: var(--zukx-color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.fullInbox {
+  width: 100%;
+  padding: var(--zukx-space-2) var(--zukx-space-3);
+  color: var(--zukx-color-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-top: var(--zukx-border-width) solid var(--zukx-color-border);
+  cursor: pointer;
+}
+.fullInbox:hover {
+  background: var(--zukx-color-selected);
+}
+.fullInbox:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: calc(var(--zukx-focus-offset) * -1);
+}
