@@ -106,11 +106,17 @@ it("plays publish and delete sound effects on article publish/promote and blog/b
     tags: [],
   };
 
-  const fetchMock = vi
+  const seq = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ slug: "post-title" }))
     .mockResolvedValueOnce(Response.json(snapshot))
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    if (String(input).includes("/api/me/notifications")) {
+      return Promise.resolve(Response.json({ unread: 0 }));
+    }
+    return seq();
+  });
   vi.stubGlobal("fetch", fetchMock);
 
   const saver = {

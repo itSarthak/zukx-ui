@@ -1,0 +1,96 @@
+.root {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: var(--zukx-color-surface);
+  border-bottom: 1px solid var(--zukx-color-border);
+}
+.bar {
+  display: flex;
+  width: min(
+    calc(100% - 2 * var(--zukx-space-6)),
+    var(--zukx-size-author-bar-width)
+  );
+  min-height: var(--zukx-size-author-bar-height);
+  margin-inline: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zukx-space-3);
+}
+.identity {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--zukx-space-3);
+  color: var(--zukx-color-muted);
+  font-size: 0.875rem;
+}
+.brand {
+  display: inline-grid;
+  width: 36px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--zukx-radius-control, 6px);
+}
+.brand img {
+  filter: var(--zukx-filter-brand-mark);
+}
+.divider {
+  width: 1px;
+  height: 22px;
+  flex: none;
+  background: var(--zukx-color-border);
+}
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--zukx-space-2);
+  margin-inline-start: auto;
+}
+/* Wraps the bell so it sits in the row like its siblings, whatever size it is given. */
+.slot {
+  display: inline-flex;
+}
+/* Theme and Settings share one square; the bell matches it through the same token, which
+   grows to the 44px touch target on phones. */
+.iconButton {
+  display: inline-grid;
+  width: var(--zukx-size-dashboard-action-height, 36px);
+  height: var(--zukx-size-dashboard-action-height, 36px);
+  flex: none;
+  place-items: center;
+  padding: 0;
+  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-surface);
+  border: var(--zukx-border-width) solid var(--zukx-color-border);
+  border-radius: var(--zukx-radius-control, 6px);
+  cursor: pointer;
+}
+.iconButton:hover {
+  background: var(--zukx-color-selected);
+}
+.iconButton:focus-visible,
+.brand:focus-visible {
+  outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
+  outline-offset: var(--zukx-focus-offset);
+}
+@media (max-width: var(--zukx-breakpoint-reader-mobile)) {
+  .bar {
+    width: calc(100% - 24px);
+    gap: var(--zukx-space-2);
+  }
+}
+@media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
+  .brand {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media print {
+  .root {
+    display: none;
+  }
+}

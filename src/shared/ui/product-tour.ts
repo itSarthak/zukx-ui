@@ -169,7 +169,7 @@ export const dashboardTourSteps: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="dashboard-settings"]',
+    element: '[data-tour="header-settings"]',
     popover: {
       title: "Workspace & profile settings",
       description:
@@ -179,11 +179,11 @@ export const dashboardTourSteps: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="dashboard-help"]',
+    element: '[data-tour="header-notifications"]',
     popover: {
-      title: "Replay this tour anytime",
+      title: "Notifications & reader inbox",
       description:
-        "Open Help whenever you want to revisit this guided tour from your dashboard.",
+        "Check comments and replies on your work, or open Settings anytime to manage bookmarks and replay this tour.",
       side: "bottom",
       align: "end",
     },

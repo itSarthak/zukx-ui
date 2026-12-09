@@ -303,17 +303,22 @@ it("shows a delayed hover popup with featured card details, stays open when cros
 });
 
 it("confirms featured slot replacement when all three slots are full and updates the winning position", async () => {
-  const fetchMock = vi.fn().mockResolvedValue(
-    Response.json({
-      id: samplePosts[3].id,
-      featuredPosition: 2,
-      revision: 3,
-      affected: [
-        { id: samplePosts[1].id, featuredPosition: null, revision: 4 },
-        { id: samplePosts[3].id, featuredPosition: 2, revision: 3 },
-      ],
-    }),
-  );
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    if (String(input).includes("/api/me/notifications")) {
+      return Promise.resolve(Response.json({ unread: 0 }));
+    }
+    return Promise.resolve(
+      Response.json({
+        id: samplePosts[3].id,
+        featuredPosition: 2,
+        revision: 3,
+        affected: [
+          { id: samplePosts[1].id, featuredPosition: null, revision: 4 },
+          { id: samplePosts[3].id, featuredPosition: 2, revision: 3 },
+        ],
+      }),
+    );
+  });
   vi.stubGlobal("fetch", fetchMock);
 
   render(<PostsDashboard posts={samplePosts} handle="fixture" />);
@@ -368,10 +373,16 @@ it("confirms featured slot replacement when all three slots are full and updates
 
 it("handles delete cancellation, failure, focus restoration, slide animation, and reduced motion", async () => {
   vi.useFakeTimers();
-  const fetchMock = vi
+  const deleteMock = vi
     .fn()
     .mockResolvedValueOnce(new Response("err", { status: 500 }))
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    if (String(input).includes("/api/me/notifications")) {
+      return Promise.resolve(Response.json({ unread: 0 }));
+    }
+    return deleteMock();
+  });
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal(
     "matchMedia",
@@ -450,7 +461,7 @@ it("handles delete cancellation, failure, focus restoration, slide animation, an
       removeEventListener: vi.fn(),
     })),
   );
-  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  deleteMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
   rerender(
     <PostsDashboard
       key="reduced"
@@ -507,7 +518,12 @@ it("opens archived posts in read-only Canvas and allows restoring to draft", asy
 });
 
 it("opens the floating + speed-dial menu with all 4 actions and creates a blog", async () => {
-  const send = vi.fn().mockResolvedValue(Response.json(postFixture));
+  const send = vi.fn((input: RequestInfo | URL) => {
+    if (String(input).includes("/api/me/notifications")) {
+      return Promise.resolve(Response.json({ unread: 0 }));
+    }
+    return Promise.resolve(Response.json(postFixture));
+  });
   vi.stubGlobal("fetch", send);
   const open = vi.fn();
   render(<PostsDashboard posts={samplePosts} handle="fixture" onOpen={open} />);
@@ -535,4 +551,86 @@ it("opens the floating + speed-dial menu with all 4 actions and creates a blog",
   await waitFor(() =>
     expect(open).toHaveBeenCalledWith("/posts/" + postFixture.id),
   );
+});
+
+function stubInbox(phone: boolean) {
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("max-width")
+        ? phone
+        : query.includes("hover: hover")
+          ? !phone
+          : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/me/notifications/unread-count")
+        return Promise.resolve(Response.json({ unread: 1 }));
+      if (url.pathname === "/api/me/notifications")
+        return Promise.resolve(
+          Response.json({
+            items: [],
+            nextCursor: null,
+            counts: { unread: 0, all: 0 },
+            markAllThrough: "b.s",
+          }),
+        );
+      return Promise.resolve(Response.json({}));
+    }),
+  );
+}
+
+it("opens the inbox in place of the posts when a phone taps the bell", async () => {
+  stubInbox(true);
+  render(<PostsDashboard posts={samplePosts} handle="fixture" />);
+  const posts = screen.getByRole("list", { name: "Your posts" });
+  expect(posts).toBeVisible();
+
+  fireEvent.click(await screen.findByRole("button", { name: /Notifications/ }));
+
+  const inbox = await screen.findByRole("region", { name: "Inbox" });
+  expect(inbox).toBeInTheDocument();
+  expect(posts.closest("[data-reader-article]")).toHaveAttribute("hidden");
+
+  fireEvent.click(screen.getByRole("button", { name: "Back to article" }));
+  await waitFor(() =>
+    expect(posts.closest("[data-reader-article]")).not.toHaveAttribute(
+      "hidden",
+    ),
+  );
+});
+
+it("opens the full inbox from the bell popover on a laptop", async () => {
+  stubInbox(false);
+  render(<PostsDashboard posts={samplePosts} handle="fixture" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: /Notifications/ }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Open full inbox" }),
+  );
+
+  expect(await screen.findByRole("dialog", { name: "Inbox" })).toBeVisible();
+});
+
+it("has no theme toggle: notifications come before settings", async () => {
+  stubInbox(false);
+  render(<PostsDashboard posts={samplePosts} handle="fixture" />);
+  const actions = within(
+    screen.getByRole("navigation", { name: "Workspace actions" }),
+  );
+  expect(actions.queryByRole("button", { name: /theme/i })).toBeNull();
+  const names = actions
+    .getAllByRole("button")
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  const bell = names.findIndex((name) => /^Notifications/.test(name ?? ""));
+  expect(bell).toBeGreaterThanOrEqual(0);
+  expect(bell).toBeLessThan(names.indexOf("Settings"));
 });

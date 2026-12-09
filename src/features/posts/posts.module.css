@@ -4,50 +4,15 @@
   background: var(--zukx-color-background);
   color-scheme: var(--zukx-color-scheme);
 }
-.chrome {
-  position: sticky;
-  z-index: 5;
-  top: 0;
-  box-shadow: 0 1px var(--zukx-color-border);
-  background: var(--zukx-color-surface);
-}
-.bar,
-.identity,
-.actions,
 .heading {
   display: flex;
   align-items: center;
   gap: var(--zukx-space-3);
 }
-.bar {
-  width: min(
-    calc(100% - 2 * var(--zukx-space-6)),
-    var(--zukx-size-author-bar-width)
-  );
-  margin-inline: auto;
-  justify-content: space-between;
-  min-height: var(--zukx-size-author-bar-height);
-}
-.identity img {
-  filter: var(--zukx-filter-brand-mark);
-}
-.identity,
 .heading span {
   color: var(--zukx-color-muted);
   font-size: 0.875rem;
 }
-.divider {
-  height: 22px;
-  width: 1px;
-  background: var(--zukx-color-border);
-}
-.actions {
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: var(--zukx-space-2);
-}
-.actions > button,
-.helpContainer > button.settingsButton,
 .primary {
   display: inline-flex;
   align-items: center;
@@ -55,31 +20,18 @@
   gap: var(--zukx-space-2);
   min-height: var(--zukx-size-dashboard-action-height);
   padding-inline: var(--zukx-space-3);
-  border: 1px solid var(--zukx-color-border);
+  border: 1px solid transparent;
   border-radius: var(--zukx-radius-control);
-  background: var(--zukx-color-surface);
-  color: var(--zukx-color-foreground);
+  background: var(--zukx-color-primary);
+  color: var(--zukx-color-on-primary);
   font-size: 0.875rem;
   font-weight: 650;
   cursor: pointer;
 }
-.primary {
-  border-color: transparent;
-  background: var(--zukx-color-primary);
-  color: var(--zukx-color-on-primary);
-}
-.actions > button:not(.primary):hover,
-.helpContainer > button.settingsButton:hover,
-.helpContainer > button.settingsButton[aria-expanded="true"] {
-  background: var(--zukx-color-selected);
-}
-.actions > button.settingsButton,
-.helpContainer > button.settingsButton {
-  width: var(--zukx-size-dashboard-action-height);
-  min-width: var(--zukx-size-dashboard-action-height);
-  height: var(--zukx-size-dashboard-action-height);
-  padding: 0;
-  margin: 0;
+/* The dashboard's own contribution to the shared header; phones use the floating menu. */
+.createActions {
+  display: flex;
+  align-items: center;
 }
 .helpContainer {
   position: relative;
@@ -603,40 +555,11 @@
 .wallMoreButton:hover {
   background: var(--zukx-color-selected);
 }
-@media (max-width: var(--zukx-breakpoint-dashboard-mobile)) {
-  .bar {
-    width: calc(100% - 2 * var(--zukx-space-3));
-    padding-block: var(--zukx-space-2);
-  }
-}
-@media (max-width: var(--zukx-breakpoint-dashboard-narrow)) {
-  .bar {
-    flex-wrap: wrap;
-  }
-  .actions {
-    justify-content: start;
-  }
-}
 
 .surface {
   font:
     1rem / normal system-ui,
     sans-serif;
-}
-.identity {
-  gap: 8px;
-  min-width: 0;
-}
-.identity a {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 34px;
-  flex: none;
-}
-.identity span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .handleButton {
   display: inline-flex;
@@ -664,9 +587,6 @@
 .handleButton:focus-visible {
   outline: 2px solid var(--zukx-color-focus);
   outline-offset: 2px;
-}
-.divider {
-  height: 16px;
 }
 .heading {
   align-items: baseline;
@@ -696,22 +616,6 @@
   margin: 8px 0 24px;
 }
 @media (max-width: var(--zukx-breakpoint-dashboard-mobile)) {
-  .bar {
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 8px;
-    padding-block: 4px 8px;
-  }
-  .identity {
-    flex: 1;
-    min-width: 0;
-  }
-  .actions {
-    flex: none;
-    margin-inline-start: auto;
-    width: auto;
-    gap: 6px;
-  }
   .helpMenu {
     inset-inline-start: auto;
     inset-inline-end: 0;
@@ -719,18 +623,6 @@
   .splitContainer {
     display: none;
   }
-  .settingsButton {
-    flex: 0 0 auto;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .actions .settingsButton svg {
-    width: 18px;
-    height: 18px;
-  }
-  .actions > button,
   .splitPrimary,
   .splitTrigger {
     min-height: 44px;
@@ -748,10 +640,6 @@
   }
 }
 @media (max-width: var(--zukx-breakpoint-dashboard-narrow)) {
-  .actions {
-    width: auto;
-    gap: 6px;
-  }
   .splitContainer {
     flex: 1;
   }
@@ -764,26 +652,6 @@
     padding-inline: 8px;
     font-size: 0.8125rem;
   }
-  .actions > button {
-    gap: 5px;
-    padding-inline: 6px;
-    font-size: 0.8125rem;
-  }
-  .settingsButton {
-    flex: 0 0 auto;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .actions svg {
-    width: 13px;
-    height: 13px;
-  }
-  .actions .settingsButton svg {
-    width: 18px;
-    height: 18px;
-  }
 }
 
 .main {
@@ -795,12 +663,6 @@
   height: 40px;
   padding: 10px;
   border-radius: 9px;
-}
-@media (max-width: var(--zukx-breakpoint-canvas-mobile)) {
-  .identity a {
-    width: 44px;
-    height: 44px;
-  }
 }
 
 @media (max-width: var(--zukx-breakpoint-canvas-mobile)), (hover: none) {

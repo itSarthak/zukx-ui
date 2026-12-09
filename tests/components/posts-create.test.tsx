@@ -7,7 +7,12 @@ import { postFixture } from "../fixtures/author-publishing";
 afterEach(() => vi.unstubAllGlobals());
 
 it("opens the ID confirmed by the blank-draft creation endpoint", async () => {
-  const send = vi.fn().mockResolvedValue(Response.json(postFixture));
+  const send = vi.fn((input: RequestInfo | URL) => {
+    if (String(input).includes("/api/me/notifications")) {
+      return Promise.resolve(Response.json({ unread: 0 }));
+    }
+    return Promise.resolve(Response.json(postFixture));
+  });
   vi.stubGlobal("fetch", send);
   const open = vi.fn();
   render(<PostsDashboard posts={[]} handle="fixture" onOpen={open} />);
