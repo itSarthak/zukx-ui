@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ReaderShell } from "./ReaderShell";
 import { PublishedDate, WallPostList } from "./WallPostList";
+import { excerpt } from "./excerpt";
 import { articlePath, imagePath, wallPath } from "./reader-links";
 import { resolveAppOrigin } from "./social-metadata";
 import type { Card, Tag, Wall } from "./reader-types";
@@ -69,7 +70,7 @@ function Feature({
             )}
           </div>
           <h3>{post.title}</h3>
-          <p>{post.description}</p>
+          <p className={styles.clamp}>{excerpt(post.description)}</p>
         </div>
       </a>
     </article>

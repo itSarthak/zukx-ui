@@ -1,3 +1,4 @@
+import { excerpt } from "./excerpt";
 import { articlePath } from "./reader-links";
 import type { Card } from "./reader-types";
 import styles from "./reader.module.css";
@@ -40,11 +41,11 @@ export function WallPostList({
                   id={"excerpt-" + post.slug}
                   role="tooltip"
                 >
-                  {post.summary}
+                  {excerpt(post.summary)}
                 </span>
               )}
             </div>
-            <p>{post.description}</p>
+            <p className={styles.clamp}>{excerpt(post.description)}</p>
           </div>
           <PublishedDate value={post.firstPublishedAt} />
         </li>

@@ -171,6 +171,14 @@
   color: var(--zukx-color-muted);
   line-height: 1.55;
 }
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .publicationMeta {
   display: flex;
   align-items: baseline;

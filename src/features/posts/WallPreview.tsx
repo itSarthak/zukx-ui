@@ -6,6 +6,7 @@ import { Spinner } from "@/shared/ui/loading/LoadingPrimitives";
 import { fetchWithRetryToast } from "@/shared/ui/loading/retry-action";
 import { WallSkeleton } from "@/shared/ui/loading/PageSkeletons";
 import { PublicationModal } from "@/features/publishing/PublicationModal";
+import { excerpt } from "@/features/reader/excerpt";
 import { imagePath } from "@/features/reader/reader-links";
 import { PublishedDate } from "@/features/reader/WallPostList";
 import type { Card, Wall } from "@/features/reader/reader-types";
@@ -50,7 +51,9 @@ function PreviewFeatureCard({ post }: { post: Card }) {
           </div>
         )}
         <h3>{post.title}</h3>
-        {post.description && <p>{post.description}</p>}
+        {post.description && (
+          <p className={readerStyles.clamp}>{excerpt(post.description)}</p>
+        )}
       </div>
     </>
   );
@@ -204,7 +207,11 @@ export function WallPreviewBody() {
                             </span>
                           )}
                         </div>
-                        {post.description && <p>{post.description}</p>}
+                        {post.description && (
+                          <p className={readerStyles.clamp}>
+                            {excerpt(post.description)}
+                          </p>
+                        )}
                       </div>
                       {hasValidDate(post.firstPublishedAt) && (
                         <PublishedDate value={post.firstPublishedAt} />
