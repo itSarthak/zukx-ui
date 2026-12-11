@@ -17,6 +17,8 @@ import styles from "./comments.module.css";
 const ROOT = "@roots";
 const PAGE = 25;
 const ARRIVAL_MS = 2000;
+/** From this depth the thread stops indenting on phones, so each reply names its parent. */
+const FLAT_DEPTH = 3;
 
 type Status = "idle" | "loading" | "ready" | "error";
 type Branch = {
@@ -356,6 +358,13 @@ export function CommentSection({ postId }: { postId: string }) {
     if (!branch) return null;
     const fresh = (branch.fresh ?? []).filter((id) => branch.ids.includes(id));
     const ids = [...fresh, ...branch.ids.filter((id) => !fresh.includes(id))];
+    const target = parent ? tree.items[parent] : undefined;
+    const replyingTo =
+      depth >= FLAT_DEPTH && target
+        ? target.removed
+          ? "a deleted comment"
+          : target.author.displayName
+        : undefined;
     return (
       <>
         {branch.partial && (
@@ -375,6 +384,7 @@ export function CommentSection({ postId }: { postId: string }) {
               postId={postId}
               comment={comment}
               depth={depth}
+              replyingTo={replyingTo}
               expanded={!!tree.expanded[id]}
               repliesStatus={tree.branches[id]?.status ?? "idle"}
               replying={replying === id}

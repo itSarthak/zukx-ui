@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   EngagementApiError,
   engagementApi,
@@ -39,12 +39,15 @@ function failureMessage(error: unknown): string {
 export function CommentComposer({
   postId,
   parentId,
+  replyingTo,
   onPosted,
   onCancel,
   autoFocus = false,
 }: {
   postId: string;
   parentId?: string;
+  /** The comment being answered; shown when the reply box is docked on phones. */
+  replyingTo?: { name: string; body: string };
   onPosted: (comment: CommentItem) => void;
   onCancel?: () => void;
   autoFocus?: boolean;
@@ -55,9 +58,31 @@ export function CommentComposer({
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const attempt = useRef<{ id: string; body: string } | null>(null);
   const reply = parentId !== undefined;
   const length = countCodePoints(text);
+
+  // The docked reply box sits at the bottom of the screen; lift it above the on-screen
+  // keyboard on browsers that overlay it instead of resizing the page (iOS Safari).
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!reply || !viewport) return;
+    const sync = () => {
+      const offset = window.innerHeight - viewport.height - viewport.offsetTop;
+      form.current?.style.setProperty(
+        "--keyboard-offset",
+        `${Math.max(0, Math.round(offset))}px`,
+      );
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, [reply]);
 
   function insert(emoji: string) {
     const element = area.current;
@@ -111,6 +136,7 @@ export function CommentComposer({
 
   return (
     <form
+      ref={form}
       className={styles.composer}
       data-reply={reply || undefined}
       onSubmit={(event) => {
@@ -118,6 +144,14 @@ export function CommentComposer({
         void submit();
       }}
     >
+      {replyingTo && (
+        <div className={styles.context}>
+          <span>
+            Replying to <strong>{replyingTo.name}</strong>
+          </span>
+          <span className={styles.quote}>{replyingTo.body}</span>
+        </div>
+      )}
       <textarea
         ref={area}
         className={styles.textarea}

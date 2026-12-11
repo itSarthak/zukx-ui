@@ -17,6 +17,8 @@ export type NodeProps = {
   comment: CommentItem;
   /** 0 for a top-level comment; deeper threads stop indenting further (see comments.module.css). */
   depth?: number;
+  /** Name of the parent's author, shown where indentation no longer shows who is answered. */
+  replyingTo?: string;
   expanded: boolean;
   repliesStatus: "idle" | "loading" | "ready" | "error";
   replying: boolean;
@@ -153,6 +155,11 @@ export function CommentNode(props: NodeProps) {
                   {relativeTime(comment.createdAt)}
                 </time>
               </header>
+              {props.replyingTo && (
+                <p className={styles.replyingTo}>
+                  Replying to {props.replyingTo}
+                </p>
+              )}
               <p className={styles.body}>{comment.body}</p>
             </>
           )}
@@ -229,6 +236,10 @@ export function CommentNode(props: NodeProps) {
             <CommentComposer
               postId={postId}
               parentId={comment.id}
+              replyingTo={{
+                name: comment.author.displayName,
+                body: comment.body ?? "",
+              }}
               autoFocus
               onPosted={props.onReplyPosted}
               onCancel={props.onCancelReply}
