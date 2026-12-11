@@ -25,6 +25,7 @@
 :where(:root, [data-zukx-surface="workspace"]) {
   --zukx-color-scheme: light;
   --zukx-filter-brand-mark: none;
+  --zukx-color-backdrop-tint: #101a17;
   --zukx-color-background: #f2f5f3;
   --zukx-color-surface: #fff;
   --zukx-color-subtle: #f8faf9;
@@ -74,6 +75,7 @@
 
 :where(:root, [data-zukx-surface="workspace"]):is([data-palette="mono"], :not([data-palette])) {
   --zukx-filter-brand-mark: grayscale(1);
+  --zukx-color-backdrop-tint: #141414;
   --zukx-color-background: #f2f2f2;
   --zukx-color-surface: #fff;
   --zukx-color-subtle: #f8f8f8;
@@ -107,6 +109,7 @@
 
 :where(:root, [data-zukx-surface="workspace"])[data-palette="blue"] {
   --zukx-filter-brand-mark: hue-rotate(65deg);
+  --zukx-color-backdrop-tint: #111925;
   --zukx-color-background: #edf3fb;
   --zukx-color-surface: #fff;
   --zukx-color-subtle: #f6f9fe;
@@ -142,6 +145,7 @@
 :is([data-zukx-surface="author-onboarding"], [data-zukx-surface="sample-onboarding"]) {
   --zukx-color-scheme: light;
   --zukx-filter-brand-mark: brightness(0);
+  --zukx-color-backdrop-tint: #141414;
   --zukx-color-background: #f2f2f2;
   --zukx-color-foreground: #171717;
   --zukx-color-muted: #484848;
@@ -186,6 +190,16 @@
   --zukx-shadow-canvas-header: 0 1px var(--zukx-color-border);
   --zukx-shadow-dashboard-sheet: 0 4px 16px color-mix(in srgb, var(--zukx-color-foreground) 4%, transparent);
   --zukx-shadow-reader-card-hover: 0 8px 24px color-mix(in srgb, var(--zukx-color-foreground) 7%, transparent);
+}
+
+/* Dimming behind modals follows the palette of the surface that opens them. */
+:where(:root, [data-zukx-surface]) {
+  --zukx-color-backdrop: color-mix(in srgb, var(--zukx-color-backdrop-tint) 66%, transparent);
+  --zukx-color-backdrop-soft: color-mix(in srgb, var(--zukx-color-backdrop-tint) 28%, transparent);
+}
+
+:where(:root, [data-zukx-surface])[data-theme="dark"] {
+  --zukx-color-backdrop-soft: #0009;
 }
 
 /* Reader engagement: likes, bookmarks, commenter avatars, tinted shadows.
@@ -265,7 +279,6 @@
   /* Fixed colors and elevations */
   --zukx-color-brand: #215942;
   --zukx-color-transparent: transparent;
-  --zukx-color-backdrop: #101a17a8;
   --zukx-color-google-button-background: #fff;
   --zukx-color-google-button-hover: #f8f9fa;
   --zukx-color-google-button-foreground: #1f1f1f;

@@ -83,11 +83,19 @@ export function startProductTour(
     options?.onComplete?.();
   };
 
+  // The overlay is mounted on <body>, so read the tint from the themed page surface.
+  const page = document.querySelector("[data-zukx-surface]");
+  const tint = page
+    ? getComputedStyle(page)
+        .getPropertyValue("--zukx-color-backdrop-tint")
+        .trim()
+    : "";
+
   const tour = driver({
     steps,
     animate: !prefersReducedMotion(),
     duration: 240,
-    overlayColor: "#0e1512",
+    overlayColor: tint || "#000",
     overlayOpacity: 0.62,
     stagePadding: 8,
     stageRadius: 10,

@@ -17,10 +17,7 @@
   overscroll-behavior: contain;
 }
 .settingsModal::backdrop {
-  background: rgb(15 23 20 / 28%);
-}
-.settingsModal[data-theme="dark"]::backdrop {
-  background: rgb(0 0 0 / 60%);
+  background: var(--zukx-color-backdrop-soft, #00000047);
 }
 .settingsModal[open] {
   display: flex;
@@ -46,10 +43,7 @@
   overscroll-behavior: contain;
 }
 .compactModal::backdrop {
-  background: rgb(15 23 20 / 28%);
-}
-.compactModal[data-theme="dark"]::backdrop {
-  background: rgb(0 0 0 / 60%);
+  background: var(--zukx-color-backdrop-soft, #00000047);
 }
 .compactHeader {
   position: relative;

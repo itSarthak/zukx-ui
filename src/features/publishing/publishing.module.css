@@ -22,7 +22,7 @@
   overscroll-behavior: contain;
 }
 .dialog::backdrop {
-  background: #101a17a8;
+  background: var(--zukx-color-backdrop, #000000a8);
   overflow: hidden;
   overscroll-behavior: contain;
 }
