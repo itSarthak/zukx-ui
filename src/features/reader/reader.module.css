@@ -105,10 +105,25 @@
   font-size: var(--zukx-font-size-reader-section);
   letter-spacing: var(--zukx-tracking-reader-section);
 }
+.featureSection {
+  container-type: inline-size;
+}
 .featureGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--zukx-space-reader-feature-grid-gap);
+}
+/* Laptop and wider: three featured posts share one row. */
+@container (min-width: 880px) {
+  .featureGrid:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .featureGrid:has(> :nth-child(3)) .featureCopy {
+    padding: 18px;
+  }
+  .featureGrid:has(> :nth-child(3)) .featureCopy h3 {
+    font-size: 1.3rem;
+  }
 }
 .featuredCard {
   overflow: hidden;
