@@ -142,6 +142,34 @@ export function insertLink(
   };
 }
 
+/** Links start..end and rewrites its words, keeping styles that cover all of them. */
+export function relabelLink(
+  text: string,
+  markup: string | undefined,
+  start: number,
+  end: number,
+  label: string,
+  href: string,
+) {
+  const root = richRoot(
+    text,
+    formatSelection(text, markup, start, end, "a", href),
+  );
+  let target: Element | null | undefined = textRange(
+    root,
+    start,
+    end,
+  )?.endContainer.parentElement?.closest("a");
+  if (!target) return;
+  while (target.childNodes.length === 1 && target.firstElementChild)
+    target = target.firstElementChild;
+  target.textContent = label;
+  return {
+    text: text.slice(0, start) + label + text.slice(end),
+    richText: sanitizedRichText(root.innerHTML),
+  };
+}
+
 const tagToFormat: Record<string, Format> = {
   STRONG: "strong",
   B: "strong",

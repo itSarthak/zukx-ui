@@ -5,17 +5,18 @@ import styles from "./canvas.module.css";
 
 export function EditLinkDialog({
   href,
-  insertAtCaret,
+  text,
   apply,
   close,
 }: {
   href?: string;
-  insertAtCaret: boolean;
+  /** The selected or already linked words; empty when inserting at the caret. */
+  text: string;
   apply: (url: string, label: string) => void;
   close: () => void;
 }) {
   const [url, setUrl] = useState(href ?? "");
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState(text);
   const [error, setError] = useState("");
   const urlField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -32,10 +33,17 @@ export function EditLinkDialog({
         onSubmit={(event) => {
           event.preventDefault();
           const validUrl = safeHttpUrl(url.trim());
-          if (validUrl) apply(validUrl, label.trim() || validUrl);
+          if (validUrl) apply(validUrl, label.trim() ? label : validUrl);
           else setError("Enter a complete HTTP or HTTPS URL.");
         }}
       >
+        <label className={styles.linkField}>
+          Display text
+          <input
+            value={label}
+            onChange={(event) => setLabel(event.currentTarget.value)}
+          />
+        </label>
         <label className={styles.linkField}>
           Link URL
           <input
@@ -47,15 +55,6 @@ export function EditLinkDialog({
             required
           />
         </label>
-        {insertAtCaret && (
-          <label className={styles.linkField}>
-            Display text
-            <input
-              value={label}
-              onChange={(event) => setLabel(event.currentTarget.value)}
-            />
-          </label>
-        )}
         {error && <p role="alert">{error}</p>}
         <div className={styles.lifecycleActions}>
           <button type="button" onClick={close}>

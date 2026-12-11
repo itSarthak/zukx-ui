@@ -921,6 +921,85 @@ it("inserts a link at the caret and edits its destination from within the link",
   expect(anchor).toHaveAttribute("href", "https://example.com/updated");
 });
 
+it.each([
+  ["Cmd", { metaKey: true }],
+  ["Ctrl", { ctrlKey: true }],
+])(
+  "links highlighted text with %s+K, showing the text beside the URL",
+  async (_, modifier) => {
+    render(
+      <Canvas
+        post={{
+          ...postFixture,
+          blocks: [{ ...postFixture.blocks[0], text: "Read the guide today" }],
+        }}
+      />,
+    );
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Text",
+    });
+    fireEvent.focus(field);
+    field.setSelectionRange(5, 14);
+    fireEvent.keyDown(field, { key: "k", ...modifier });
+    const dialog = within(screen.getByRole("dialog", { name: "Insert link" }));
+    expect(dialog.getByRole("textbox", { name: "Display text" })).toHaveValue(
+      "the guide",
+    );
+    const url = dialog.getByRole("textbox", { name: "Link URL" });
+    expect(url).toHaveFocus();
+    fireEvent.change(url, { target: { value: "https://example.com/guide" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Apply link" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus(),
+    );
+    const linked = screen.getByRole("textbox", { name: "Text" });
+    expect(linked).toHaveValue("Read the guide today");
+    fireEvent.blur(linked);
+    expect(screen.getByRole("link", { name: "the guide" })).toHaveAttribute(
+      "href",
+      "https://example.com/guide",
+    );
+  },
+);
+
+it("changes a link's words from the dialog and keeps their styling", async () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [
+          {
+            ...postFixture.blocks[0],
+            text: "Read the guide today",
+            richText:
+              'Read <a href="https://example.com/guide"><strong>the guide</strong></a> today',
+          },
+        ],
+      }}
+    />,
+  );
+  fireEvent.focus(screen.getByText("the guide").closest("[data-block-field]")!);
+  const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+    name: "Text",
+  });
+  field.setSelectionRange(7, 7);
+  fireEvent.keyDown(field, { key: "k", ctrlKey: true });
+  const dialog = within(screen.getByRole("dialog", { name: "Edit link" }));
+  const words = dialog.getByRole("textbox", { name: "Display text" });
+  expect(words).toHaveValue("the guide");
+  fireEvent.change(words, { target: { value: "this handbook" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Apply link" }));
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus(),
+  );
+  const edited = screen.getByRole("textbox", { name: "Text" });
+  expect(edited).toHaveValue("Read this handbook today");
+  fireEvent.blur(edited);
+  const anchor = screen.getByRole("link", { name: "this handbook" });
+  expect(anchor).toHaveAttribute("href", "https://example.com/guide");
+  expect(anchor.querySelector("strong")).toHaveTextContent("this handbook");
+});
+
 it("groups the format row, cycles a single alignment icon and toggles both list styles", () => {
   render(
     <Canvas

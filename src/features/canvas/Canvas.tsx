@@ -95,6 +95,7 @@ import {
   activeFormatsAtSelection,
   formatSelection,
   insertLink,
+  relabelLink,
   linkAtSelection,
   splitRichText,
   type Format,
@@ -166,6 +167,11 @@ const lifecycleLabels = {
     success: "Post deleted.",
   },
 };
+
+/** The words a link covers, on one line as the dialog's text field shows them. */
+function linkText(text: string, start: number, end: number) {
+  return text.slice(start, end).replace(/\n/g, " ");
+}
 
 export function Canvas({
   post,
@@ -821,11 +827,14 @@ export function Canvas({
       return;
     }
     const { start, end } = existing ?? selection;
-    if (start === end) {
-      change(
-        block.id,
-        insertLink(block.text, block.richText, start, label, url),
-      );
+    const replacement =
+      start === end
+        ? insertLink(block.text, block.richText, start, label, url)
+        : label !== linkText(block.text, start, end)
+          ? relabelLink(block.text, block.richText, start, end, label, url)
+          : undefined;
+    if (replacement) {
+      change(block.id, replacement);
       focus(block.id, start + label.length, true);
     } else {
       change(block.id, {
@@ -1320,10 +1329,11 @@ export function Canvas({
       {linkDialog && (
         <EditLinkDialog
           href={linkDialog.existing?.href}
-          insertAtCaret={
-            !linkDialog.existing &&
-            linkDialog.selection.start === linkDialog.selection.end
-          }
+          text={linkText(
+            linkDialog.selection.text,
+            (linkDialog.existing ?? linkDialog.selection).start,
+            (linkDialog.existing ?? linkDialog.selection).end,
+          )}
           apply={applyLink}
           close={() => {
             restoreSelection(linkDialog.selection);
