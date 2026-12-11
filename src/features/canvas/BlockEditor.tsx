@@ -75,6 +75,7 @@ type Props = {
   ) => void;
   split: (text: string, start: number, end: number) => void;
   join: () => boolean;
+  removeEmpty: () => boolean;
   insert: (blocks: Block[], replace?: boolean) => void;
   remove: () => void;
   move: (direction: number) => void;
@@ -367,6 +368,7 @@ export function BlockEditor({
   openPicker,
   split,
   join,
+  removeEmpty,
   insert,
   remove,
   move,
@@ -1159,6 +1161,12 @@ export function BlockEditor({
                   ) {
                     event.preventDefault();
                     split(value, selectionStart, selectionEnd);
+                  } else if (
+                    (event.key === "Backspace" || event.key === "Delete") &&
+                    !value &&
+                    removeEmpty()
+                  ) {
+                    event.preventDefault();
                   } else if (
                     event.key === "Backspace" &&
                     selectionStart === 0 &&

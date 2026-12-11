@@ -1098,6 +1098,79 @@ it("splits a formatted block at the selection and rejoins at the original bounda
   expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
 });
 
+it.each([
+  ["heading", "Heading", "Backspace"],
+  ["code", "Code block", "Backspace"],
+  ["block-quote", "Block quote", "Delete"],
+] as const)(
+  "deletes an empty %s block and moves the caret to the end of the one above",
+  async (type, label, key) => {
+    render(
+      <Canvas
+        post={{
+          ...postFixture,
+          blocks: [
+            { id: "above", type: "text", text: "First. Last sentence." },
+            { id: "empty", type, text: "" },
+          ],
+        }}
+      />,
+    );
+    const empty = screen.getByRole("textbox", { name: label });
+    fireEvent.focus(empty);
+    fireEvent.keyDown(empty, { key });
+    expect(screen.queryByRole("textbox", { name: label })).toBeNull();
+    await waitFor(() => {
+      const above = screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: "Text",
+      });
+      expect(above).toHaveFocus();
+      expect(above.selectionStart).toBe("First. Last sentence.".length);
+    });
+  },
+);
+
+it("deletes an empty first block and moves to the start of the next", async () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [
+          { id: "empty", type: "heading", text: "" },
+          { id: "below", type: "text", text: "Body" },
+        ],
+      }}
+    />,
+  );
+  const empty = screen.getByRole("textbox", { name: "Heading" });
+  fireEvent.focus(empty);
+  fireEvent.keyDown(empty, { key: "Backspace" });
+  expect(screen.queryByRole("textbox", { name: "Heading" })).toBeNull();
+  await waitFor(() => {
+    const below = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Text",
+    });
+    expect(below).toHaveFocus();
+    expect(below.selectionStart).toBe(0);
+  });
+});
+
+it("keeps the only block when Backspace or Delete is pressed in it", () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [{ id: "only", type: "code", text: "" }],
+      }}
+    />,
+  );
+  const only = screen.getByRole("textbox", { name: "Code block" });
+  fireEvent.focus(only);
+  fireEvent.keyDown(only, { key: "Backspace" });
+  fireEvent.keyDown(only, { key: "Delete" });
+  expect(screen.getByRole("textbox", { name: "Code block" })).toBe(only);
+});
+
 it("hands title focus to the body, clears the active block on return, and converts typed prefixes", async () => {
   render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
   const title = screen.getByRole("textbox", { name: "Post title" });

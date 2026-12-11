@@ -734,6 +734,21 @@ export function Canvas({
     return true;
   }
 
+  /** Deletes an empty block, unless it is the only one, and puts the caret at the end of the one above. */
+  function removeEmpty(index: number) {
+    if (readOnly || draft.blocks.length === 1) return false;
+    const { id } = draft.blocks[index];
+    // The first block has nothing above it, so the caret moves to the start of the next.
+    const target = draft.blocks[index - 1] ?? draft.blocks[index + 1];
+    edit((value) => ({
+      ...value,
+      blocks: value.blocks.filter((block) => block.id !== id),
+    }));
+    playDeleteSound();
+    focus(target.id, index ? target.text?.length : 0);
+    return true;
+  }
+
   function reorder(from: string, to: string, side?: DropSide) {
     if (readOnly || from === to) return;
     edit((value) => {
@@ -1559,6 +1574,7 @@ export function Canvas({
                 }
                 split={(text, start, end) => split(block, text, start, end)}
                 join={() => join(index)}
+                removeEmpty={() => removeEmpty(index)}
                 insert={(additions, replace) =>
                   insert(block.id, additions, replace)
                 }
