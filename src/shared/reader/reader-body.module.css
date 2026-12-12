@@ -151,7 +151,15 @@
   margin: 0 0 1rem;
   padding-inline-start: 1.65em;
 }
+/* Tailwind's preflight resets ul/ol to list-style: none; restore the markers. */
+ul.list {
+  list-style: disc outside;
+}
+ol.list {
+  list-style: decimal outside;
+}
 .list li {
+  display: list-item;
   margin-bottom: 0.25rem;
 }
 .list li::marker {
