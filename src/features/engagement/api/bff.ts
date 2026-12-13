@@ -1,4 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { readRequestSession } from "@/features/auth/session";
+import { dailyFingerprint } from "@/features/readership/fingerprint";
+import {
+  clearedVisitorCookieHeader,
+  readVisitorCookie,
+  visitorCookieHeader,
+} from "@/features/readership/visitor-cookie";
 import { quarkusFetch, safeError } from "@/shared/server/quarkus";
 import { sameOriginMutation } from "@/shared/server/request-guard";
 import { uuid } from "@/shared/server/signed-token";
@@ -14,6 +21,11 @@ export type EngagementRoute = {
   query?: readonly string[];
   /** Forward the JSON body (identity fields are stripped). */
   forwardBody?: boolean;
+  /**
+   * Counts the caller as a visitor: guests get a first-party anonymous id cookie, which is signed
+   * into the assertion; a signed-in reader who still carries one has it merged into their account.
+   */
+  visitor?: boolean;
 };
 
 // Identity the caller must never choose. The actor is always the session account.
@@ -78,6 +90,10 @@ export async function relayEngagement(
       if (value !== null) query.set(name, value);
     }
 
+    let visitorId = route.visitor ? readVisitorCookie(request) : null;
+    const issueVisitor = route.visitor === true && !actor && visitorId === null;
+    if (issueVisitor) visitorId = randomUUID();
+
     const headers = new Headers();
     let body: string | undefined;
     if (mutation && route.forwardBody) {
@@ -98,6 +114,13 @@ export async function relayEngagement(
         headers,
         authenticateService: true,
         ...(actor ? { authorId: actor } : {}),
+        ...(visitorId ? { visitorId } : {}),
+        ...(issueVisitor
+          ? {
+              visitorNew: true,
+              fingerprint: dailyFingerprint(request) ?? undefined,
+            }
+          : {}),
         ...(body === undefined ? {} : { body }),
       },
     );
@@ -110,6 +133,12 @@ export async function relayEngagement(
     for (const name of ["content-type", "x-correlation-id"]) {
       const value = response.headers.get(name);
       if (value !== null) out.set(name, value);
+    }
+    if (issueVisitor && visitorId) {
+      out.append("set-cookie", visitorCookieHeader(visitorId, request));
+    } else if (route.visitor && actor && visitorId) {
+      // The backend has just merged this browser's guest history into the account.
+      out.append("set-cookie", clearedVisitorCookieHeader(request));
     }
     return new Response(response.body, {
       status: response.status,

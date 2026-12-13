@@ -8,6 +8,9 @@ import { useLike } from "../state/useLike";
 import { useViewer } from "../state/ViewerProvider";
 import { MessageCircle } from "lucide-react";
 import { Skeleton } from "@/shared/ui/loading/LoadingPrimitives";
+import { readershipApi, type Readership } from "@/features/readership/api";
+import { exactCount } from "@/features/readership/format";
+import { authorRefreshSeconds } from "@/features/readership/tracking";
 import { BookmarkButton } from "./BookmarkButton";
 import { BurstHeartLike } from "./BurstHeartLike";
 import { LikersButton } from "./LikersButton";
@@ -25,6 +28,7 @@ export function EngagementBar({ postId }: { postId: string }) {
   const { count: commentCount, setCount } = useCommentCount();
   // A failed load falls back to zeros rather than a placeholder that never goes away.
   const [loadFailed, setLoadFailed] = useState(false);
+  const [readership, setReadership] = useState<Readership | null>(null);
   const [likersOpen, setLikersOpen] = useState(false);
   const [likersTotal, setLikersTotal] = useState<number | null>(null);
   const showTotal = useCallback((total: number) => setLikersTotal(total), []);
@@ -61,6 +65,33 @@ export function EngagementBar({ postId }: { postId: string }) {
       });
     return () => controller.abort();
   }, [postId, status, viewer, setCount]);
+
+  // Reads are the author's alone; the backend answers without them for anyone else. The numbers
+  // are fetched on load, again whenever the tab comes back into view, and once a minute while it
+  // stays in view, so an open author tab follows along without a reload.
+  useEffect(() => {
+    if (!isAuthor) return;
+    let controller = new AbortController();
+    const load = () => {
+      controller.abort();
+      controller = new AbortController();
+      readershipApi
+        .counts(postId, controller.signal)
+        .then(setReadership)
+        .catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    load();
+    const timer = window.setInterval(onVisible, authorRefreshSeconds * 1000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [postId, isAuthor]);
 
   return (
     <section
@@ -108,6 +139,20 @@ export function EngagementBar({ postId }: { postId: string }) {
             : `${commentCount ?? 0} ${commentCount === 1 ? "comment" : "comments"}, jump to comments`}
         </span>
       </a>
+      {isAuthor && readership && typeof readership.reads === "number" && (
+        <p
+          className={styles.reach}
+          aria-label={`${readership.uniqueViews} unique ${readership.uniqueViews === 1 ? "view" : "views"}, ${readership.reads} ${readership.reads === 1 ? "read" : "reads"}. Only you can see this.`}
+          title="Only you can see this"
+        >
+          <span aria-hidden="true">
+            <b>{exactCount(readership.uniqueViews)}</b>{" "}
+            {readership.uniqueViews === 1 ? "view" : "views"} ·{" "}
+            <b>{exactCount(readership.reads)}</b>{" "}
+            {readership.reads === 1 ? "read" : "reads"}
+          </span>
+        </p>
+      )}
       {likersOpen && (
         <LikersDialog
           postId={postId}

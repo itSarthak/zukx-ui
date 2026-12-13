@@ -44,6 +44,8 @@ export type PublicArticle = {
   wide: boolean;
   tags: Tag[];
   blocks: Block[];
+  /** Lifetime unique readers; absent in the owner preview. */
+  uniqueViews?: number;
 };
 export type ReaderNotice =
   | { state: "missing" }
