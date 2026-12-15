@@ -92,6 +92,14 @@ import { CanvasInsertMenu } from "./CanvasInsertMenu";
 import { CanvasMenuItems, type MenuItem } from "./CanvasMenuItems";
 import { downloadArticle } from "./article-export";
 import {
+  ImportError,
+  importArticle,
+  importableFile,
+  importExtensions,
+  readFileText,
+  type ImportFormat,
+} from "./article-import";
+import {
   activeFormatsAtSelection,
   formatSelection,
   insertLink,
@@ -227,6 +235,8 @@ export function Canvas({
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const pendingPost = useRef<Partial<Record<"new" | "copy", string>>>({});
   const [fileBusy, setFileBusy] = useState(false);
+  const importInput = useRef<HTMLInputElement>(null);
+  const importFormat = useRef<ImportFormat>("markdown");
   const [lifecycle, setLifecycle] = useState<LifecycleAction | null>(null);
   const [printPreview, setPrintPreview] = useState<{
     opener: HTMLElement | null;
@@ -503,12 +513,99 @@ export function Canvas({
       case "txt":
         downloadArticle(store.getState().draft, action);
         break;
+      case "import-markdown":
+      case "import-txt":
+        chooseImport(action === "import-markdown" ? "markdown" : "txt");
+        break;
       case "unpublish":
       case "archive":
       case "delete":
         setLifecycle(action);
         break;
     }
+  }
+
+  function chooseImport(format: ImportFormat) {
+    const input = importInput.current;
+    if (readOnly || !input) return;
+    importFormat.current = format;
+    input.accept = [
+      ...importExtensions[format],
+      format === "markdown" ? "text/markdown" : "text/plain",
+    ].join(",");
+    // Clearing the value lets the same file be picked again.
+    input.value = "";
+    input.click();
+  }
+
+  async function importFile(file: File) {
+    const format = importFormat.current;
+    const problem = importableFile(file, format);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    let source: string;
+    try {
+      source = await readFileText(file);
+    } catch {
+      toast.error("The file couldn’t be read. Try again.");
+      return;
+    }
+    if (readOnly) return;
+    const current = store.getState().draft;
+    const blank = current.blocks.every(
+      (block) => block.type === "text" && !block.text?.trim(),
+    );
+    let result;
+    try {
+      result = importArticle(source, format, {
+        takeTitle: !current.title.trim(),
+        fileName: file.name,
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof ImportError
+          ? error.message
+          : "The file couldn’t be imported.",
+      );
+      return;
+    }
+    const { blocks: imported, title: importedTitle, omitted } = result;
+    if (!imported.length) {
+      toast.warning("The file has no text to import.");
+      return;
+    }
+    const anchor = current.blocks.some((block) => block.id === active)
+      ? active
+      : null;
+    edit((value) => {
+      let blocks: typeof value.blocks;
+      if (blank) {
+        blocks = imported;
+      } else {
+        const index = anchor
+          ? value.blocks.findIndex((block) => block.id === anchor)
+          : -1;
+        blocks = [...value.blocks];
+        blocks.splice(index < 0 ? blocks.length : index + 1, 0, ...imported);
+      }
+      return {
+        ...value,
+        title:
+          importedTitle && !value.title.trim() ? importedTitle : value.title,
+        blocks,
+      };
+    });
+    focus(imported[0].id, 0);
+    document
+      .getElementById("block-" + imported[0].id)
+      ?.scrollIntoView?.({ block: "center" });
+    toast.success("Imported “" + file.name + "”.");
+    if (omitted)
+      toast.warning(
+        "Images in the file weren’t imported. Add them with Insert → Image.",
+      );
   }
 
   function focus(
@@ -996,6 +1093,10 @@ export function Canvas({
   if (lifecycleBlocked || saving.readOnly) fileDisabled.add("archive");
   if (!authorHandle) fileDisabled.add("wall");
   if (saving.postStatus !== "published") fileDisabled.add("public");
+  if (readOnly || lifecycleBlocked) {
+    fileDisabled.add("import-markdown");
+    fileDisabled.add("import-txt");
+  }
   const commandItems: Record<
     Exclude<EditorMenu, "File" | "Insert">,
     MenuItem[]
@@ -1415,6 +1516,18 @@ export function Canvas({
           </label>
         </PublicationModal>
       )}
+      <input
+        ref={importInput}
+        type="file"
+        hidden
+        aria-hidden="true"
+        tabIndex={-1}
+        data-testid="canvas-import-input"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          if (file) void importFile(file);
+        }}
+      />
       {printPreview && (
         <ReaderPreview
           article={projectDraft(draft)}

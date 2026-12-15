@@ -80,6 +80,7 @@ it("orders File commands with icons, separators and hover submenus", async () =>
       "New",
       "Make a Copy",
       "separator",
+      "Import",
       "Share",
       "Download",
       "separator",
@@ -89,7 +90,7 @@ it("orders File commands with icons, separators and hover submenus", async () =>
     ]);
     expect(
       panel.querySelectorAll("button > span:first-child > svg"),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
     expect(
       within(panel).getByRole("button", { name: "Delete post" }),
     ).toHaveAttribute("data-danger", "true");
@@ -103,6 +104,12 @@ it("orders File commands with icons, separators and hover submenus", async () =>
         .getAllByRole("button")
         .map((item) => item.textContent),
     ).toEqual(["PDF", "Markdown", "TXT"]);
+    fireEvent.mouseEnter(within(panel).getByRole("button", { name: "Import" }));
+    expect(
+      within(within(panel).getByRole("group", { name: "Import" }))
+        .getAllByRole("button")
+        .map((item) => item.textContent),
+    ).toEqual(["Markdown", "TXT"]);
     const share = within(panel).getByRole("button", { name: "Share" });
     fireEvent.mouseEnter(share);
     fireEvent.click(
@@ -118,6 +125,98 @@ it("orders File commands with icons, separators and hover submenus", async () =>
     if (original) Object.defineProperty(navigator, "clipboard", original);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
+});
+
+function importFile(format: "Markdown" | "TXT", file: File) {
+  const toggle = screen.getByRole("button", { name: "File" });
+  fireEvent.click(toggle);
+  const panel = toggle.nextElementSibling as HTMLElement;
+  fireEvent.mouseEnter(within(panel).getByRole("button", { name: "Import" }));
+  const input = screen.getByTestId<HTMLInputElement>("canvas-import-input");
+  const click = vi.spyOn(input, "click").mockImplementation(() => {});
+  fireEvent.click(
+    within(within(panel).getByRole("group", { name: "Import" })).getByRole(
+      "button",
+      { name: format },
+    ),
+  );
+  expect(click).toHaveBeenCalledOnce();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.change(input, { target: { files: [file] } });
+  return input;
+}
+
+it("imports a Markdown file into a blank post, taking its title", async () => {
+  render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
+  const input = importFile(
+    "Markdown",
+    new File(["# Imported\n\nHello **world**\n\n1. one\n2. two\n"], "a.md", {
+      type: "text/markdown",
+    }),
+  );
+  expect(input.accept).toContain(".md");
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue(
+      "Imported",
+    ),
+  );
+  expect(
+    screen.getAllByRole("textbox", { name: "Numbered list" }),
+  ).toHaveLength(2);
+  expect(within(screen.getByRole("main")).getByText("world").tagName).toBe(
+    "STRONG",
+  );
+  expect(await screen.findByText("Imported “a.md”.")).toBeInTheDocument();
+});
+
+it("imports text below the active block, keeps the title, and undoes in one step", async () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        title: "Mine",
+        blocks: [
+          { id: "first", type: "text", text: "First" },
+          { id: "last", type: "text", text: "Last" },
+        ],
+      }}
+    />,
+  );
+  fireEvent.focus(screen.getByDisplayValue("First"));
+  importFile(
+    "TXT",
+    new File(["Para one\nline two\n\nPara two"], "notes.txt", {
+      type: "text/plain",
+    }),
+  );
+  await waitFor(() =>
+    expect(
+      screen
+        .getAllByRole<HTMLTextAreaElement>("textbox", { name: "Text" })
+        .map((field) => field.value),
+    ).toEqual(["First", "Para one\nline two", "Para two", "Last"]),
+  );
+  expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue(
+    "Mine",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Undo edit" }));
+  await waitFor(() =>
+    expect(
+      screen
+        .getAllByRole<HTMLTextAreaElement>("textbox", { name: "Text" })
+        .map((field) => field.value),
+    ).toEqual(["First", "Last"]),
+  );
+});
+
+it("refuses a file of the wrong type without changing the post", async () => {
+  render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
+  importFile("Markdown", new File(["%PDF"], "a.pdf"));
+  expect(
+    await screen.findByText("Choose a Markdown file (.md)."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("");
 });
 
 it("pairs every Edit, Format, Tools and Help command with an icon", () => {

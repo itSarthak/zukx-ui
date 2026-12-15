@@ -3,6 +3,7 @@ import {
   Copy,
   Download,
   FilePlus2,
+  FileUp,
   Files,
   FileText,
   Globe,
@@ -25,6 +26,8 @@ export type FileAction =
   | "pdf"
   | "markdown"
   | "txt"
+  | "import-markdown"
+  | "import-txt"
   | "unpublish"
   | "archive"
   | "delete";
@@ -59,6 +62,14 @@ export function CanvasFileMenu({
         item("new", "New", FilePlus2),
         item("copy", "Make a Copy", Copy),
         null,
+        {
+          label: "Import",
+          icon: FileUp,
+          items: [
+            item("import-markdown", "Markdown", FileText),
+            item("import-txt", "TXT", Type),
+          ],
+        },
         {
           label: "Share",
           icon: Share2,
