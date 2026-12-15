@@ -1154,7 +1154,22 @@ export function BlockEditor({
 
                   const { value, selectionStart, selectionEnd } =
                     event.currentTarget;
+                  const listItem =
+                    block.type === "numbered-list" ||
+                    block.type === "bulleted-list";
                   if (
+                    listItem &&
+                    ((event.key === "Enter" && !event.shiftKey && !value) ||
+                      (event.key === "Backspace" &&
+                        selectionStart === 0 &&
+                        selectionEnd === 0) ||
+                      (event.key === "Delete" && !value))
+                  ) {
+                    // Leaving a list: the item becomes a plain text block, and
+                    // the next key press follows the text block's rules.
+                    event.preventDefault();
+                    change({ type: "text" });
+                  } else if (
                     event.key === "Enter" &&
                     !event.shiftKey &&
                     block.type !== "code"

@@ -688,7 +688,15 @@ export function Canvas({
       return;
     }
     const [leading, trailing] = splitRichText(text, block.richText, start, end);
-    const next = { ...newBlock(), text: text.slice(end), richText: trailing };
+    // A list item continues the list; anything else starts a text block.
+    const list =
+      block.type === "numbered-list" || block.type === "bulleted-list";
+    const next = {
+      ...newBlock(list ? block.type : "text"),
+      ...(list && block.alignment && { alignment: block.alignment }),
+      text: text.slice(end),
+      richText: trailing,
+    };
     edit((value) => ({
       ...value,
       blocks: value.blocks.flatMap((current) =>

@@ -1171,6 +1171,77 @@ it("keeps the only block when Backspace or Delete is pressed in it", () => {
   expect(screen.getByRole("textbox", { name: "Code block" })).toBe(only);
 });
 
+it("continues a numbered list on Enter and leaves it from an empty item", async () => {
+  render(
+    <Canvas
+      post={{
+        ...postFixture,
+        blocks: [{ id: "one", type: "numbered-list", text: "First" }],
+      }}
+    />,
+  );
+  const first = screen.getByRole<HTMLTextAreaElement>("textbox", {
+    name: "Numbered list",
+  });
+  fireEvent.focus(first);
+  first.setSelectionRange(5, 5);
+  fireEvent.keyDown(first, { key: "Enter" });
+  const second = await waitFor(() => {
+    const items = screen.getAllByRole<HTMLTextAreaElement>("textbox", {
+      name: "Numbered list",
+    });
+    expect(items).toHaveLength(2);
+    expect(items[1]).toHaveFocus();
+    return items[1];
+  });
+  expect(second).toHaveValue("");
+  fireEvent.keyDown(second, { key: "Enter" });
+  await waitFor(() => {
+    expect(
+      screen.getAllByRole("textbox", { name: "Numbered list" }),
+    ).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Text" })).toHaveFocus();
+  });
+});
+
+it.each(["numbered-list", "bulleted-list"] as const)(
+  "turns a %s item into text on Backspace at its start, then follows text rules",
+  async (type) => {
+    render(
+      <Canvas
+        post={{
+          ...postFixture,
+          blocks: [
+            { id: "above", type, text: "Above" },
+            { id: "item", type, text: "Item" },
+          ],
+        }}
+      />,
+    );
+    const label = type === "numbered-list" ? "Numbered list" : "Bulleted list";
+    const item = screen.getAllByRole<HTMLTextAreaElement>("textbox", {
+      name: label,
+    })[1];
+    fireEvent.focus(item);
+    item.setSelectionRange(0, 0);
+    fireEvent.keyDown(item, { key: "Backspace" });
+    const text = await waitFor(() => {
+      const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: "Text",
+      });
+      expect(field).toHaveValue("Item");
+      return field;
+    });
+    text.setSelectionRange(0, 0);
+    fireEvent.keyDown(text, { key: "Backspace" });
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: label })).toHaveValue(
+        "AboveItem",
+      ),
+    );
+  },
+);
+
 it("hands title focus to the body, clears the active block on return, and converts typed prefixes", async () => {
   render(<Canvas post={{ ...postFixture, blocks: [...postFixture.blocks] }} />);
   const title = screen.getByRole("textbox", { name: "Post title" });
