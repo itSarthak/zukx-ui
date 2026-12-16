@@ -2,11 +2,11 @@ import { routeHandler } from "@/features/engagement/api/bff";
 
 export const dynamic = "force-dynamic";
 
-/** Reading progress: deepest scroll so far and seconds of active time since the last ping. */
+/** Claims a completed read for a previously recorded view. */
 export const POST = routeHandler<{ postId: string }>({
   operation: "readership_write",
-  path: ({ postId }) => `/api/v1/posts/${postId}/read-progress`,
+  path: ({ postId }) => `/api/v1/posts/${postId}/read`,
   auth: "optional",
-  visitor: true,
+  readership: "read",
   forwardBody: true,
 });

@@ -129,7 +129,10 @@ export function Article({
         <ShareArticle path={articlePath(handle, article.slug)} />
         {!owner && article.postId && (
           <>
-            <ReadTracker postId={article.postId} />
+            <ReadTracker
+              postId={article.postId}
+              thresholdSeconds={article.readThresholdSeconds ?? 10}
+            />
             <ArticleEngagement postId={article.postId} />
           </>
         )}

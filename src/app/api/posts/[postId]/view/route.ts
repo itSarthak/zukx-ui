@@ -7,5 +7,5 @@ export const POST = routeHandler<{ postId: string }>({
   operation: "readership_write",
   path: ({ postId }) => `/api/v1/posts/${postId}/view`,
   auth: "optional",
-  visitor: true,
+  readership: "view",
 });

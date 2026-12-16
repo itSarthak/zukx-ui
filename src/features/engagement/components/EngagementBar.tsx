@@ -66,9 +66,7 @@ export function EngagementBar({ postId }: { postId: string }) {
     return () => controller.abort();
   }, [postId, status, viewer, setCount]);
 
-  // Reads are the author's alone; the backend answers without them for anyone else. The numbers
-  // are fetched on load, again whenever the tab comes back into view, and once a minute while it
-  // stays in view, so an open author tab follows along without a reload.
+  // Refresh the author's counts on load and while the tab is visible.
   useEffect(() => {
     if (!isAuthor) return;
     let controller = new AbortController();

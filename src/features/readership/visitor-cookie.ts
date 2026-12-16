@@ -1,19 +1,36 @@
 import { appOrigin, cookieOptions } from "@/features/auth/browser";
-import { uuid } from "@/shared/server/signed-token";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { signingKey, uuid } from "@/shared/server/signed-token";
+
+function signature(id: string): string {
+  const key = createHmac("sha256", signingKey("ZUKX_SERVICE_SIGNING_SECRET"))
+    .update("visitor-cookie")
+    .digest();
+  return createHmac("sha256", key).update(id).digest("base64url");
+}
 
 /** First-party cookie holding a random id for a guest, so a returning visitor counts once. */
 export const visitorCookie = "zukx_vid";
 /** A long life matters: a short one makes returning readers look like new visitors. */
 const lifetime = 365 * 24 * 60 * 60;
 
-/** The visitor id the browser sent, or `null` when absent or not a lowercase UUID. */
+/** The visitor id the browser sent, or `null` when absent or invalid. */
 export function readVisitorCookie(request: Request): string | null {
   const prefix = visitorCookie + "=";
   for (const part of request.headers.get("cookie")?.split(";") ?? []) {
     const cookie = part.trim();
     if (!cookie.startsWith(prefix)) continue;
-    const value = cookie.slice(prefix.length);
-    return uuid.test(value) ? value : null;
+    const [id, signed, extra] = cookie.slice(prefix.length).split(".");
+    if (
+      !uuid.test(id) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(signed ?? "") ||
+      extra !== undefined
+    ) {
+      return null;
+    }
+    return timingSafeEqual(Buffer.from(signature(id)), Buffer.from(signed))
+      ? id
+      : null;
   }
   return null;
 }
@@ -32,7 +49,7 @@ function setCookie(value: string, request: Request, maxAge: number): string {
 }
 
 export function visitorCookieHeader(id: string, request: Request): string {
-  return setCookie(id, request, lifetime);
+  return setCookie(id + "." + signature(id), request, lifetime);
 }
 
 /**

@@ -5,10 +5,6 @@ type BackendRequest = RequestInit & {
   authorId?: string;
   /** Anonymous visitor id from the first-party cookie; signed into the assertion as `vid`. */
   visitorId?: string;
-  /** The visitor id was minted just now because the browser sent no cookie. */
-  visitorNew?: boolean;
-  /** Same-day keyed hash used to recognise a browser that keeps no cookie. */
-  fingerprint?: string;
   authenticateService?: boolean;
   duplex?: "half";
 };
@@ -31,8 +27,6 @@ export function quarkusFetch(
   const {
     authorId,
     visitorId,
-    visitorNew,
-    fingerprint,
     authenticateService = false,
     ...request
   } = options;
@@ -49,8 +43,6 @@ export function quarkusFetch(
         aud: "zukx-backend",
         sub: authorId,
         ...(visitorId ? { vid: visitorId } : {}),
-        ...(visitorId && visitorNew ? { vnew: true } : {}),
-        ...(visitorId && visitorNew && fingerprint ? { fp: fingerprint } : {}),
         iat: now,
         exp: now + 45,
       },

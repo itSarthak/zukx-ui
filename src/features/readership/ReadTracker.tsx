@@ -2,128 +2,199 @@
 
 import { useEffect } from "react";
 import { readershipApi } from "./api";
-import {
-  backOffAfterSeconds,
-  firstPingSeconds,
-  maxActiveSeconds,
-  maxPingSeconds,
-  pingEverySeconds,
-  readDepth,
-  slowPingEverySeconds,
-} from "./tracking";
+import { maxActiveSeconds, readDepth } from "./tracking";
 
-/**
- * Counts the visit and reports how much of the article is read. Renders nothing.
- *
- * Active time only runs while the tab is visible (Page Visibility API), so a reader with the
- * window open beside another one still counts, and a hidden or backgrounded tab does not. Scroll
- * depth is measured on the element marked `data-read-target`.
- *
- * To keep load low it sends little: one ping after the first 10 seconds of reading, then one every
- * 30 seconds (every 60 once the page has been read for 5 minutes), plus a last one when the reader
- * leaves or hides the tab. As soon as the server says the article counts as read, it stops sending
- * altogether.
- */
-export function ReadTracker({ postId }: { postId: string }) {
+const pendingViews = new Map<string, Promise<string | null>>();
+const memory = new Map<string, string>();
+
+function sessionValue(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key) ?? memory.get(key) ?? null;
+  } catch {
+    return memory.get(key) ?? null;
+  }
+}
+
+function setSessionValue(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value);
+    memory.delete(key);
+  } catch {
+    memory.set(key, value);
+  }
+}
+
+/** Per-tab keys for one article. Everything here lives only as long as the tab. */
+function keys(postId: string) {
+  return {
+    viewed: `zukx:viewed:${postId}`,
+    start: `zukx:read-start:${postId}`,
+    progress: `zukx:read-progress:${postId}`,
+    claimed: `zukx:read-claimed:${postId}`,
+  };
+}
+
+type Progress = { seconds: number; deepest: number };
+
+/** Progress saved by an earlier mount in this tab, so a reload does not start from zero. */
+function savedProgress(key: string): Progress {
+  try {
+    const value = JSON.parse(sessionValue(key) || "null");
+    const seconds = Number(value?.seconds);
+    const deepest = Number(value?.deepest);
+    return {
+      seconds: Number.isFinite(seconds)
+        ? Math.min(maxActiveSeconds, Math.max(0, seconds))
+        : 0,
+      deepest: Number.isFinite(deepest)
+        ? Math.min(100, Math.max(0, deepest))
+        : 0,
+    };
+  } catch {
+    return { seconds: 0, deepest: 0 };
+  }
+}
+
+function loadStart(postId: string): Promise<string | null> {
+  const key = keys(postId);
+  const pending = pendingViews.get(postId);
+  if (pending) return pending;
+  if (sessionValue(key.viewed)) return Promise.resolve(sessionValue(key.start));
+
+  setSessionValue(key.viewed, "1");
+  const view = readershipApi
+    .view(postId)
+    .then((result) => {
+      if (!result.track) return null;
+      setSessionValue(key.start, result.start);
+      return result.start;
+    })
+    .catch(() => {
+      // A failed view is not an answer: a reload of this tab should try again.
+      setSessionValue(key.viewed, "");
+      return null;
+    })
+    .finally(() => pendingViews.delete(postId));
+  pendingViews.set(postId, view);
+  return view;
+}
+
+/** Forgets the view and its token, so the next mount or renewal sends a new view. */
+function forgetView(postId: string) {
+  const key = keys(postId);
+  setSessionValue(key.viewed, "");
+  setSessionValue(key.start, "");
+  setSessionValue(key.progress, "");
+}
+
+export function ReadTracker({
+  postId,
+  thresholdSeconds,
+}: {
+  postId: string;
+  thresholdSeconds: number;
+}) {
   useEffect(() => {
-    const viewedKey = `zukx:viewed:${postId}`;
-    try {
-      if (!sessionStorage.getItem(viewedKey)) {
-        sessionStorage.setItem(viewedKey, "1");
-        readershipApi.view(postId).catch(() => undefined);
-      }
-    } catch {
-      readershipApi.view(postId).catch(() => undefined);
+    const key = keys(postId);
+    if (navigator.webdriver || sessionValue(key.claimed)) return;
+
+    const page = document as Document & { prerendering?: boolean };
+    const threshold = Math.max(10, thresholdSeconds);
+    const saved = savedProgress(key.progress);
+    let closed = false;
+    let renewed = false;
+    let timer = 0;
+    let frame = 0;
+    let deepest = saved.deepest;
+    let activeMs = saved.seconds * 1000;
+    let visibleSince: number | null = null;
+
+    function stop() {
+      window.clearInterval(timer);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      page.removeEventListener("visibilitychange", onVisibility);
     }
 
-    let maxScroll = 0;
-    let sentScroll = 0;
-    let pending = 0;
-    let total = 0;
-    let pings = 0;
-    let done = false;
-    let closed = false;
-    let tick = 0;
-
-    const target = () => document.querySelector("[data-read-target]");
-    const measure = () => {
-      const element = target();
-      if (!element) return;
-      const box = element.getBoundingClientRect();
-      maxScroll = Math.max(
-        maxScroll,
-        readDepth(box.top, box.height, window.innerHeight),
+    let start: string;
+    function check() {
+      if (page.visibilityState !== "visible") return;
+      const box = page
+        .querySelector("[data-read-target]")
+        ?.getBoundingClientRect();
+      if (box)
+        deepest = Math.max(
+          deepest,
+          readDepth(box.top, box.height, window.innerHeight),
+        );
+      const visibleMs =
+        visibleSince === null ? 0 : performance.now() - visibleSince;
+      const seconds = Math.min(
+        maxActiveSeconds,
+        Math.floor((activeMs + visibleMs) / 1000),
       );
-    };
+      setSessionValue(key.progress, JSON.stringify({ seconds, deepest }));
+      if (seconds === maxActiveSeconds) window.clearInterval(timer);
+      if (deepest < 75 || seconds < threshold) return;
 
-    const stop = () => {
-      done = true;
-      window.clearInterval(tick);
-    };
+      stop();
+      if (sessionValue(key.claimed)) return;
+      setSessionValue(key.claimed, "1");
+      void readershipApi
+        .read(postId, { scrollPercent: deepest, activeSeconds: seconds, start })
+        .catch(() => "retry" as const)
+        .then((outcome) => {
+          if (outcome === "done") return;
+          setSessionValue(key.claimed, "");
+          // A refused or expired token: get a new one and count again from zero, since the
+          // server only accepts time that passed after the new token was issued. Once per mount.
+          if (outcome === "renew" && !renewed && !closed) {
+            renewed = true;
+            forgetView(postId);
+            activeMs = 0;
+            visibleSince = null;
+            begin();
+          }
+        });
+    }
 
-    const flush = (beacon = false) => {
-      if (done) return;
-      measure();
-      if (pending === 0 && maxScroll === sentScroll) return;
-      const activeSeconds = Math.min(pending, maxPingSeconds);
-      pending -= activeSeconds;
-      sentScroll = maxScroll;
-      pings += 1;
-      readershipApi
-        .progress(postId, { scrollPercent: maxScroll, activeSeconds }, beacon)
-        .then((result) => {
-          // The article now counts as read for this visitor: nothing more to report.
-          if (!closed && result?.read) stop();
-        })
-        .catch(() => undefined);
-    };
-
-    let sinceFlush = 0;
-    tick = window.setInterval(() => {
-      measure();
-      if (document.visibilityState !== "visible" || total >= maxActiveSeconds)
-        return;
-      pending += 1;
-      total += 1;
-      sinceFlush += 1;
-      const due =
-        pings === 0
-          ? firstPingSeconds
-          : total < backOffAfterSeconds
-            ? pingEverySeconds
-            : slowPingEverySeconds;
-      if (sinceFlush >= due || pending >= maxPingSeconds) {
-        sinceFlush = 0;
-        flush();
-      }
-    }, 1000);
-
-    const onHide = () => {
-      if (document.visibilityState === "hidden") flush(true);
-    };
-    const onLeave = () => flush(true);
-    // Measuring forces a layout read, so do it at most once per frame while scrolling.
-    let frame = 0;
-    const onScroll = () => {
+    function onScroll() {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        measure();
+        check();
       });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", onLeave);
+    }
+
+    function onVisibility() {
+      const now = performance.now();
+      if (visibleSince !== null) activeMs += now - visibleSince;
+      visibleSince = page.visibilityState === "visible" ? now : null;
+      check();
+    }
+
+    function begin() {
+      void loadStart(postId).then((token) => {
+        if (closed || !token) return;
+        start = token;
+        timer = window.setInterval(check, 1000);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        page.addEventListener("visibilitychange", onVisibility);
+        onVisibility();
+      });
+    }
+
+    if (page.prerendering) {
+      page.addEventListener("prerenderingchange", begin, { once: true });
+    } else {
+      begin();
+    }
     return () => {
       closed = true;
-      window.clearInterval(tick);
-      window.removeEventListener("scroll", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", onLeave);
-      flush(true);
+      stop();
+      page.removeEventListener("prerenderingchange", begin);
     };
-  }, [postId]);
+  }, [postId, thresholdSeconds]);
 
   return null;
 }
