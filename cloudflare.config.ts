@@ -3,7 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "zukx-ui",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-01",
     compatibilityFlags: ["nodejs_compat"],
     observability: {
@@ -18,6 +18,18 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      READERSHIP_NEW_VISITOR: bindings.rateLimit({
+        namespace: "1001",
+        simple: { limit: 60, period: 60 },
+      }),
+      READERSHIP_WRITE: bindings.rateLimit({
+        namespace: "1002",
+        simple: { limit: 300, period: 60 },
+      }),
+      READERSHIP_COUNTS: bindings.rateLimit({
+        namespace: "1003",
+        simple: { limit: 120, period: 60 },
+      }),
       ZUKX_APP_ORIGIN: bindings.text("https://app.zukx.blog"),
       ZUKX_QUARKUS_URL: bindings.text("https://zukx.onrender.com"),
       ZUKX_WARM_BACKEND_ON_SIGN_IN: bindings.text("true"),

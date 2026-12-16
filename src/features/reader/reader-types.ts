@@ -44,6 +44,12 @@ export type PublicArticle = {
   wide: boolean;
   tags: Tag[];
   blocks: Block[];
+  /** Lifetime unique readers; absent in the owner preview. */
+  uniqueViews?: number;
+  /** Estimated reading time in seconds for a published article. */
+  readSeconds?: number;
+  /** Active seconds a reader needs before a read counts; set by the backend. */
+  readThresholdSeconds?: number;
 };
 export type ReaderNotice =
   | { state: "missing" }

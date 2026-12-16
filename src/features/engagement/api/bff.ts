@@ -1,4 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { readRequestSession } from "@/features/auth/session";
+import { isbot } from "isbot";
+import {
+  readershipCountsAllowed,
+  readershipLimit,
+  readershipRatePeriod,
+} from "@/features/readership/rate-limit";
+import {
+  clearedVisitorCookieHeader,
+  readVisitorCookie,
+  visitorCookieHeader,
+} from "@/features/readership/visitor-cookie";
 import { quarkusFetch, safeError } from "@/shared/server/quarkus";
 import { sameOriginMutation } from "@/shared/server/request-guard";
 import { uuid } from "@/shared/server/signed-token";
@@ -14,6 +26,10 @@ export type EngagementRoute = {
   query?: readonly string[];
   /** Forward the JSON body (identity fields are stripped). */
   forwardBody?: boolean;
+  /** Readership writes carry the signed guest id; only a view can issue one. */
+  readership?: "view" | "read";
+  /** The author's readership counts, limited per account. */
+  readershipCounts?: boolean;
 };
 
 // Identity the caller must never choose. The actor is always the session account.
@@ -70,6 +86,15 @@ export async function relayEngagement(
   try {
     const actor = readRequestSession(request);
     if (route.auth === "required" && !actor) return safeError(401);
+    if (
+      route.readershipCounts &&
+      actor &&
+      !(await readershipCountsAllowed(actor))
+    ) {
+      const limited = safeError(429, null, route.operation);
+      limited.headers.set("retry-after", String(readershipRatePeriod));
+      return limited;
+    }
 
     const url = new URL(request.url);
     const query = new URLSearchParams();
@@ -78,6 +103,31 @@ export async function relayEngagement(
       if (value !== null) query.set(name, value);
     }
 
+    if (route.readership && isbot(request.headers.get("user-agent") ?? "")) {
+      const headers = { "cache-control": "no-store" };
+      return route.readership === "view"
+        ? new Response(null, { status: 204, headers })
+        : Response.json({ read: false }, { headers });
+    }
+
+    let visitorId = route.readership ? readVisitorCookie(request) : null;
+    const issueVisitor =
+      route.readership === "view" && !actor && visitorId === null;
+    if (route.readership) {
+      const limit = await readershipLimit(request, issueVisitor);
+      if (limit === "write") {
+        const limited = safeError(429, null, route.operation);
+        limited.headers.set("retry-after", String(readershipRatePeriod));
+        return limited;
+      }
+      if (limit === "new-visitor") {
+        return new Response(null, {
+          status: 204,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+    }
+    if (issueVisitor) visitorId = randomUUID();
     const headers = new Headers();
     let body: string | undefined;
     if (mutation && route.forwardBody) {
@@ -98,10 +148,20 @@ export async function relayEngagement(
         headers,
         authenticateService: true,
         ...(actor ? { authorId: actor } : {}),
+        ...(visitorId ? { visitorId } : {}),
         ...(body === undefined ? {} : { body }),
       },
     );
-    if (!response.ok) return failure(response, route.operation);
+    if (!response.ok) {
+      const error = failure(response, route.operation);
+      if (route.readership === "read" && response.status === 422) {
+        const reason = (await response.json().catch(() => null))?.reason;
+        if (["token", "expired", "time", "scroll"].includes(reason)) {
+          return Response.json({ ...(await error.json()), reason }, error);
+        }
+      }
+      return error;
+    }
 
     const out = new Headers({
       "cache-control": "no-store",
@@ -110,6 +170,12 @@ export async function relayEngagement(
     for (const name of ["content-type", "x-correlation-id"]) {
       const value = response.headers.get(name);
       if (value !== null) out.set(name, value);
+    }
+    if (issueVisitor && visitorId) {
+      out.append("set-cookie", visitorCookieHeader(visitorId, request));
+    } else if (route.readership && actor && visitorId) {
+      // The backend has just merged this browser's guest history into the account.
+      out.append("set-cookie", clearedVisitorCookieHeader(request));
     }
     return new Response(response.body, {
       status: response.status,

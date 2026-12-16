@@ -3,6 +3,8 @@ import { signToken, signingKey, uuid } from "@/shared/server/signed-token";
 
 type BackendRequest = RequestInit & {
   authorId?: string;
+  /** Anonymous visitor id from the first-party cookie; signed into the assertion as `vid`. */
+  visitorId?: string;
   authenticateService?: boolean;
   duplex?: "half";
 };
@@ -22,17 +24,25 @@ export function quarkusFetch(
     throw new Error("Invalid backend target");
   }
 
-  const { authorId, authenticateService = false, ...request } = options;
+  const {
+    authorId,
+    visitorId,
+    authenticateService = false,
+    ...request
+  } = options;
   const headers = new Headers(request.headers);
   if (authenticateService || authorId) {
     if (authorId && !uuid.test(authorId))
       throw new Error("Invalid service subject");
+    if (visitorId && !uuid.test(visitorId))
+      throw new Error("Invalid visitor id");
     const now = Math.floor(Date.now() / 1000);
     const assertion = signToken(
       {
         iss: "zukx-frontend",
         aud: "zukx-backend",
         sub: authorId,
+        ...(visitorId ? { vid: visitorId } : {}),
         iat: now,
         exp: now + 45,
       },

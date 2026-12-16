@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { ReaderBody } from "@/shared/reader/ReaderBody";
 import { ArticleEngagement } from "@/features/engagement/components/ArticleEngagement";
+import { ReadTracker } from "@/features/readership/ReadTracker";
+import { viewsLabel } from "@/features/readership/format";
 import { ArticleOutline } from "./ArticleOutline";
 import { extractOutlineHeadings } from "./reader-outline";
 import { TagLinks } from "./AuthorWall";
@@ -101,6 +103,12 @@ export function Article({
                 <span>{tags[0].label}</span>
               </>
             )}
+            {!owner && (article.uniqueViews ?? 0) > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{viewsLabel(article.uniqueViews ?? 0)}</span>
+              </>
+            )}
           </div>
         </header>
         {coverAssetId && (
@@ -114,13 +122,19 @@ export function Article({
           />
         )}
         <ArticleOutline headings={headings} floating />
-        <div className={styles.publicationBody}>
+        <div className={styles.publicationBody} data-read-target="">
           <ReaderBody blocks={body} owner={owner} />
         </div>
         <TagLinks handle={handle} tags={tags} />
         <ShareArticle path={articlePath(handle, article.slug)} />
         {!owner && article.postId && (
-          <ArticleEngagement postId={article.postId} />
+          <>
+            <ReadTracker
+              postId={article.postId}
+              thresholdSeconds={article.readThresholdSeconds ?? 10}
+            />
+            <ArticleEngagement postId={article.postId} />
+          </>
         )}
       </article>
     </ReaderShell>

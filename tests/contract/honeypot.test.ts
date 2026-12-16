@@ -50,7 +50,7 @@ it("records trap hits and immediately drops subsequent requests from the same IP
   const trapResponse = await trapGet(
     new Request(origin + HONEYPOT_TRAP_PATH, {
       headers: {
-        "x-forwarded-for": "203.0.113.42, 10.0.0.1",
+        "cf-connecting-ip": "203.0.113.42",
         "user-agent": "AggressiveBot/1.0",
       },
     }),
@@ -65,7 +65,7 @@ it("records trap hits and immediately drops subsequent requests from the same IP
   const droppedHome = proxy(
     new NextRequest(origin + "/", {
       headers: {
-        "x-forwarded-for": "203.0.113.42",
+        "cf-connecting-ip": "203.0.113.42",
         "user-agent": "AggressiveBot/1.0",
       },
     }),
@@ -75,14 +75,14 @@ it("records trap hits and immediately drops subsequent requests from the same IP
 
   const droppedAuth = proxy(
     new NextRequest(origin + "/auth/google/start", {
-      headers: { "x-real-ip": "203.0.113.42" },
+      headers: { "cf-connecting-ip": "203.0.113.42" },
     }),
   );
   expect(droppedAuth.status).toBe(403);
 
   const cleanVisitor = proxy(
     new NextRequest(origin + "/", {
-      headers: { "x-real-ip": "198.51.100.10" },
+      headers: { "cf-connecting-ip": "198.51.100.10" },
     }),
   );
   expect(cleanVisitor.status).toBe(200);
@@ -91,7 +91,7 @@ it("records trap hits and immediately drops subsequent requests from the same IP
     "honeypot_triggered",
     expect.objectContaining({
       type: "trap_hit",
-      ip: "203.0.113.42",
+      ip: expect.stringMatching(/^[a-f0-9]{64}$/),
       reason: "trap_link",
     }),
   );
@@ -99,7 +99,7 @@ it("records trap hits and immediately drops subsequent requests from the same IP
     "honeypot_request_dropped",
     expect.objectContaining({
       type: "request_dropped",
-      ip: "203.0.113.42",
+      ip: expect.stringMatching(/^[a-f0-9]{64}$/),
       path: "/",
     }),
   );
@@ -114,7 +114,7 @@ it("drops requests carrying the trap cookie even without IP headers and expires 
   const formHit = await trapPost(
     new Request(origin + HONEYPOT_TRAP_PATH, {
       method: "POST",
-      headers: { "x-real-ip": "198.51.100.77" },
+      headers: { "cf-connecting-ip": "198.51.100.77" },
     }),
   );
   expect(formHit.status).toBe(403);
@@ -130,7 +130,7 @@ it("drops requests carrying the trap cookie even without IP headers and expires 
 
   const afterExpiry = proxy(
     new NextRequest(origin + "/", {
-      headers: { "x-real-ip": "198.51.100.77" },
+      headers: { "cf-connecting-ip": "198.51.100.77" },
     }),
   );
   expect(afterExpiry.status).toBe(200);
@@ -159,19 +159,22 @@ it("protects the honeypot inspection endpoint and lets an admin view and clear b
   await trapPost(
     new Request(origin + HONEYPOT_TRAP_PATH, {
       method: "POST",
-      headers: { "x-real-ip": "203.0.113.99", "user-agent": "SpamBot/2.0" },
+      headers: {
+        "cf-connecting-ip": "203.0.113.99",
+        "user-agent": "SpamBot/2.0",
+      },
     }),
   );
   proxy(
     new NextRequest(origin + "/", {
-      headers: { "x-real-ip": "203.0.113.99" },
+      headers: { "cf-connecting-ip": "203.0.113.99" },
     }),
   );
 
   // Admin can still reach /api/me/honeypot even from the same IP.
   const adminProxy = proxy(
     new NextRequest(origin + "/api/me/honeypot", {
-      headers: { "x-real-ip": "203.0.113.99", cookie: ownerCookie() },
+      headers: { "cf-connecting-ip": "203.0.113.99", cookie: ownerCookie() },
     }),
   );
   expect(adminProxy.status).toBe(200);
@@ -189,7 +192,7 @@ it("protects the honeypot inspection endpoint and lets an admin view and clear b
     activeBlockedCount: 1,
   });
   expect(snapshot.blockedClients[0]).toMatchObject({
-    ip: "203.0.113.99",
+    ip: expect.stringMatching(/^[a-f0-9]{64}$/),
     reason: "trap_form",
     hitCount: 1,
     droppedCount: 1,
@@ -220,13 +223,13 @@ it("protects the honeypot inspection endpoint and lets an admin view and clear b
   expect(unblockRes.status).toBe(200);
   expect(await unblockRes.json()).toEqual({
     clearedAll: false,
-    removedIp: "203.0.113.99",
+    removedIp: snapshot.blockedClients[0].ip,
   });
 
   expect(
     proxy(
       new NextRequest(origin + "/", {
-        headers: { "x-real-ip": "203.0.113.99" },
+        headers: { "cf-connecting-ip": "203.0.113.99" },
       }),
     ).status,
   ).toBe(200);

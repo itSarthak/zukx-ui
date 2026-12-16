@@ -1,3 +1,9 @@
+import { createHmac, randomBytes } from "node:crypto";
+import {
+  dailyNetworkKey,
+  extractClientIp,
+  normalizeIp,
+} from "./client-network";
 import { NextResponse } from "next/server";
 
 export const HONEYPOT_TRAP_PATH = "/api/client-verify";
@@ -88,36 +94,16 @@ function sanitizeHeaderValue(value: string | null, maxLength = 200): string {
     .slice(0, maxLength);
 }
 
-function normalizeIp(raw: string): string | null {
-  const cleaned = sanitizeHeaderValue(raw, 64);
-  if (!cleaned) return null;
-  const unmapped = cleaned.startsWith("::ffff:") ? cleaned.slice(7) : cleaned;
-  return /^[0-9a-fA-F:.]{2,64}$/.test(unmapped) ? unmapped : null;
-}
+export { extractClientIp };
 
-export function extractClientIp(request: Request): string | null {
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp) {
-    const normalized = normalizeIp(cfIp);
-    if (normalized) return normalized;
-  }
+let localKey: Buffer | undefined;
+const honeypotKey = () =>
+  process.env.ZUKX_SERVICE_SIGNING_SECRET || (localKey ??= randomBytes(32));
 
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) {
-    const normalized = normalizeIp(realIp);
-    if (normalized) return normalized;
-  }
-
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0];
-    if (first) {
-      const normalized = normalizeIp(first);
-      if (normalized) return normalized;
-    }
-  }
-
-  return null;
+function blockKey(ip: string): string {
+  return createHmac("sha256", honeypotKey())
+    .update("honeypot:" + ip)
+    .digest("hex");
 }
 
 export function hasTrapCookie(request: Request): boolean {
@@ -174,7 +160,8 @@ export function recordHoneypotTrigger(
   const expiresAtMs = now + ttlMs;
   const expiresAt = new Date(expiresAtMs).toISOString();
   const timestamp = new Date(now).toISOString();
-  const ip = extractClientIp(request);
+  const clientIp = extractClientIp(request);
+  const ip = clientIp ? blockKey(clientIp) : null;
   const method = sanitizeHeaderValue(request.method, 16) || "GET";
   const path = requestPath(request);
   const userAgent = sanitizeHeaderValue(request.headers.get("user-agent"));
@@ -210,7 +197,9 @@ export function recordHoneypotTrigger(
   const event = pushEvent(store, {
     type: "trap_hit",
     timestamp,
-    ip,
+    ip: clientIp
+      ? dailyNetworkKey(clientIp, new Date(now), honeypotKey())
+      : null,
     method,
     path,
     reason: safeReason,
@@ -228,7 +217,8 @@ export function checkAndRecordBlockedRequest(
   const store = getStore();
   pruneExpired(store, now);
 
-  const ip = extractClientIp(request);
+  const clientIp = extractClientIp(request);
+  const ip = clientIp ? blockKey(clientIp) : null;
   const record = ip ? store.blockedIps.get(ip) : undefined;
   const cookieTrapped = hasTrapCookie(request);
 
@@ -249,7 +239,9 @@ export function checkAndRecordBlockedRequest(
   const event = pushEvent(store, {
     type: "request_dropped",
     timestamp,
-    ip,
+    ip: clientIp
+      ? dailyNetworkKey(clientIp, new Date(now), honeypotKey())
+      : null,
     method,
     path,
     reason,
@@ -321,11 +313,14 @@ export function clearHoneypotState(ip?: string | null): {
 } {
   const store = getStore();
   if (ip) {
-    const normalized = normalizeIp(ip);
-    if (normalized) {
-      store.blockedIps.delete(normalized);
-    }
-    return { clearedAll: false, removedIp: normalized };
+    const address = normalizeIp(ip);
+    const key = address
+      ? blockKey(address)
+      : /^[0-9a-f]{64}$/.test(ip)
+        ? ip
+        : null;
+    if (key) store.blockedIps.delete(key);
+    return { clearedAll: false, removedIp: key };
   }
   store.blockedIps.clear();
   store.recentEvents = [];

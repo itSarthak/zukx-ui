@@ -28,6 +28,27 @@
   outline: var(--zukx-focus-width) solid var(--zukx-color-focus);
   outline-offset: var(--zukx-focus-offset);
 }
+/* The author's own reach, at the end of the bar in the same voice as the comment count. */
+.reach {
+  margin: 0;
+  margin-inline-start: auto;
+  padding-inline: var(--zukx-space-3);
+  color: var(--zukx-color-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.reach b {
+  color: var(--zukx-color-foreground);
+  font-weight: 600;
+}
+/* On phones the stats take their own row, lined up with the buttons, not hanging at the right. */
+@media (max-width: 520px) {
+  .reach {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    padding-inline: 0;
+  }
+}
 .visuallyHidden {
   position: absolute;
   width: 1px;
